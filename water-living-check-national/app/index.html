@@ -1031,9 +1031,9 @@ function renderList(){
       if(e.target.closest("[data-fav]") || e.target.closest("[data-cmp]")) return;
       var code = card.getAttribute("data-code");
       select(code);
-      // 목록 카드 클릭 시: 지도를 그 단지 위치로 확대·이동
+      // 목록 카드 클릭 시: 검색과 동일하게 — 그 단지가 속한 가장 작은 행정단위(시군구→시도) 전체가 보이도록 이동·확대
       var apt = findApt(code);
-      if(apt) zoomToResults([apt]);
+      if(apt) zoomToSearchUnit([apt]);
     });
   });
   $$("#list [data-fav]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); toggleFav(b.getAttribute("data-fav")); }; });
@@ -1795,7 +1795,7 @@ function renderPolicy(){
       + '<span class="r">' + (x.no ? chip("공개기록 없음", "na") : chip("기록 " + a[I.REC] + "건", "blue")) + '</span></div>';
   }).join("") + '<div class="note">정렬 규칙(예시): ① 공개기록 없음 + ② 사용승인 20년 이상 — 이는 정책 검토 우선순위 예시이며 단지의 위험도·품질 평가가 아닙니다. 항목을 클릭하면 단지 탐색으로 이동합니다.</div>'
   : '<div class="empty">대상 후보가 없습니다.</div>';
-  $$("#pList [data-goto]").forEach(function(el){ el.onclick = function(){ var code = el.getAttribute("data-goto"); gotoPage("explore"); setTimeout(function(){ select(code); }, 50); }; });
+  $$("#pList [data-goto]").forEach(function(el){ el.onclick = function(){ var code = el.getAttribute("data-goto"); gotoPage("explore"); setTimeout(function(){ select(code); var apt = findApt(code); if(apt) zoomToSearchUnit([apt]); }, 50); }; });
 }
 function updateSim(){
   var sido = $("#pSido").value;
