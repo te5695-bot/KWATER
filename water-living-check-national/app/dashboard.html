@@ -953,6 +953,10 @@ var pages = ["explore","region","compare","policy","source","sim3d"];
 function gotoPage(pg){
   $$(".page").forEach(function(p){ p.classList.toggle("active", p.id === "pg-" + pg); });
   $$("#nav button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-pg") === pg); });
+  // 단지탐색 탭을 벗어나면 지도 점 위에 떠 있던 단지 정보 레이블(과 호버 툴팁)을 숨긴다
+  if(labelsBox){ labelsBox.style.display = (pg === "explore") ? "" : "none"; }
+  if(pg === "explore") drawMarkers();
+  else if(tip) tip.style.display = "none";
   if(pg === "region") renderRegion();
   if(pg === "compare") renderCompare();
   if(pg === "policy") renderPolicy();
