@@ -1186,7 +1186,7 @@ function applyLayer(){
       + (layer === "wq" ? '(시도 단위 · 해당 시도 정수장 평균, 단지 공급 정수장 아님 · 회색=정수장 자료 없음)' : '(시군구 채색)') + '</span>';
     lg += '<div class="legend-scale">' + RAMP.map(function(c){return '<i style="background:' + c + '"></i>';}).join("") + '<span style="margin-left:4px">낮음 → 높음</span></div>';
   }
-  lg += '<div style="margin-top:4px">● 점 = 개별 단지(확대 시) · 숫자 원 = 묶음(클릭하면 그 구역 단지만 목록에 표시, 다시 클릭하면 해제) · 출처: K-apt · 시군구 경계: 공개 행정구역 경계(2026년 신설 시군구 코드는 경계 미반영)</div>';
+  lg += '<div style="margin-top:4px">● 점 = 개별 단지(확대 시) · 원 = 묶음(전국 보기에서는 숫자 없음, 확대하면 단지 수 표시 · 클릭하면 그 구역 단지만 목록에 표시, 다시 클릭하면 해제) · 출처: K-apt · 시군구 경계: 공개 행정구역 경계(2026년 신설 시군구 코드는 경계 미반영)</div>';
   $("#legend").innerHTML = lg;
 }
 
@@ -1484,8 +1484,9 @@ function _drawMarkers(){
         // 툴팁에는 이 묶음에서 가장 많은 '시도 + 시/군' 한 곳만 표시한다
         var rgTop = topKeys(cc.rg, 1)[0].split("|");
         clusterInfo[keys[k]] = {n: cc.n, sido: rgTop[0], sgg: rgTop[1]};
-        h += '<g class="cl mk-cluster' + (state.clusterKey === keys[k] ? ' on' : '') + '" data-key="' + keys[k] + '" data-cx="' + cx + '" data-cy="' + cy + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '"/>'
-          + '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" font-size="' + fs + '">' + (cc.n > 999 ? (Math.round(cc.n/100)/10) + "k" : cc.n) + '</text></g>';
+        // 전국 보기 기본 상태(배율 1 = 확대·이동 전)에서는 묶음 원 안의 단지 수 숫자를 표시하지 않는다
+        var numTxt = (s <= 1) ? '' : '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" font-size="' + fs + '">' + (cc.n > 999 ? (Math.round(cc.n/100)/10) + "k" : cc.n) + '</text>';
+        h += '<g class="cl mk-cluster' + (state.clusterKey === keys[k] ? ' on' : '') + '" data-key="' + keys[k] + '" data-cx="' + cx + '" data-cy="' + cy + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '"/>' + numTxt + '</g>';
       }
     }
   } else {
