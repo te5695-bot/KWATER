@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Water Living Check — 이사하기 전, 우리 집 물부터 확인하세요</title>
+<meta name="description" content="이사 예정 아파트의 물줄기·수질·급수시설 관리정보를 3D 체험과 공공데이터로 확인하는 소비자 서비스">
+<script>
+(function () {
+  /* 앱 루트(BASE) 계산: GitHub Pages 하위 경로(/KWATER/…)·로컬 서버(/…)·file:// 모두 지원.
+     file:// 에서는 해시 라우팅(#/search), http(s) 에서는 경로 라우팅(/search)을 사용한다. */
+  var file = location.protocol === "file:";
+  var base = "/";
+  if (file) { base = location.pathname.replace(/[^\/]*$/, ""); }
+  else {
+    var p = location.pathname;
+    var routes = ["/apartment/", "/experience", "/search", "/map", "/quality", "/facility", "/compare", "/measure", "/analysis", "/favorites", "/sources", "/dashboard"];
+    var idx = -1;
+    for (var i = 0; i < routes.length; i++) { var j = p.indexOf(routes[i]); if (j >= 0 && (idx < 0 || j < idx)) idx = j; }
+    base = idx >= 0 ? p.slice(0, idx) : p.replace(/[^\/]*$/, "");
+    if (!base) base = "/";
+  }
+  window.__WLC_BASE__ = base;
+  window.__WLC_HASH__ = file;
+  document.write('<base href="' + base.replace(/"/g, "&quot;") + '">');
+})();
+</script>
+<link rel="stylesheet" href="site/site.css">
+<link rel="stylesheet" href="site/site-pages.css">
+<link rel="stylesheet" href="site/site-mock.css">
+</head>
+<body>
+<a class="sr" href="#view">본문으로 건너뛰기</a>
+<div class="progress" id="siteProgress" aria-hidden="true"></div>
+<div id="siteHeader"></div>
+<main id="view" tabindex="-1"><div class="wrap" style="padding:90px 28px;text-align:center;color:#56718c;font-weight:600"><div class="spin"></div>전국 아파트 공공데이터와 3D 장면을 불러오고 있어요…</div></main>
+<div id="siteFooter"></div>
+<div id="siteOverlay"></div>
+<div class="toast" id="siteToast" role="status" aria-live="polite"></div>
+<button class="pagenav-skip" id="siteSkip" type="button">전환 건너뛰고 바로 이동 →</button>
+<noscript><div class="wrap" style="padding:40px 0"><b>Water Living Check</b>는 JavaScript와 WebGL이 필요합니다. 브라우저에서 JavaScript를 켜 주세요.</div></noscript>
+
+<!-- 공공데이터 (K-apt 전국 22,671단지 · 공사이력 · 정수장 수질 · 메타 · 국내 사례) -->
+<script src="data/apartments.js"></script>
+<script src="data/history.js"></script>
+<script src="data/water_quality.js"></script>
+<script src="data/meta.js"></script>
+<script src="data/cases.js"></script>
+<!-- Three.js r149 + 예제(클래식 변환) + GSAP (오프라인 포함) -->
+<script src="vendor/three.min.js"></script>
+<script src="vendor/BufferGeometryUtils.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/RoomEnvironment.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<!-- 3D 재질·입자·수리모델·욕실·아파트 모델 (기존 자산 재사용) -->
+<script src="exp/materials.js"></script>
+<script src="exp/waterParticles.js"></script>
+<script src="exp/hydraulicModel.js"></script>
+<script src="exp/pressureEngine.js"></script>
+<script src="exp/bathroomScene.js"></script>
+<script src="exp/apartmentScene.js"></script>
+<script src="exp/dataIntegration.js"></script>
+<!-- 소비자 웹서비스 -->
+<script src="site/store.js"></script>
+<script src="site/three-kit.js"></script>
+<script src="site/scenes.js"></script>
+<script src="site/posters.js"></script>
+<script src="site/pages-home.js"></script>
+<script src="site/pages-search.js"></script>
+<script src="site/pages-apartment.js"></script>
+<script src="site/pages-experience.js"></script>
+<script src="site/pages-compare.js"></script>
+<script src="site/pages-simultaneous.js"></script>
+<script src="site/pages-quality.js"></script>
+<script src="site/pages-facility.js"></script>
+<script src="site/pages-measure.js"></script>
+<script src="site/pages-analysis.js"></script>
+<script src="site/pages-misc.js"></script>
+<script src="site/app.js"></script>
+</body>
+</html>

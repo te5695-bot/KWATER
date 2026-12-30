@@ -138,6 +138,7 @@
     }
     return {
       group: g, water: water, lights: { hemi: hemi, spot: spot, warm: warm, fill: fill },
+      lever: lever, wallMat: M.tileWall, glassMat: M.glass,
       head: new T.Vector3(hx, headY, hz),
       setFlow: function (lpm) { water.setFlow(lpm); },
       setTimeScale: function (ts) { water._ts = ts; },

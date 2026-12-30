@@ -1,13 +1,24 @@
 /*
- * Water Living Check — 로컬 정적 서버 + SQLite 검색 API (인터넷 연결 불필요)
- * 실행:  node app/server.js   (기본 포트 8080, PORT 환경변수로 변경)
+ * Water Living Check — Node 기반 웹서버 (소비자 웹서비스 + 데이터 API, 외부 패키지 0개)
  *
- *   GET /                     대시보드(index.html)
- *   GET /api/search           ?q=검색어&sido=&sgg=&limit=20&offset=0
- *   GET /api/apartment/:code  단지 상세 + 유지관리 기록
- *   GET /api/coverage         확보율(coverage.json)
+ * 실행:  npm start          (= node app/server.js, 기본 포트 8080)
+ *         npm run dev        (파일 변경 시 자동 재시작, node --watch)
+ *         PORT=3000 npm start
  *
- * 대시보드 자체는 index.html 을 파일로 직접 열어도(file://) 동작하며 이 서버는 선택 사항입니다.
+ * 페이지(SPA)  GET / , /search , /map , /apartment/:code , /experience , /compare ,
+ *              /quality , /facility , /measure , /analysis , /favorites , /sources
+ *              → 모두 app/index.html 을 돌려주고 브라우저 라우터가 화면을 그립니다(딥링크 폴백).
+ * 기존 대시보드 GET /dashboard.html (보존용)
+ *
+ * 데이터 API   GET /api/health              서버 상태
+ *              GET /api/search             ?q=검색어&sido=&sgg=&limit=20&offset=0
+ *              GET /api/apartment/:code    단지 상세 + 유지관리 기록
+ *              GET /api/coverage           확보율(coverage.json)
+ *
+ * 브라우저에서 index.html 을 파일로 직접 열어도(file://) 동작하며, 이 Node 서버는
+ *  · 사람이 읽기 쉬운 주소(History API: /search, /apartment/A123 …)와
+ *  · 선택적 데이터 API(SQLite)
+ * 를 제공합니다.
  */
 const http = require("http");
 const fs = require("fs");
@@ -81,10 +92,23 @@ function apiApartment(code, res) {
   json(res, 200, { apartment: a, maintenance: hist });
 }
 
+function apiHealth(res) {
+  json(res, 200, { ok: true, name: "water-living-check", node: process.version, db: !!db, uptime: Math.round(process.uptime()), time: new Date().toISOString() });
+}
+
+function apiStats(res) {
+  if (!db) return json(res, 503, { error: "DB 파일이 없습니다." });
+  const apt = db.prepare("SELECT COUNT(*) AS n FROM apartments").get().n;
+  const hist = db.prepare("SELECT COUNT(*) AS n FROM maintenance_history").get().n;
+  json(res, 200, { apartments: apt, maintenance: hist });
+}
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   const pn = decodeURIComponent(url.pathname);
   try {
+    if (pn === "/api/health") return apiHealth(res);
+    if (pn === "/api/stats") return apiStats(res);
     if (pn === "/api/search") return apiSearch(q(url.searchParams), res);
     if (pn.startsWith("/api/apartment/")) return apiApartment(pn.split("/").pop(), res);
     if (pn === "/api/coverage") {
@@ -92,11 +116,20 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { "Content-Type": MIME[".json"], "Cache-Control": "no-store" });
       return res.end(fs.readFileSync(COV_FILE));
     }
+    if (pn.startsWith("/api/")) return json(res, 404, { error: "알 수 없는 API 경로입니다." });
     // 정적 파일 (app 디렉터리 밖으로 나가는 경로 차단)
     let rel = pn === "/" ? "/index.html" : pn;
     const file = path.normalize(path.join(APP, rel));
     if (!file.startsWith(APP)) { res.writeHead(403); return res.end("forbidden"); }
-    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("404"); }
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      // SPA 딥링크 폴백: 확장자가 없는 경로(/search, /apartment/A123, /experience …)는 index.html을 돌려준다.
+      if (!path.extname(rel)) {
+        const idxFile = path.join(APP, "index.html");
+        res.writeHead(200, { "Content-Type": MIME[".html"], "Cache-Control": "no-cache" });
+        return fs.createReadStream(idxFile).pipe(res);
+      }
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("404");
+    }
     res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" });
     fs.createReadStream(file).pipe(res);
   } catch (e) {
@@ -106,7 +139,11 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log("[Water Living Check] http://localhost:" + PORT);
-  console.log("  대시보드       http://localhost:" + PORT + "/");
+  console.log("  홈             http://localhost:" + PORT + "/");
+  console.log("  아파트 찾기    http://localhost:" + PORT + "/search");
+  console.log("  물줄기 비교    http://localhost:" + PORT + "/compare");
+  console.log("  기존 대시보드  http://localhost:" + PORT + "/dashboard.html");
+  console.log("  상태 API       http://localhost:" + PORT + "/api/health");
   console.log("  검색 API 예시  http://localhost:" + PORT + "/api/search?q=래미안&sido=서울특별시&limit=10");
   console.log("  DB             " + (db ? DB_FILE : "없음(정적 파일만 제공)"));
   for (const list of Object.values(os.networkInterfaces())) for (const ni of list || []) if (ni.family === "IPv4" && !ni.internal) console.log("  같은 네트워크  http://" + ni.address + ":" + PORT + "/");

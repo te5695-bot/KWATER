@@ -1,13 +1,16 @@
 {
   "name": "water-living-check-national",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "전국 K-apt 공개데이터 기반 아파트 물관리 정보 대시보드 (오프라인 로컬 실행)",
+  "description": "Water Living Check — 전국 아파트 수질·급수환경을 확인하는 소비자 웹서비스 (Node 서버 + 브라우저 라우터)",
   "engines": {
     "node": ">=22.5"
   },
   "scripts": {
+    "start": "node app/server.js",
+    "dev": "node --watch app/server.js",
     "serve": "node app/server.js",
+    "test": "node scripts/smoke_test.js",
     "collect:list": "node collector/01_collect_kapt_list.js",
     "collect:detail": "node collector/02_collect_kapt_detail.js",
     "collect:maint": "node collector/03_collect_kapt_maintenance.js",

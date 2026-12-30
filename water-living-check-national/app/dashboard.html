@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>水ZIP — 전국 공동주택 물관리 정보 조회</title>
+<style>
+:root{
+  --navy:#0B2545; --blue:#087ECB; --ocean:#005BAC; --mint:#14B8A6; --sky:#EAF5FF;
+  --bg:#F5F8FC; --ink:#172B4D; --gray:#64748B; --line:#E2E8F0; --green:#16A34A; --amber:#D97706; --lgray:#94A3B8;
+  --white:#fff; --r:14px; --sh:0 1px 2px rgba(16,40,70,.05),0 8px 24px rgba(16,40,70,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,select,input{font-family:inherit}
+a{color:var(--blue);text-decoration:none}
+.hidden{display:none!important}
+
+/* header */
+.top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);height:60px;display:flex;align-items:center;padding:0 22px;gap:18px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;color:var(--navy);white-space:nowrap}
+.logo .mark{width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none;margin-left:-4px}
+.logo .mark svg{width:48px;height:48px;display:block}
+.logo .wm{display:flex;align-items:center;line-height:1}
+.logo .wm-main{font-size:24px;font-weight:900;letter-spacing:-.2px;color:var(--navy)}
+.logo .wm-main .su{color:var(--blue);margin-right:1px}
+.nav{display:flex;gap:4px;margin-left:8px}
+.nav button{border:0;background:transparent;color:var(--ink);font-size:14.5px;font-weight:700;padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.nav button:hover{background:var(--sky)}
+.nav button.on{background:var(--sky);color:var(--blue)}
+.topright{margin-left:auto;display:flex;align-items:center;gap:8px}
+.datachip{font-size:11.5px;font-weight:700;color:var(--amber);background:#FEF6E7;border:1px solid #F6E2B8;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--white);color:var(--ink);font-weight:700;font-size:13px;border-radius:10px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#B9D7EF;background:#FAFCFF}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--ocean)}
+.btn.sm{padding:6px 10px;font-size:12.5px;border-radius:9px}
+.btn.on{background:var(--sky);border-color:#A9D2F0;color:var(--ocean)}
+
+main{padding:20px 22px 8px;max-width:1920px;margin:0 auto}
+.page{display:none}
+.page.active{display:block}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px;color:var(--navy);letter-spacing:-.4px}
+h2{font-size:19px;margin:0 0 4px;color:var(--navy);letter-spacing:-.2px}
+.sub{color:var(--gray);font-size:13.5px;margin:0 0 16px}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;vertical-align:middle;margin-left:6px}
+.tag.real{background:#E8F6F1;color:#0F766E;border:1px solid #B8E3D8}
+.tag.warn{background:#FEF6E7;color:#B45309;border:1px solid #F6E2B8}
+.tag.na{background:#F1F5F9;color:#64748B;border:1px solid #E2E8F0}
+.tag.sim{background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE}
+
+/* search + filters */
+.searchrow{display:flex;gap:10px;margin-bottom:12px}
+.searchbox{flex:1;position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;padding:0 14px;box-shadow:var(--sh)}
+.searchbox svg{width:18px;height:18px;stroke:var(--gray);flex:none}
+.searchbox input{border:0;outline:0;flex:1;font-size:15px;padding:12px 10px;background:transparent;color:var(--ink)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.filters select{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 30px 8px 12px;font-size:13px;font-weight:600;color:var(--ink);max-width:250px}
+.filters label{font-size:12px;color:var(--gray);font-weight:700;margin-right:-4px}
+.filters .spacer{flex:1}
+
+/* explore grid */
+.grid{display:grid;grid-template-columns:23% minmax(0,1fr);gap:14px;height:calc(100vh - 292px);min-height:560px}
+.grid.has-detail{grid-template-columns:23% minmax(0,1fr) 30%}
+.pane{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);min-width:0;min-height:0;overflow:hidden}
+.listpane{display:flex;flex-direction:column}
+.listhead{padding:14px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between}
+.listhead b{font-size:15px;color:var(--navy)}
+.listhead span{font-size:12.5px;color:var(--gray);font-weight:700}
+.gridsel{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--sky);font-size:12px;font-weight:700;color:var(--ocean)}
+.gridsel button{border:1px solid #A9D2F0;background:#fff;border-radius:8px;padding:1px 8px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--ocean);flex:none}
+.gridsel button:hover{background:#F0F9FF}
+.list{flex:1;overflow-y:auto;padding:10px 12px 6px}
+.card{border:1px solid var(--line);border-radius:12px;padding:11px 12px 10px;margin-bottom:9px;cursor:pointer;background:#fff;transition:border-color .12s,box-shadow .12s}
+.card:hover{border-color:#A9D2F0;box-shadow:0 2px 10px rgba(8,126,203,.08)}
+.card.sel{border-color:var(--blue);box-shadow:0 0 0 2px rgba(8,126,203,.12)}
+.card .nm{font-weight:800;font-size:14px;color:var(--navy);display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+.card .nm .heart{border:0;background:transparent;cursor:pointer;padding:0;color:#B6C2D2;flex:none}
+.card .nm .heart.on{color:#E0457B}
+.card .heart svg{width:17px;height:17px}
+.card .loc{font-size:12px;color:var(--gray);margin:2px 0 7px}
+.card .kv{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:12px}
+.card .kv .k{color:var(--gray)}
+.card .kv .v{text-align:right;font-weight:700}
+.card .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.card .acts{display:flex;gap:6px;margin-top:8px}
+.card .acts .btn{flex:1;text-align:center;padding:6px 6px}
+.pager{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--gray)}
+.chip{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1.5px 8px;white-space:nowrap}
+.chip.ok{background:#E8F6F1;color:#0F766E}
+.chip.warn{background:#FEF3E2;color:#B45309}
+.chip.na{background:#F1F5F9;color:#64748B}
+.chip.blue{background:var(--sky);color:var(--ocean)}
+.chip.sim{background:#EEF2FF;color:#4338CA}
+
+/* map */
+.mappane{position:relative;display:flex;flex-direction:column}
+.maptop{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.layers{display:flex;gap:6px;flex-wrap:wrap}
+.layers button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;color:var(--gray);cursor:pointer}
+.layers button.on{background:var(--sky);border-color:#A9D2F0;color:var(--ocean)}
+.maptools{margin-left:auto;display:flex;gap:5px;align-items:center}
+.maptools button{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:800;color:var(--ink);font-size:14px;line-height:1}
+.maptools .hint{font-size:11.5px;color:var(--lgray);margin-right:4px}
+#map{flex:1;width:100%;height:100%;display:block;background:#F4F8FC;cursor:grab;touch-action:none;min-height:0}
+#map:active{cursor:grabbing}
+.sig-path{stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:default}
+.sido-line{fill:none;stroke:#8FB4D0;stroke-width:1.6;vector-effect:non-scaling-stroke;pointer-events:none}
+.mk{cursor:pointer}
+.mk circle.dot{fill:#087ECB;stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.mk circle.dot.sel{fill:#0B2545}
+.mk circle.halo{fill:rgba(11,37,69,.14);stroke:none}
+.cl circle{fill:rgba(8,126,203,.92);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.cl text{fill:#fff;font-weight:800;text-anchor:middle;pointer-events:none}
+.cl.on circle{fill:#0B2545;stroke:#FBBF24;stroke-width:3}
+.maplabel{fill:#4B6A88;font-weight:700;pointer-events:none}
+.mapwrap{position:relative;flex:1;min-height:0;display:flex}
+.maplegend{position:absolute;right:12px;top:52px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:11px;line-height:1.5;color:var(--gray);box-shadow:var(--sh);width:250px;display:none;z-index:2}
+.maplegend.show{display:block}
+.maphelp{position:absolute;right:12px;top:12px;z-index:3;width:30px;height:30px;border-radius:50%;border:1px solid #A9D2F0;background:var(--sky);color:var(--ocean);font-weight:800;font-size:14px;line-height:1;cursor:pointer;box-shadow:var(--sh)}
+.maphelp:hover,.maphelp:focus-visible{background:#D6EDFF}
+.maphelp.on{background:var(--ocean);border-color:var(--ocean);color:#fff}
+@media (max-width:1180px){.maplegend{width:215px;font-size:10.5px}}
+.legend-scale{display:flex;align-items:center;gap:5px;margin-top:5px}
+.legend-scale i{width:18px;height:9px;border-radius:2px;display:inline-block}
+.mtip{position:fixed;z-index:99;pointer-events:none;background:var(--navy);color:#fff;border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:300px;display:none}
+.mtip b{display:block;font-size:13px}
+/* 단지 위치 점 위에 기본으로 표시되는 레이블(검색·목록 선택 시) */
+.mklabels{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:50}
+.mklabel{position:absolute;transform:translate(-50%,-100%);background:var(--navy);color:#fff;border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.2);white-space:nowrap;pointer-events:none}
+.mklabel b{display:block;font-size:13px}
+.mklabel:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--navy);border-bottom:0}
+.mklabel.below{transform:translate(-50%,0)}
+.mklabel.below:after{bottom:auto;top:-6px;border-top:0;border-bottom:6px solid var(--navy)}
+
+/* detail */
+.detail{overflow-y:auto;padding:0}
+.detail .dhead{padding:16px 18px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#F7FBFF,#fff)}
+.detail .dhead .t{font-size:19px;font-weight:800;color:var(--navy);letter-spacing:-.3px}
+.detail .dhead .s{color:var(--gray);font-size:12.5px;margin-top:2px}
+.detail .dhead .acts{display:flex;gap:8px;margin-top:11px}
+.detail h4{margin:0 0 8px;font-size:13.5px;color:var(--navy)}
+.dsec{padding:14px 18px;border-bottom:1px solid var(--line)}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.dcell{background:#F8FBFF;border:1px solid #EDF3F9;border-radius:10px;padding:8px 10px}
+.dcell .k{font-size:11.5px;color:var(--gray);font-weight:700}
+.dcell .v{font-size:13.5px;font-weight:800;color:var(--ink);margin-top:1px;word-break:break-all}
+.drow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #EDF1F6;font-size:12.5px}
+.drow:last-child{border-bottom:0}
+.drow .l{color:var(--gray);font-weight:600}
+.drow .r{font-weight:700;text-align:right}
+.note{font-size:11.5px;color:var(--gray);background:#F8FAFC;border-radius:9px;padding:7px 9px;margin-top:8px;line-height:1.5}
+.rec{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.rec .t{font-weight:700;font-size:12.5px}
+.rec .m{font-size:11.5px;color:var(--gray);margin-top:2px}
+.rec .amt{font-weight:800;color:var(--ocean)}
+.qitem{border:1px solid var(--line);border-left:3px solid var(--mint);border-radius:10px;padding:9px 11px;margin-bottom:7px}
+.qitem .q{font-weight:800;font-size:12.5px;color:var(--navy)}
+.qitem .b{font-size:11.5px;color:var(--gray);margin-top:3px}
+.qitem .ask{font-size:12px;margin-top:5px;color:var(--ink);background:#F8FBFF;border-radius:8px;padding:5px 8px}
+.catbars{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+
+/* generic page blocks */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh)}
+.kpi .k{font-size:12.5px;color:var(--gray);font-weight:700}
+.kpi .v{font-size:26px;font-weight:800;color:var(--navy);margin-top:3px;letter-spacing:-.5px}
+.kpi .v small{font-size:13px;font-weight:700;color:var(--gray);margin-left:2px}
+.kpi .d{font-size:11.5px;color:var(--gray);margin-top:2px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px 18px;min-width:0}
+.panel h3{margin:0 0 2px;font-size:15.5px;color:var(--navy)}
+.panel .ph{font-size:12px;color:var(--gray);margin-bottom:10px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.cols3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.barrow{display:grid;grid-template-columns:150px 1fr 64px;align-items:center;gap:8px;margin-bottom:6px;font-size:12.5px}
+.barrow .lb{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.barrow .tr{background:#EEF4F9;border-radius:6px;height:10px;overflow:hidden}
+.barrow .tr i{display:block;height:100%;background:var(--blue);border-radius:6px}
+.barrow .tr i.soft{background:#7FC0EA}
+.barrow .tr i.mint{background:var(--mint)}
+.barrow .num{text-align:right;font-weight:700;color:var(--ink);white-space:nowrap}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{background:#F3F8FD;color:var(--navy);text-align:left;padding:8px 10px;font-weight:800;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:8px 10px;border-bottom:1px solid #EEF2F6;vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.scrollx{overflow-x:auto}
+.empty{color:var(--gray);font-size:13px;padding:26px 10px;text-align:center}
+select.sel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;color:var(--ink);max-width:320px}
+
+/* compare */
+.cmphead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cmpchips{display:flex;gap:6px;flex-wrap:wrap}
+.cmpchips .c{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:12.5px;font-weight:700}
+.cmpchips .c button{border:0;background:#EEF3F8;border-radius:50%;width:20px;height:20px;cursor:pointer;font-weight:800;color:var(--gray)}
+.onlydiff{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--gray);font-weight:700;cursor:pointer}
+.cmptable{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.cmptable th,.cmptable td{padding:10px 14px;font-size:13px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmptable thead th{background:var(--sky);color:var(--navy);font-size:14px;font-weight:800}
+.cmptable tbody th{width:200px;color:var(--gray);font-weight:700;background:#FAFCFE}
+.cmptable tr:last-child td,.cmptable tr:last-child th{border-bottom:0}
+.diffonly .same{display:none}
+.cmpsame{color:var(--gray)}
+
+/* policy */
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.slider-row label{width:170px;font-size:13px;font-weight:700;color:var(--ink)}
+.slider-row input[type=range]{flex:1;accent-color:var(--blue)}
+.slider-row .val{width:100px;text-align:right;font-weight:800;color:var(--ocean);white-space:nowrap}
+.simres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 12px}
+.simres .cell{background:var(--sky);border-radius:12px;padding:12px 14px}
+.simres .cell .k{font-size:12px;color:var(--gray);font-weight:700}
+.simres .cell .v{font-size:22px;font-weight:800;color:var(--navy)}
+
+/* source */
+.covgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.cov{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;box-shadow:var(--sh)}
+.cov .k{font-size:12px;color:var(--gray);font-weight:700}
+.cov .v{font-size:22px;font-weight:800;color:var(--navy);margin-top:2px}
+.cov .v small{font-size:12px;color:var(--gray);font-weight:700}
+.cov .bar{height:7px;border-radius:5px;background:#E8F0F7;margin:7px 0 3px;overflow:hidden}
+.cov .bar i{display:block;height:100%;background:var(--blue);border-radius:5px}
+.cov .d{font-size:11.5px;color:var(--gray)}
+.st{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.st.ok{background:#E8F6F1;color:#0F766E}
+.st.need{background:#FEF3E2;color:#B45309}
+.st.no{background:#FDF2F2;color:#B42318}
+
+footer{border-top:1px solid var(--line);margin-top:16px;padding:16px 22px 22px;color:var(--gray);font-size:12px;background:#fff}
+footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;transition:.2s;z-index:120;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===== AI 추론 · 3D 시뮬레이션 (sim3d.js) ===== */
+.d4{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:1.5px 7px;white-space:nowrap;vertical-align:middle;border:1px solid transparent;line-height:1.5}
+.d4.real{background:#DCFCE7;color:#166534;border-color:#86EFAC}
+.d4.off{background:#DBEAFE;color:#1D4ED8;border-color:#93C5FD}
+.d4.inf{background:#FFEDD5;color:#9A3412;border-color:#FDBA74}
+.d4.sim{background:#EDE9FE;color:#5B21B6;border-color:#C4B5FD}
+.d4.na{background:#F1F5F9;color:#64748B;border-color:#CBD5E1}
+.d4.user{background:#E0F2FE;color:#075985;border-color:#7DD3FC}
+.s3hd{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.s3pick{display:flex;gap:6px;position:relative;flex:0 1 460px;min-width:320px}
+.s3pick input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;background:#fff;min-width:0}
+.s3res{position:absolute;top:42px;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);z-index:40;max-height:280px;overflow:auto;padding:6px}
+.s3res:empty{display:none}
+.s3res button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink)}
+.s3res button:hover{background:var(--sky)}
+.s3res button small{font-weight:600;color:var(--gray)}
+.s3quick{font-size:12px;color:var(--gray);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}
+.s3quick button{border:1px solid #C4B5FD;background:#F5F3FF;color:#5B21B6;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;cursor:pointer}
+.s3muted{color:var(--lgray);font-size:11.5px}
+.s3sel{font-size:12.5px;background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:7px 11px;margin-bottom:10px}
+.s3tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.s3tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;color:var(--gray);cursor:pointer}
+.s3tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.s3view{display:none}
+.s3view.active{display:block}
+.s3grid{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:14px;margin-bottom:12px}
+.s3cw{position:relative;background:#0b1b33;border-radius:var(--r);overflow:hidden;min-height:620px;height:calc(100vh - 300px);box-shadow:var(--sh)}
+.s3canvas{position:absolute;inset:0}
+.s3canvas canvas{display:block;width:100%;height:100%}
+.s3hint{position:absolute;left:12px;bottom:10px;right:12px;font-size:11px;color:#CBD5E1;background:rgba(2,6,23,.62);padding:5px 9px;border-radius:8px;pointer-events:none;line-height:1.4}
+.s3tools{position:absolute;left:10px;top:10px;display:flex;gap:5px;flex-wrap:wrap;max-width:calc(100% - 20px)}
+.s3tools .btn{background:rgba(15,23,42,.84);border-color:#334155;color:#E2E8F0}
+.s3tools .btn.on{background:#7C3AED;border-color:#A78BFA;color:#fff}
+.s3legend{position:absolute;right:10px;top:10px;max-width:300px;font-size:10.5px;color:#E2E8F0;background:rgba(2,6,23,.72);border:1px solid #334155;border-radius:8px;padding:5px 8px;line-height:1.6;pointer-events:none}
+.s3legend i{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle;margin:0 1px}
+.s3side{display:flex;flex-direction:column;gap:12px;min-width:0;max-height:calc(100vh - 300px);overflow-y:auto;padding-right:2px}
+.s3card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px}
+.s3ct{font-weight:800;color:var(--navy);font-size:14px;margin-bottom:6px}
+.s3mini > div{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:3px 0;border-bottom:1px dashed #EDF1F6}
+.s3mini span{color:var(--gray);flex:none}
+.s3mini b{text-align:right;font-weight:700}
+.s3mini b.na{color:var(--gray)}
+.s3r{display:grid;grid-template-columns:126px minmax(0,1fr) 92px;gap:8px;align-items:center;margin-bottom:7px;font-size:12.5px}
+.s3r label{font-weight:700;color:#334155}
+.s3r input[type=range]{width:100%;accent-color:#7C3AED}
+.s3r input[type=number],.s3r select{width:100%;border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:12px;background:#fff;min-width:0}
+.s3r select{grid-column:2 / span 2}
+.s3r .s3v{font-weight:800;color:#5B21B6;text-align:right;font-size:11.5px;white-space:nowrap}
+.s3acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.s3note{font-size:11.5px;color:var(--gray);background:#F8FAFC;border-radius:9px;padding:7px 9px;margin-top:7px;line-height:1.55}
+.s3abs{background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:9px 11px;margin-bottom:8px}
+.s3abs.na{background:#F8FAFC;border-color:var(--line)}
+.s3abs .k{font-size:11.5px;color:var(--gray);font-weight:700}
+.s3abs .v{font-size:18px;font-weight:800;color:var(--navy)}
+.s3abs.na .v{font-size:15px;color:var(--gray)}
+.s3abs .d{font-size:11.5px;color:var(--gray);margin-top:3px}
+.s3res2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.s3res2 > div{background:#F8FBFF;border:1px solid #EDF3F9;border-radius:9px;padding:6px 8px}
+.s3res2 span{display:block;font-size:11px;color:var(--gray);font-weight:700}
+.s3res2 b{font-size:13px;color:var(--navy)}
+.s3res2 b.bad{color:#B42318}
+.s3res2 b.good{color:#0F766E}
+.s3formula{font-size:11.5px;color:#334155;background:#FAFAFF;border:1px dashed #DDD6FE;border-radius:9px;padding:7px 9px;margin-top:8px;line-height:1.55}
+.s3warn{font-size:12px;color:#9A3412;background:#FFEDD5;border-radius:9px;padding:7px 9px;margin-top:8px;font-weight:700}
+.s3disc{font-size:12px;color:#5B21B6;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:9px 12px;margin-bottom:8px}
+.s3lgd{font-size:11.5px;color:var(--gray);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.s3adv summary{cursor:pointer;font-weight:800;color:var(--navy);font-size:13px}
+.s3adv[open] summary{margin-bottom:8px}
+.s3meapt{display:flex;flex-direction:column;gap:1px;background:#F8FAFC;border:1px solid var(--line);border-radius:9px;padding:7px 9px;margin-bottom:8px;font-size:12px}
+.s3meapt span{font-size:11px;color:var(--gray);font-weight:700}
+.s3meapt b{color:var(--navy);font-size:13px}
+.s3meapt small{color:var(--gray);font-size:11.5px;line-height:1.45}
+.s3meapt small b{font-size:11.5px;color:#1D4ED8}
+.s3vd{border-radius:10px;padding:10px 12px;margin:8px 0;border:1px solid #DDD6FE;background:#F5F3FF}
+.s3vd .k{font-size:11.5px;font-weight:700;color:var(--gray)}
+.s3vd .w{font-size:20px;font-weight:800;color:var(--navy);line-height:1.3}
+.s3vd .p{margin-top:4px;font-size:12px;color:#334155}
+.s3vd .p b{font-size:16px;color:#5B21B6}
+.s3vd .p span{color:var(--gray);font-size:11px}
+.s3vd.good{background:#ECFDF5;border-color:#A7F3D0}
+.s3vd.good .w{color:#065F46}
+.s3vd.mid{background:#EFF6FF;border-color:#BFDBFE}
+.s3vd.mid .w{color:#1E40AF}
+.s3vd.low{background:#FFFBEB;border-color:#FDE68A}
+.s3vd.low .w{color:#92400E}
+.s3vd.bad{background:#FEF2F2;border-color:#FECACA}
+.s3vd.bad .w{color:#991B1B}
+.s3bar{height:8px;border-radius:999px;background:#E2E8F0;overflow:hidden;margin-top:6px}
+.s3bar i{display:block;height:100%;border-radius:999px;background:#7C3AED}
+.s3bar i.good{background:#10B981}
+.s3bar i.mid{background:#3B82F6}
+.s3bar i.low{background:#F59E0B}
+.s3bar i.bad{background:#EF4444}
+.s3bar i.off{background:#3B82F6}
+.s3bar i.sim{background:#7C3AED}
+.s3chip{display:flex;align-items:center;gap:6px;font-size:12px;background:#F8FAFC;border:1px solid var(--line);border-radius:9px;padding:6px 8px;margin-bottom:6px}
+.s3chip b{color:var(--navy)}
+.s3chip small{color:var(--gray);flex:1;font-weight:600}
+.s3chip button{border:0;background:#E2E8F0;border-radius:6px;width:22px;height:22px;cursor:pointer;font-weight:800;color:#334155}
+.cmptbl td{vertical-align:top;font-size:12.5px}
+.cmptbl td .s3bar{min-width:90px}
+.cmptbl td .d4{white-space:nowrap}
+.s3rulebtns{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.s3rb{border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:12px;font-weight:800;background:#fff;cursor:pointer;color:var(--gray)}
+.s3rb small{font-weight:700;opacity:.75}
+.s3rb.match{background:#FFEDD5;border-color:#FDBA74;color:#9A3412}
+.s3rb.pending{background:#F1F5F9;border-color:#CBD5E1;color:#475569}
+.s3rb.no{background:#fff;color:#94A3B8}
+.s3rb.sel{box-shadow:0 0 0 2px #FBBF24}
+.s3obsgrp{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.s3obsh{font-size:12px;font-weight:800;color:var(--navy);margin-bottom:4px}
+.s3obs{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;padding:3px 0}
+.s3obs select{border:1px solid var(--line);border-radius:7px;padding:3px 6px;font-size:11.5px;background:#fff}
+.s3auto{font-size:11px;color:#5B21B6;font-weight:700}
+.s3auto.yes{color:#9A3412}
+.s3auto.no{color:#64748B}
+.s3rd{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+.s3rdh{font-weight:800;color:var(--navy);font-size:13px;margin-bottom:4px}
+.s3rd ul{margin:4px 0 8px;padding-left:16px;font-size:12px}
+.s3if{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;background:#0B2545;border-radius:5px;padding:1px 6px;margin:3px 0}
+.s3then{font-size:12px;font-weight:700;color:#9A3412}
+.cmk{font-weight:800;font-size:11px;border-radius:6px;padding:1px 5px;margin-right:3px;white-space:nowrap}
+.cmk.yes{background:#DCFCE7;color:#166534}
+.cmk.no{background:#FEE2E2;color:#B42318}
+.cmk.unk{background:#F1F5F9;color:#64748B}
+.sep{font-size:10px;color:var(--lgray);font-weight:800;margin:0 2px}
+.s3verdict{border-radius:10px;padding:9px 12px;font-weight:800;font-size:13.5px;margin-bottom:10px}
+.s3verdict.inf{background:#FFEDD5;color:#9A3412;border:1px solid #FDBA74}
+.s3verdict.sim,.s3verdict.na{background:#F1F5F9;color:#334155;border:1px solid #CBD5E1}
+.s3ai8{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.s3sec{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fff;min-width:0}
+.s3sec h4{margin:0 0 6px;font-size:13px;color:var(--navy)}
+.s3sec ul{margin:0;padding-left:17px;font-size:12.5px;line-height:1.6}
+.s3rule{border:1px solid var(--line);border-left:4px solid #CBD5E1;border-radius:9px;padding:7px 9px;margin-bottom:6px;font-size:12px;background:#fff}
+.s3rule.match{border-left-color:#F97316;background:#FFFBF5}
+.s3rule.no{opacity:.62}
+.s3rh{font-weight:800;color:var(--navy);margin-bottom:3px}
+.s3rc,.s3rt{line-height:1.7}
+.s3rt{font-weight:700;color:#9A3412;margin-top:2px}
+.s3cases{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.s3case{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px;background:#FAFCFE}
+.s3case .t{font-weight:800;color:var(--navy);font-size:12px}
+.s3case .m{color:var(--gray);margin-top:2px;line-height:1.45}
+.s3casefull{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:10px;font-size:12.5px}
+.s3casefull .t{font-weight:800;color:var(--navy);font-size:14px;margin-bottom:3px}
+.s3casefull .m{color:var(--gray);font-size:11.5px;margin-bottom:3px}
+.s3ccols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:7px 0}
+.s3ccols .k{font-size:11px;font-weight:800;color:var(--gray);margin-bottom:2px}
+.s3ccols ul{margin:0;padding-left:16px;font-size:11.5px;line-height:1.55}
+.s3cand{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px;font-size:12px;background:#FAFCFE}
+.s3cand .t{font-weight:800;color:var(--navy)}
+.s3cand .m{color:var(--gray);font-size:11.5px;margin-top:2px}
+.s3stages{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.s3stages button{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:11.5px;font-weight:700;background:#fff;color:var(--gray);cursor:pointer}
+.s3stages button.on{background:#1D4ED8;border-color:#1D4ED8;color:#fff}
+.s3qd{margin-bottom:6px;font-size:12px;line-height:1.5}
+.s3qd .k{font-size:11px;font-weight:800;color:var(--gray)}
+.s3shres{margin:6px 0}
+.s3shres > div{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;padding:4px 0;border-bottom:1px dashed #EDF1F6}
+.s3shres b{font-weight:800;color:var(--navy)}
+/* 수압 추론 도식 (2D) */
+.s3d2card{min-width:0;align-self:start}
+.s3d2{display:grid;grid-template-columns:minmax(0,1.25fr) 22px minmax(0,1.15fr) 22px minmax(0,1fr) 22px minmax(0,0.95fr);gap:4px;align-items:stretch;margin-top:6px}
+.s3d2col{min-width:0;display:flex;flex-direction:column;gap:6px}
+.s3d2h{font-size:12px;font-weight:800;color:var(--navy);background:#F1F5F9;border-radius:8px;padding:5px 8px;text-align:center}
+.s3d2arrow{display:flex;align-items:center;justify-content:center;color:#94A3B8;font-size:20px;font-weight:800}
+.s3d2box{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 9px;font-size:12px;background:#FBFDFF;line-height:1.5}
+.s3d2ul{margin:0;padding-left:15px;line-height:1.5}
+.s3d2rules{display:flex;flex-direction:column;gap:5px}
+.s3d2r{text-align:left;border:1px solid var(--line);border-left:4px solid #CBD5E1;border-radius:9px;background:#fff;padding:6px 8px;cursor:pointer;font-family:inherit;display:block;width:100%}
+.s3d2r .t{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--navy)}
+.s3d2r .t .c{font-size:10.5px;color:var(--gray);font-weight:700}
+.s3d2r .t .st{margin-left:auto;font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 6px;background:#F1F5F9;color:#475569;white-space:nowrap}
+.s3d2r .n{font-size:11.5px;color:#334155;margin:2px 0;line-height:1.35}
+.s3d2r .m{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.s3d2r .m .c{font-size:10.5px;color:var(--gray);font-weight:700;margin-left:3px}
+.s3d2r.match{border-left-color:#F97316;background:#FFFBF5}
+.s3d2r.match .t .st{background:#FFEDD5;color:#9A3412}
+.s3d2r.pending .t .st{background:#F1F5F9;color:#475569}
+.s3d2r.no{opacity:.6}
+.s3d2r.sel{box-shadow:0 0 0 2px #FBBF24}
+.cd{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:5px;font-size:11px;font-style:normal;font-weight:800}
+.cd.yes{background:#DCFCE7;color:#166534}
+.cd.no{background:#FEE2E2;color:#B42318}
+.cd.unk{background:#F1F5F9;color:#64748B}
+.s3d2cause{border:1px solid #FDBA74;background:#FFEDD5;border-radius:8px;padding:6px 8px;margin-bottom:6px;color:#9A3412;line-height:1.45}
+.s3d2v{font-weight:800;font-size:13px;color:var(--navy)}
+.s3d2v.inf{border-color:#FDBA74;background:#FFFBF5;color:#9A3412}
+.s3d2v.sim{color:#334155}
+
+/* ================= Premium Water Digital Twin — 새 3D 체험 (기본 화면) ================= */
+#exp3d{margin-bottom:6px}
+.x3{background:#F2F6FA;border:1px solid #DCE6F0;border-radius:18px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(11,37,69,.06)}
+.x3-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin-bottom:8px}
+.x3-title{flex:1 1 260px;min-width:240px}
+.x3-title h1{font-size:23px;margin:0 0 2px;letter-spacing:-.5px}
+.x3-title p{margin:0;font-size:12.5px;color:#64748B;line-height:1.5}
+.x3-title p b{color:#0B2545}
+.x3-pick{position:relative;display:flex;gap:6px;flex:0 1 440px}
+.x3-pick input{flex:1;min-width:0;border:1px solid #D5E1EC;border-radius:10px;padding:9px 12px;font-size:13.5px;background:#fff;color:#0B2545;outline:0}
+.x3-pick input:focus{border-color:#008CFF;box-shadow:0 0 0 3px rgba(0,140,255,.12)}
+.x3-res{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:60;background:#fff;border:1px solid #DCE6F0;border-radius:12px;box-shadow:0 16px 34px rgba(11,37,69,.16);max-height:320px;overflow:auto}
+.x3-res:empty{display:none}
+.x3-res button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;font-size:13px;font-weight:700;color:#0B2545;cursor:pointer}
+.x3-res button:hover{background:#EAF5FF}
+.x3-res button small{font-weight:600;color:#64748B;font-size:11.5px}
+.x3-res .x3-note{padding:8px 12px;margin:0}
+.x3-opts{display:flex;gap:6px;align-items:center}
+.x3-opts select{border:1px solid #D5E1EC;border-radius:9px;padding:7px 8px;font-size:12.5px;font-weight:700;color:#0B2545;background:#fff}
+.x3-quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:#64748B;font-weight:700;margin-bottom:10px}
+.x3-quick button{border:1px solid #CFE2F3;background:#fff;color:#0B5FA5;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.x3-quick button:hover{background:#EAF5FF;border-color:#9CCBF0}
+.x3-muted{font-weight:600;color:#64748B}
+.x3-muted b{color:#6D28D9}
+.x3-summary{display:grid;grid-template-columns:minmax(330px,1.05fr) minmax(250px,.72fr) minmax(320px,1.15fr);gap:10px;margin-bottom:10px}
+.x3-me,.x3-vd,.x3-strip{background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:11px 13px;min-width:0;box-shadow:0 1px 2px rgba(16,40,70,.04)}
+.x3-k{font-size:11px;font-weight:800;color:#64748B;letter-spacing:.02em;margin-bottom:4px}
+.x3-apt b{display:block;font-size:16px;color:#0B2545;line-height:1.3;letter-spacing:-.2px}
+.x3-apt small{display:block;font-size:11.5px;color:#64748B;margin-bottom:6px}
+.x3-facgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-bottom:8px}
+.x3-facgrid div{min-width:0}
+.x3-facgrid span{display:block;font-size:10px;color:#94A3B8;font-weight:700}
+.x3-facgrid b{display:block;font-size:11.5px;color:#172B4D;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x3-facgrid b.x3-virt,.x3-virt{color:#6D28D9}
+.x3-row{margin:6px 0}
+.x3-row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;font-weight:700;color:#334155;margin-bottom:2px}
+.x3-row label b{font-size:13px;color:#0B2545;font-weight:900}
+.x3-row input[type=range]{width:100%;accent-color:#008CFF;margin:0;cursor:pointer}
+.x3-adv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
+.x3-adv label{display:flex;flex-direction:column;gap:2px;font-size:10px;font-weight:700;color:#64748B}
+.x3-adv select{width:100%;border:1px solid #D5E1EC;border-radius:8px;padding:4px 4px;font-size:11px;font-weight:700;color:#0B2545;background:#fff}
+.x3-vd{border-left:4px solid #94A3B8}
+.x3-vd.good{border-left-color:#14B8A6;background:linear-gradient(180deg,#F3FBF8,#fff 70%)}
+.x3-vd.mid{border-left-color:#0EA5E9;background:linear-gradient(180deg,#F1F9FE,#fff 70%)}
+.x3-vd.low{border-left-color:#F59E0B;background:linear-gradient(180deg,#FFF9EF,#fff 70%)}
+.x3-vd.bad{border-left-color:#EF4444;background:linear-gradient(180deg,#FFF4F2,#fff 70%)}
+.x3-vw{font-size:25px;font-weight:900;letter-spacing:-.6px;line-height:1.2;color:#0B2545;margin:2px 0 4px}
+.x3-vd.good .x3-vw{color:#0F766E}
+.x3-vd.mid .x3-vw{color:#0369A1}
+.x3-vd.low .x3-vw{color:#B45309}
+.x3-vd.bad .x3-vw{color:#B42318}
+.x3-vp{font-size:11.5px;color:#64748B;line-height:1.45}
+.x3-vp b{font-size:15px;color:#0B2545}
+.x3-bar{height:8px;border-radius:999px;background:#E2E8F0;overflow:hidden;margin:6px 0 6px}
+.x3-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#35D6FF,#008CFF);transition:width .25s}
+.x3-bar.good i{background:linear-gradient(90deg,#5EEAD4,#14B8A6)}
+.x3-bar.mid i{background:linear-gradient(90deg,#7DD3FC,#0EA5E9)}
+.x3-bar.low i{background:linear-gradient(90deg,#FCD34D,#F59E0B)}
+.x3-bar.bad i{background:linear-gradient(90deg,#FCA5A5,#EF4444)}
+.x3-vn{font-size:11px;color:#64748B;line-height:1.45}
+.x3-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.x3-st{min-width:0;padding:2px 8px;border-left:2px solid #DCE6F0}
+.x3-st:first-child{border-left:0;padding-left:2px}
+.x3-st span{display:block;font-size:10.5px;font-weight:800;color:#64748B}
+.x3-st b{display:block;font-size:17px;font-weight:900;color:#0B2545;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.x3-st small{display:block;font-size:10px;color:#94A3B8;font-weight:600}
+.x3-tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.x3-tabs button{border:1px solid #D5E1EC;background:#fff;color:#334155;font-weight:800;font-size:12.5px;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.x3-tabs button:hover{border-color:#9CCBF0;background:#F5FBFF}
+.x3-tabs button.on{background:#0B2545;border-color:#0B2545;color:#fff}
+.x3-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:10px;align-items:stretch}
+.x3-stage{position:relative;height:clamp(440px,calc(100vh - 420px),700px);min-height:440px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff 0%,#F2F6FA 55%,#DCE7F1 100%);border:1px solid #DCE6F0}
+.x3-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+.x3-hud{position:absolute;left:10px;top:10px;max-width:calc(100% - 170px);background:rgba(255,255,255,.9);backdrop-filter:blur(6px);border:1px solid rgba(220,230,240,.9);border-radius:10px;padding:6px 10px;font-size:12px;color:#334155;line-height:1.45;pointer-events:none;box-shadow:0 4px 14px rgba(11,37,69,.08)}
+.x3-hud b{color:#0B2545}
+.x3-tools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.x3-tools .btn{box-shadow:0 2px 8px rgba(11,37,69,.1)}
+.x3-tools .btn.on{background:#0B2545;border-color:#0B2545;color:#fff}
+.x3-legend{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 20px);background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border:1px solid rgba(220,230,240,.9);border-radius:10px;padding:5px 9px;font-size:11px;color:#475569;font-weight:700;pointer-events:none}
+.x3-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.x3sw{display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid rgba(11,37,69,.15)}
+.x3-toast{position:absolute;left:50%;bottom:54px;transform:translate(-50%,8px);background:#0B2545;color:#fff;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90%;text-align:center}
+.x3-toast.on{opacity:1;transform:translate(-50%,0)}
+.x3-err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;font-size:14px;font-weight:700;color:#0B2545;line-height:1.6}
+.x3-err small{font-weight:500;color:#64748B}
+.x3-side{max-height:clamp(440px,calc(100vh - 420px),700px);min-height:440px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.x3-card{background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:11px 12px;box-shadow:0 1px 2px rgba(16,40,70,.04)}
+.x3-ct{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;font-weight:900;color:#0B2545;letter-spacing:-.1px;margin-bottom:6px}
+.x3-note{font-size:11.5px;color:#64748B;line-height:1.5;margin-top:6px}
+.x3-note b{color:#334155}
+.x3-acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.x3-acts .btn.on{background:#0B2545;border-color:#0B2545;color:#fff}
+.x3-acts .btn.primary{background:#008CFF;border-color:#008CFF;color:#fff}
+.x3-row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
+.x3-row2 label{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;color:#64748B}
+.x3-row2 input{width:100%;border:1px solid #D5E1EC;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:700;color:#0B2545;outline:0}
+.x3-row2 input:focus{border-color:#008CFF}
+.x3-chk{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.x3-chk label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#334155;cursor:pointer}
+.x3-chk input{accent-color:#008CFF;width:15px;height:15px}
+.x3-mini{display:flex;flex-direction:column;gap:2px}
+.x3-mini>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px dashed #E2E8F0;font-size:12px}
+.x3-mini>div:last-child{border-bottom:0}
+.x3-mini span{color:#64748B;font-weight:700}
+.x3-mini b{color:#0B2545;font-weight:800;text-align:right}
+.x3-kv{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-top:4px;color:#64748B;font-weight:700}
+.x3-kv b{font-size:15px;color:#0B2545;font-weight:900}
+.x3-tbar{height:8px;border-radius:999px;background:#E2E8F0;overflow:hidden;margin:6px 0 4px}
+.x3-tbar.big{height:14px;margin:8px 0 4px}
+.x3-tbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#35D6FF,#008CFF);transition:width .12s linear}
+.x3-tanks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.x3-tanks>div{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:4px 6px}
+.x3-tanks span{font-size:12px;font-weight:900;color:#0B2545}
+.x3-tanks .x3-tbar{margin:0}
+.x3-tanks small{grid-column:1 / span 2;font-size:11px;font-weight:700;color:#64748B}
+.x3-ul{margin:2px 0 8px;padding-left:18px;font-size:12px;color:#334155;line-height:1.55}
+.x3-ul li{margin-bottom:2px}
+.x3-foot{margin-top:10px}
+.x3-disc{font-size:11.5px;color:#64748B;line-height:1.55;background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:9px 12px}
+.x3-disc b{color:#0B2545}
+.x3-legacybar{margin-top:8px;text-align:center}
+/* 기존 상세 분석은 접어서 펼치는 영역으로 이동 */
+.x3-legacy{margin-top:12px;background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:0 12px}
+.x3-legacy>summary{cursor:pointer;font-weight:800;font-size:13px;color:#0B2545;padding:12px 2px;list-style:none;display:flex;align-items:center;gap:8px}
+.x3-legacy>summary::-webkit-details-marker{display:none}
+.x3-legacy>summary::before{content:"▸";color:#008CFF;font-size:14px;transition:transform .15s}
+.x3-legacy[open]>summary::before{transform:rotate(90deg)}
+.x3-legacy[open]>summary{border-bottom:1px solid #E2E8F0;margin-bottom:10px}
+#s3legacyBody{padding-bottom:12px}
+.x3:fullscreen{overflow:auto;border-radius:0;padding:16px 20px;height:100vh}
+.x3:fullscreen .x3-grid{grid-template-columns:minmax(0,1fr) 380px}
+.x3:fullscreen .x3-stage{height:calc(100vh - 440px);min-height:380px}
+.x3:fullscreen .x3-side{max-height:calc(100vh - 440px)}
+@media (max-width:1500px){
+  .x3-summary{grid-template-columns:minmax(300px,1fr) minmax(240px,.8fr)}
+  .x3-strip{grid-column:1 / -1}
+  .x3-grid{grid-template-columns:minmax(0,1fr) 330px}
+}
+@media (max-width:1200px){
+  .x3-summary{grid-template-columns:1fr}
+  .x3-grid{grid-template-columns:1fr}
+  .x3-stage{height:520px}
+  .x3-side{max-height:none;min-height:0}
+}
+@media (max-width:760px){
+  .x3-facgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .x3-adv{grid-template-columns:1fr}
+  .x3-strip{grid-template-columns:1fr 1fr}
+  .x3-pick{flex-basis:100%}
+  .x3-stage{height:420px;min-height:420px}
+}
+@media (max-width:1200px){
+  .s3grid{grid-template-columns:1fr}
+  .s3cw{height:520px;min-height:520px}
+  .s3side{max-height:none}
+  .s3ai8{grid-template-columns:1fr}
+  .s3d2{grid-template-columns:1fr}
+  .s3d2arrow{transform:rotate(90deg);margin:-3px 0}
+}
+@media (max-width:1500px){
+  .grid{grid-template-columns:26% minmax(0,1fr)}
+  .grid.has-detail{grid-template-columns:24% minmax(0,1fr) 32%}
+  .kpis,.covgrid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:1100px){
+  .top{height:auto;flex-wrap:wrap;padding:10px 14px}
+  .nav{order:3;width:100%;overflow-x:auto}
+  main{padding:14px}
+  .grid,.grid.has-detail{grid-template-columns:1fr;height:auto}
+  .grid.has-detail .mappane{order:-1}
+  .listpane{max-height:520px}
+  .mappane{height:520px}
+  .cols2,.cols3{grid-template-columns:1fr}
+  .kpis,.covgrid{grid-template-columns:1fr 1fr}
+}
+@media print{
+  .top,.searchrow,.filters,.maptop,.pager,footer .noprint{display:none!important}
+  body{background:#fff}
+  .grid{height:auto}
+  .pane{box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo" aria-label="水ZIP">
+    <span class="mark"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <defs><linearGradient id="wz-ic" x1="6" y1="4" x2="42" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3CC3F2"/><stop offset="1" stop-color="#087ECB"/></linearGradient></defs>
+      <path d="M24 5 42 20.5V39a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V20.5L24 5z" fill="url(#wz-ic)" stroke="url(#wz-ic)" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M24 16.5c4.2 5 6.8 8.5 6.8 12a6.8 6.8 0 0 1-13.6 0c0-3.5 2.6-7 6.8-12z" fill="#fff"/>
+    </svg></span>
+    <span class="wm"><span class="wm-main"><span class="su">水</span>ZIP</span></span>
+  </div>
+  <nav class="nav" id="nav">
+    <button data-pg="explore" class="on">단지탐색</button>
+    <button data-pg="region">지역분석</button>
+    <button data-pg="compare">단지비교</button>
+    <button data-pg="policy">정책지원</button>
+    <button data-pg="source">출처·확보율</button>
+    <button data-pg="sim3d">AI 추론·3D</button>
+  </nav>
+  <div class="topright">
+    <span class="datachip" id="datachip">데이터 로딩 중</span>
+    <button class="btn" id="btnFs" title="발표 모드 (F)">발표 모드</button>
+  </div>
+</header>
+
+<main>
+<!-- ============ PAGE 1 : 탐색 ============ -->
+<section class="page active" id="pg-explore">
+  <h1>우리 집 물 정보, 이사 가기 전에 한곳에 모았어요.</h1>
+  <p class="sub">전국 공동주택의 공개 기록을 단지별로 모아, 물 정보를 누구나 쉽게 확인할 수 있게 정리했습니다. <b id="subCount"></b></p>
+  <div class="searchrow">
+    <div class="searchbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="아파트명·지역명으로 검색 (예: 래미안, 해운대, 분당)" autocomplete="off">
+    </div>
+    <button class="btn" id="btnFav">♥ 관심단지 <span id="favN">0</span></button>
+    <button class="btn" id="btnCmp">비교함 <span id="cmpN">0</span></button>
+  </div>
+  <div class="filters">
+    <label>시도</label><select id="fSido"><option value="">전체</option></select>
+    <label>시군구</label><select id="fSgg"><option value="">전체</option></select>
+    <label>연식</label>
+    <select id="fAge">
+      <option value="">전체</option>
+      <option value="0-10">10년 이하</option>
+      <option value="11-20">11~20년</option>
+      <option value="21-30">21~30년</option>
+      <option value="31-99">31년 이상</option>
+      <option value="na">사용승인일 미확인</option>
+    </select>
+    <label>분양형태</label><select id="fSale"><option value="">전체</option></select>
+    <label>급수방식</label>
+    <select id="fSupply" title="K-apt는 급수방식을 제공하지 않습니다"><option value="">전체 (미확인)</option></select>
+    <span class="spacer"></span>
+    <button class="btn sm" id="btnReset">초기화</button>
+  </div>
+
+  <div class="grid" id="grid">
+    <aside class="pane listpane">
+      <div class="listhead"><b>단지 목록</b><span id="listCount">-</span></div>
+      <div class="gridsel hidden" id="gridSel"><span id="gridSelTxt"></span><button id="gridSelClear" title="지도에서 고른 구역 필터 해제">해제 ✕</button></div>
+      <div class="list" id="list"></div>
+      <div class="pager" id="pager"></div>
+    </aside>
+    <div class="pane mappane">
+      <div class="maptop">
+        <div class="layers" id="layers">
+          <button data-layer="count" class="on">단지 수</button>
+          <button data-layer="hh">세대수</button>
+          <button data-layer="rec">공개기록 보유 단지</button>
+          <button data-layer="wq">정수장 탁도(시도)</button>
+        </div>
+        <div class="maptools">
+          <span class="hint">휠 확대 · 드래그 이동</span>
+          <button id="mIn" title="확대" aria-label="확대">＋</button>
+          <button id="mOut" title="축소" aria-label="축소">－</button>
+          <button id="mReset" title="전국 보기" aria-label="전국 보기">⟲</button>
+        </div>
+      </div>
+      <div class="mapwrap">
+        <svg id="map" viewBox="0 0 5290 5524" preserveAspectRatio="xMidYMid meet" role="img" aria-label="대한민국 시군구 경계 지도">
+          <g id="gRoot">
+            <g id="gSig"></g>
+            <g id="gSido"></g>
+            <g id="gLabels"></g>
+            <g id="gMarkers"></g>
+          </g>
+        </svg>
+        <button id="mLegend" class="maphelp" title="지도 범례 보기" aria-label="지도 범례 보기" aria-expanded="false">?</button>
+        <div class="maplegend" id="legend"></div>
+      </div>
+    </div>
+    <aside class="pane detail hidden" id="detail"></aside>
+  </div>
+</section>
+
+<!-- ============ PAGE 2 : 지역분석 ============ -->
+<section class="page" id="pg-region">
+  <h1>지역별 물관리 현황 분석 <span class="tag real">K-apt 실데이터 기반</span></h1>
+  <p class="sub">지역(시도·시군구) 단위 집계입니다. 아래 수치는 지역 전체 통계이며 개별 단지의 상태가 아닙니다.</p>
+  <div class="filters">
+    <label>시도</label><select id="rSido" class="sel"><option value="">전국</option></select>
+    <label>시군구</label><select id="rSgg" class="sel"><option value="">전체</option></select>
+  </div>
+  <div class="kpis" id="rKpis"></div>
+  <div class="cols2">
+    <div class="panel">
+      <h3>시군구별 단지 수</h3><div class="ph" id="rBarPh">-</div>
+      <div id="rBars"></div>
+    </div>
+    <div class="panel">
+      <h3>건축연도 분포 (사용승인일 기준)</h3><div class="ph">단지 수 · 사용승인일이 확인된 단지만 집계</div>
+      <div id="rAge"></div>
+    </div>
+  </div>
+  <div class="cols3">
+    <div class="panel">
+      <h3>난방방식 분포</h3><div class="ph">K-apt 난방방식</div><div id="rHeat"></div>
+    </div>
+    <div class="panel">
+      <h3>복도유형 분포</h3><div class="ph">K-apt 복도유형</div><div id="rCorr"></div>
+    </div>
+    <div class="panel">
+      <h3>공개 기록 보유 단지</h3><div class="ph">K-apt 입찰공고·수의계약 키워드 검색에서 기록이 확인된 단지</div><div id="rRec"></div>
+    </div>
+  </div>
+  <div class="cols2">
+    <div class="panel">
+      <h3>정수장 수질검사 결과 (시도 평균) <span class="tag real">K-water · 2025</span></h3>
+      <div class="ph">K-water 법정수질검사(정수장) 39개 정수장 월별 결과의 시도 평균입니다. <b>단지·세대의 수질이 아닙니다.</b></div>
+      <div class="scrollx"><table class="tbl" id="rWq"></table></div>
+    </div>
+    <div class="panel">
+      <h3>지역 단수·동파 발생 현황</h3>
+      <div class="ph">K-water 국가상수도 단수 및 동파 (data.go.kr 15118069) · 수도계량기 동파 정보(15117811)</div>
+      <div class="empty" style="text-align:left;padding:16px 14px;background:#FFF8EC;border:1px solid #F6E2B8;border-radius:12px;color:#8A5A12">
+        <b>미확보 상태입니다.</b><br>
+        이 파일데이터는 data.go.kr <b>로그인(보안문자)</b> 또는 인증키가 필요해 자동 수집하지 못했습니다.
+        대시보드에는 추정치·가상 수치를 넣지 않고 이 영역을 비워 두었습니다. 인증키를 확보하면
+        <code>python/collect_public_api.py</code>로 수집해 <code>regional_outages</code>·<code>regional_freezing</code> 테이블에 넣을 수 있습니다.
+      </div>
+      <div class="note">금지 원칙: 지역 동파 건수를 개별 아파트 동파 건수로 표시하지 않습니다. 지역 데이터가 연결되면 같은 지역 단지는 동일한 값으로만 표시됩니다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 3 : 비교 ============ -->
+<section class="page" id="pg-compare">
+  <h1>아파트 최대 3개 비교 <span class="tag real">K-apt 실데이터</span></h1>
+  <p class="sub">비교함에 담은 단지를 항목별로 나란히 비교합니다. 단지 목록에서 "비교함 담기"로 추가하세요.</p>
+  <div class="cmptable-wrap" id="cmpBody"></div>
+</section>
+
+<!-- ============ PAGE 4 : 정책 ============ -->
+<section class="page" id="pg-policy">
+  <h1>물관리 개선 및 정책 지원 시뮬레이션 <span class="tag sim">시뮬레이션</span></h1>
+  <p class="sub">실제 단지 데이터에서 뽑은 대상 규모를 바탕으로 예산에 따른 점검 가능 단지를 가상으로 계산합니다. 모든 결과는 가정에 따른 시뮬레이션이며 실제 사업 계획이 아닙니다.</p>
+  <div class="filters">
+    <label>대상 지역</label><select id="pSido" class="sel"><option value="">전국</option></select>
+  </div>
+  <div class="kpis" id="pKpis"></div>
+  <div class="cols2">
+    <div class="panel">
+      <h3>예산 시뮬레이터</h3>
+      <div class="ph">슬라이더를 움직이면 결과가 즉시 바뀝니다. (가정에 따른 시뮬레이션)</div>
+      <div class="slider-row"><label for="pBudget">연간 예산</label><input type="range" id="pBudget" min="10" max="1000" step="10" value="100"><span class="val" id="vBudget">100억 원</span></div>
+      <div class="slider-row"><label for="pCost">단지당 점검·상담 비용</label><input type="range" id="pCost" min="100" max="3000" step="50" value="500"><span class="val" id="vCost">500만 원</span></div>
+      <div class="simres">
+        <div class="cell"><div class="k">점검 가능 단지</div><div class="v" id="pOut1">-</div></div>
+        <div class="cell"><div class="k">대상 단지 대비</div><div class="v" id="pOut2">-</div></div>
+        <div class="cell"><div class="k">잔여 예산</div><div class="v" id="pOut3">-</div></div>
+      </div>
+      <div class="note">계산식(가정): 점검 가능 단지 = ⌊예산 ÷ 단지당 비용⌋ (단지 수는 실제 데이터의 대상 단지 수를 넘지 않음). 비용·효과는 실제 단가가 아닌 가정값입니다.</div>
+    </div>
+    <div class="panel">
+      <h3>우선 검토 후보 (규칙 기반 정렬)</h3>
+      <div class="ph">아래 정렬은 정책 검토용 예시이며, 단지의 위험도·품질 순위가 아닙니다.</div>
+      <div id="pList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 5 : 출처·확보율 ============ -->
+<section class="page" id="pg-source">
+  <h1>데이터 출처 및 확보율 검증</h1>
+  <p class="sub" id="srcSub">모든 수치는 수집된 데이터베이스에서 실제로 계산한 값입니다.</p>
+  <div class="covgrid" id="covGrid"></div>
+  <div class="cols2">
+    <div class="panel">
+      <h3>시도별 수집 현황</h3><div class="ph">중복 제거(kaptCode) 후 집계</div>
+      <div class="scrollx"><table class="tbl" id="covSido"></table></div>
+    </div>
+    <div class="panel">
+      <h3>유지관리 공개 기록 현황</h3><div class="ph">K-apt 입찰공고·수의계약 결과에서 수도시설 관련 키워드로 검색된 기록</div>
+      <div id="covRec"></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-bottom:14px">
+    <h3>데이터 출처 목록</h3><div class="ph">기준연도·제공 범위·수집 방법을 함께 표기합니다.</div>
+    <div class="scrollx"><table class="tbl" id="srcTbl"></table></div>
+  </div>
+  <div class="panel">
+    <h3>미확보 데이터와 필요한 인증</h3><div class="ph">인증키 또는 로그인이 필요한 항목은 가상값을 넣지 않고 미확보로 표시했습니다.</div>
+    <div class="scrollx"><table class="tbl" id="needTbl"></table></div>
+  </div>
+</section>
+
+<!-- ============ PAGE 6 : AI 추론 · 3D 시뮬레이션 ============ -->
+<section class="page" id="pg-sim3d">
+  <div id="exp3d"></div>
+  <details id="s3legacy" class="x3-legacy">
+    <summary>상세 분석 · 검증 펼치기 (기존 2D 수압 추론 도식 · 급수 구조 · 관측 조건 · 수질 · 사례 원문 · 비교함)</summary>
+    <div id="s3legacyBody">
+      <div id="s3head"></div>
+      <div class="s3tabs" id="s3tabs"></div>
+      <div class="s3view active" id="sv-build"></div>
+      <div class="s3view" id="sv-infer"></div>
+      <div class="s3view" id="sv-shower"></div>
+      <div class="s3view" id="sv-quality"></div>
+      <div class="s3view" id="sv-compare"></div>
+      <div class="s3view" id="sv-case"></div>
+    </div>
+  </details>
+</section>
+</main>
+
+<footer>
+  <div class="inner">
+    <div>본 서비스는 K-water AI 체험형 인턴 해커톤 발표용 개인 연구 시안이며, 한국수자원공사의 공식 서비스가 아닙니다.<br>
+    단지 정보·유지관리 기록: K-apt 공개 자료(수집 시점 기준) · 정수장 수질: K-water 법정수질검사(2025) · 행정구역 경계: 공개 경계 데이터</div>
+    <div class="noprint" id="footMeta"></div>
+  </div>
+</footer>
+
+<div class="mtip" id="mtip"></div>
+<div class="mklabels" id="mklabels" aria-hidden="true"></div>
+<div class="toast" id="toast"></div>
+
+<script src="data/map_kr.js"></script>
+<script src="data/apartments.js"></script>
+<script src="data/history.js"></script>
+<script src="data/water_quality.js"></script>
+<script src="data/meta.js"></script>
+<script src="data/cases.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/BufferGeometryUtils.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/RoomEnvironment.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="sim3d.js"></script>
+<script src="exp/hydraulicModel.js"></script>
+<script src="exp/pressureEngine.js"></script>
+<script src="exp/dataIntegration.js"></script>
+<script src="exp/materials.js"></script>
+<script src="exp/waterParticles.js"></script>
+<script src="exp/bathroomScene.js"></script>
+<script src="exp/apartmentScene.js"></script>
+<script src="exp/main.js"></script>
+<script>
+(function(){
+"use strict";
+/* ---------- 데이터 ---------- */
+var APT = window.WLC_APT || [];
+var HIST = window.WLC_HIST || {cats:[], by:{}};
+var WQ = window.WLC_WQ || null;
+var META = window.WLC_META || {};
+var MAP = window.WLC_MAP || null;
+var NOWY = 2026;
+var I = {CODE:0,NAME:1,SIDO:2,SGG:3,EMD:4,LAT:5,LON:6,USE:7,HH:8,DONG:9,HEAT:10,CORR:11,MGMT:12,SALE:13,CAT:14,PHONE:15,ROAD:16,JIBUN:17,BUILDER:18,REC:19,SIG:20};
+var COLORS = {navy:"#0B2545",blue:"#087ECB",ocean:"#005BAC",mint:"#14B8A6",sky:"#EAF5FF"};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function fmt(n){if(n===null||n===undefined||isNaN(n))return "-";return (+n).toLocaleString("ko-KR");}
+function yearOf(a){var u=a[I.USE];if(!u)return null;var y=+String(u).slice(0,4);return isFinite(y)&&y>1900?y:null;}
+function ageOf(a){var y=yearOf(a);return y?NOWY-y:null;}
+function pj(lon,lat){ if(!MAP) return [0,0]; var p=MAP.proj; return [(lon-p.lon0)*Math.cos(p.lat0*Math.PI/180)*p.k, (p.lat1-lat)*p.k]; }
+function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove("on");},1900);}
+
+/* ---------- 상태 ---------- */
+var store = {
+  get:function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+};
+var state = {
+  q:"", sido:"", sgg:"", age:"", sale:"", favOnly:false, page:1, sel:null, layer:"count",
+  cluster: null, clusterKey: null,
+  cmp: store.get("wlc3_cmp", []), favs: store.get("wlc3_fav", [])
+};
+state.cmp = state.cmp.filter(function(c){ return APT.some(function(a){ return a[0]===c; }); });
+state.favs = state.favs.filter(function(c){ return APT.some(function(a){ return a[0]===c; }); });
+
+/* ---------- 파생 ---------- */
+var sidoList = [], sggBySido = {}, saleList = [];
+(function(){
+  var ss = {}, gg = {}, sa = {};
+  APT.forEach(function(a){
+    var s = a[I.SIDO] || "(미분류)";
+    if(!ss[s]){ ss[s]=1; sidoList.push(s); }
+    if(!gg[s]) gg[s] = {};
+    var g = a[I.SGG] || "(미분류)";
+    if(!gg[s][g]){ gg[s][g]=1; }
+    if(a[I.SALE] && !sa[a[I.SALE]]) sa[a[I.SALE]]=1;
+  });
+  sidoList.sort(function(a,b){return a.localeCompare(b,"ko");});
+  for(var s in gg) sggBySido[s] = Object.keys(gg[s]).sort(function(a,b){return a.localeCompare(b,"ko");});
+  saleList = Object.keys(sa).sort();
+})();
+
+/* ---------- 필터 ---------- */
+function matchAge(a){
+  if(!state.age) return true;
+  var ag = ageOf(a);
+  if(state.age === "na") return ag === null;
+  if(ag === null) return false;
+  var p = state.age.split("-");
+  return ag >= +p[0] && ag <= +p[1];
+}
+function clearClusterFilter(){ state.cluster = null; state.clusterKey = null; }
+function filtered(ignoreCluster){
+  var q = state.q.trim().toLowerCase();
+  var cl = (!ignoreCluster && state.cluster) ? state.cluster : null;
+  return APT.filter(function(a){
+    if(cl && !cl[a[I.CODE]]) return false;
+    if(state.favOnly && state.favs.indexOf(a[I.CODE]) < 0) return false;
+    if(state.sido && a[I.SIDO] !== state.sido) return false;
+    if(state.sgg && a[I.SGG] !== state.sgg) return false;
+    if(state.sale && a[I.SALE] !== state.sale) return false;
+    if(!matchAge(a)) return false;
+    if(q){
+      var hay = (a[I.NAME] + " " + a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD] + " " + a[I.JIBUN] + " " + a[I.ROAD]).toLowerCase();
+      if(hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+var findApt = (function(){
+  var m = new Map();
+  APT.forEach(function(a){ m.set(a[I.CODE], a); });
+  return function(code){ return m.get(code); };
+})();
+
+/* ---------- 페이지 전환 ---------- */
+var pages = ["explore","region","compare","policy","source","sim3d"];
+function gotoPage(pg){
+  $$(".page").forEach(function(p){ p.classList.toggle("active", p.id === "pg-" + pg); });
+  $$("#nav button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-pg") === pg); });
+  if(pg === "region") renderRegion();
+  if(pg === "compare") renderCompare();
+  if(pg === "policy") renderPolicy();
+  if(pg === "source") renderSource();
+  if(pg === "sim3d" && window.WLC3D){ try{ window.WLC3D.onShow(); }catch(e){ if(window.console) console.error(e); } }
+  if(pg === "sim3d" && window.WLC_EXP3D && !(window.WLC3D && window.WLC3D.revealLegacy && document.getElementById("s3legacy") && document.getElementById("s3legacy").open)){ try{ window.WLC_EXP3D.onShow(); }catch(e){ if(window.console) console.error(e); } }
+  window.scrollTo({top:0});
+  try{ if(!(pg === "sim3d" && location.hash.indexOf("#sim3d/") === 0)) history.replaceState(null, "", "#" + pg); }catch(e){}
+}
+// 딥링크: index.html#region / #compare / #policy / #source 로 바로 열기
+var _h = (location.hash || "").replace("#", "");
+if(pages.indexOf(_h) >= 0) setTimeout(function(){ gotoPage(_h); }, 0);
+$$("#nav button").forEach(function(b){ b.onclick = function(){ gotoPage(b.getAttribute("data-pg")); }; });
+
+/* ---------- 탐색: 필터 UI ---------- */
+function fillSido(sel){ sidoList.forEach(function(s){ var o=document.createElement("option"); o.value=s; o.textContent=s; sel.appendChild(o); }); }
+function fillSgg(sel, sido){
+  sel.innerHTML = '<option value="">전체</option>';
+  (sggBySido[sido] || (sido ? [] : [])).forEach(function(g){ var o=document.createElement("option"); o.value=g; o.textContent=g; sel.appendChild(o); });
+}
+fillSido($("#fSido")); fillSido($("#rSido")); fillSido($("#pSido"));
+saleList.forEach(function(s){ var o=document.createElement("option"); o.value=s; o.textContent=s; $("#fSale").appendChild(o); });
+$("#fSupply").title = "K-apt 공개 자료에는 급수방식이 없습니다. 국토교통부 공동주택 기본정보(인증키 필요)로 보완 예정";
+$("#fSido").onchange = function(){ clearClusterFilter(); state.sido = this.value; state.sgg = ""; fillSgg($("#fSgg"), state.sido); state.page = 1; renderList(); refreshMap(); };
+$("#fSgg").onchange = function(){ clearClusterFilter(); state.sgg = this.value; state.page = 1; renderList(); refreshMap(); };
+$("#fAge").onchange = function(){ clearClusterFilter(); state.age = this.value; state.page = 1; renderList(); refreshMap(); };
+$("#fSale").onchange = function(){ clearClusterFilter(); state.sale = this.value; state.page = 1; renderList(); refreshMap(); };
+$("#btnReset").onclick = function(){ clearClusterFilter(); state.q=""; state.sido=""; state.sgg=""; state.age=""; state.sale=""; state.favOnly=false; state.page=1;
+  setUnitHighlight(null);
+  $("#q").value=""; $("#fSido").value=""; $("#fSgg").innerHTML='<option value="">전체</option>'; $("#fAge").value=""; $("#fSale").value=""; $("#btnFav").classList.remove("on"); renderList(); refreshMap(); };
+var qTimer;
+$("#q").oninput = function(){ var v=this.value; clearTimeout(qTimer); qTimer=setTimeout(function(){
+  clearClusterFilter(); state.q=v; state.page=1; renderList();
+  // 검색어가 있으면 결과가 속한 행정단위(시군구→시도) 전체가 보이도록 지도를 이동·확대 + 그 단위 강조
+  // (결과가 없으면 현재 시점 유지, 검색어를 지우면 강조 해제)
+  if(v.trim()) zoomToSearchUnit(filtered()); else setUnitHighlight(null);
+  refreshMap();
+}, 180); };
+$("#btnFav").onclick = function(){ clearClusterFilter(); state.favOnly = !state.favOnly; this.classList.toggle("on", state.favOnly); state.page=1; renderList(); refreshMap(); };
+$("#gridSelClear").onclick = function(){ clearClusterFilter(); state.page = 1; renderList(); drawMarkers(); };
+$("#btnCmp").onclick = function(){ gotoPage("compare"); };
+
+/* ---------- 목록 ---------- */
+var PAGE_SIZE = 30;
+function chip(txt, cls){ return '<span class="chip ' + cls + '">' + esc(txt) + '</span>'; }
+function renderList(){
+  var items = filtered();
+  var total = items.length, pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if(state.page > pages) state.page = pages;
+  var start = (state.page - 1) * PAGE_SIZE;
+  var pageItems = items.slice(start, start + PAGE_SIZE);
+  $("#listCount").textContent = fmt(total) + "개 단지";
+  var gs = $("#gridSel");
+  if(state.cluster){
+    gs.classList.remove("hidden");
+    $("#gridSelTxt").textContent = "지도에서 고른 구역 · " + fmt(Object.keys(state.cluster).length) + "개 단지";
+  } else gs.classList.add("hidden");
+  var el = $("#list");
+  if(!total){ el.innerHTML = '<div class="empty">조건에 맞는 단지가 없습니다.<br>검색어나 필터를 바꿔보세요.</div>'; $("#pager").innerHTML = ""; return; }
+  var h = "";
+  pageItems.forEach(function(a){
+    var code = a[I.CODE], fav = state.favs.indexOf(code) >= 0, inc = state.cmp.indexOf(code) >= 0;
+    var hh = HIST.by[code];
+    h += '<article class="card' + (state.sel === code ? " sel" : "") + '" data-code="' + esc(code) + '">'
+      + '<div class="nm"><span>' + esc(a[I.NAME]) + '</span><button class="heart' + (fav ? " on" : "") + '" data-fav="' + esc(code) + '" title="관심단지" aria-label="관심단지"><svg viewBox="0 0 24 24" fill="' + (fav ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2"><path d="M12 20.5s-7.5-4.6-9.3-9A5.2 5.2 0 0 1 12 6.4a5.2 5.2 0 0 1 9.3 5.1c-1.8 4.4-9.3 9-9.3 9z"/></svg></button></div>'
+      + '<div class="loc">' + esc(a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD]) + '</div>'
+      + '<div class="kv"><span class="k">사용승인</span><span class="v">' + (a[I.USE] ? esc(a[I.USE]) : "미확인") + '</span>'
+      + '<span class="k">세대수</span><span class="v">' + (a[I.HH] ? fmt(a[I.HH]) + "세대" : "미확인") + '</span>'
+      + '<span class="k">분양형태</span><span class="v">' + esc(a[I.SALE] || "미확인") + '</span></div>'
+      + '<div class="chips">' + (a[I.REC] > 0 ? chip("공개기록 " + a[I.REC] + "건", "blue") : chip("공개기록 없음", "na")) + (hh && hh.last ? chip("최근 " + hh.last.slice(0, 7), "ok") : "") + '</div>'
+      + '<div class="acts"><button class="btn sm ' + (inc ? "on" : "") + '" data-cmp="' + esc(code) + '">' + (inc ? "비교함 ✓" : "비교함 담기") + '</button></div>'
+      + '</article>';
+  });
+  el.innerHTML = h;
+  el.scrollTop = 0;
+  // pager
+  var ph = '<button class="btn sm" id="pgPrev"' + (state.page <= 1 ? " disabled" : "") + '>이전</button>'
+    + '<span>' + state.page + ' / ' + fmt(pages) + ' 페이지</span>'
+    + '<button class="btn sm" id="pgNext"' + (state.page >= pages ? " disabled" : "") + '>다음</button>';
+  $("#pager").innerHTML = ph;
+  var pv = $("#pgPrev"), nx = $("#pgNext");
+  if(pv) pv.onclick = function(){ if(state.page > 1){ state.page--; renderList(); } };
+  if(nx) nx.onclick = function(){ if(state.page < pages){ state.page++; renderList(); } };
+  $$("#list .card").forEach(function(card){
+    card.addEventListener("click", function(e){
+      if(e.target.closest("[data-fav]") || e.target.closest("[data-cmp]")) return;
+      var code = card.getAttribute("data-code");
+      select(code);
+      // 목록 카드 클릭 시: 검색과 동일하게 — 그 단지가 속한 가장 작은 행정단위(시군구→시도) 전체가 보이도록 이동·확대
+      var apt = findApt(code);
+      if(apt) zoomToSearchUnit([apt]);
+    });
+  });
+  $$("#list [data-fav]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); toggleFav(b.getAttribute("data-fav")); }; });
+  $$("#list [data-cmp]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); toggleCmp(b.getAttribute("data-cmp")); }; });
+}
+function updateCounts(){ $("#favN").textContent = state.favs.length; $("#cmpN").textContent = state.cmp.length; }
+function toggleFav(code){
+  var i = state.favs.indexOf(code);
+  if(i >= 0){ state.favs.splice(i,1); toast("관심단지에서 뺐습니다"); } else { state.favs.push(code); toast("관심단지에 담았습니다"); }
+  store.set("wlc3_fav", state.favs); updateCounts(); renderList(); if(state.sel) renderDetail(state.sel);
+}
+function toggleCmp(code){
+  var i = state.cmp.indexOf(code);
+  if(i >= 0){ state.cmp.splice(i,1); toast("비교함에서 뺐습니다"); }
+  else { if(state.cmp.length >= 3){ toast("최대 3개 단지만 비교할 수 있습니다"); return; } state.cmp.push(code); toast("비교함에 담았습니다 (" + state.cmp.length + "/3)"); }
+  store.set("wlc3_cmp", state.cmp); updateCounts(); renderList(); if(state.sel) renderDetail(state.sel); renderCompare();
+}
+
+/* ---------- 지도 ---------- */
+var mapEl = $("#map"), gRoot = $("#gRoot"), gSig = $("#gSig"), gSido = $("#gSido"), gLabels = $("#gLabels"), gMarkers = $("#gMarkers");
+var view = {s:1, tx:0, ty:0};
+var VW = MAP ? MAP.w : 5290, VH = MAP ? MAP.h : 5524;
+var MAX_ZOOM = 8000; // 단지 하나만 화면에 남길 만큼 깊게 확대할 수 있도록 허용하는 최대 배율
+var sigAgg = null, sidoAgg = null;
+
+function buildSigAgg(){
+  if(sigAgg) return;
+  var s = {}, c = {};
+  APT.forEach(function(a){
+    var sig = a[I.SIG] || ""; // 법정동코드 앞 5자리(시군구 코드) — K-apt kaptCode가 아님
+    if(!sig) return;
+    if(!s[sig]) s[sig] = {n:0, hh:0, rec:0};
+    s[sig].n++; s[sig].hh += (a[I.HH] || 0); if(a[I.REC] > 0) s[sig].rec++;
+  });
+  // 시도별 (시군구 코드 2자리 기준)
+  APT.forEach(function(a){
+    var sd = a[I.SIDO] || "";
+    if(!sd) return;
+    if(!c[sd]) c[sd] = {n:0, hh:0, rec:0};
+    c[sd].n++; c[sd].hh += (a[I.HH] || 0); if(a[I.REC] > 0) c[sd].rec++;
+  });
+  sigAgg = s; sidoAgg = c;
+  // WQ by sido avg turbidity
+  window.__wqTb = {};
+  if(WQ && META.coverage && META.coverage.waterQuality && META.coverage.waterQuality.bySido){
+    var b = META.coverage.waterQuality.bySido;
+    for(var k in b){ window.__wqTb[k] = b[k].avg && b[k].avg.tb; }
+  }
+}
+var RAMP = ["#EAF5FF", "#CDE7FA", "#9FD2F3", "#62B4E8", "#1E8FD6", "#005BAC"];
+var RAMP_EDGE = [1, 20, 60, 150, 400, 1e9]; // 경계값(단지 수 기준 아님: 상대 분위)
+function rampColor(v, max){
+  if(v === null || v === undefined || isNaN(v)) return "#EEF2F6";
+  if(!max || max <= 0) return RAMP[0];
+  var t = v / max; var i = Math.min(RAMP.length - 1, Math.max(0, Math.floor(t * RAMP.length)));
+  return RAMP[i];
+}
+function quantile(arr, p){ if(!arr.length) return 0; var a = arr.slice().sort(function(x,y){return x-y;}); return a[Math.min(a.length-1, Math.floor(p * (a.length-1)))]; }
+
+// 링 인코딩("x,y x,y | x,y ...") → SVG path d ("M x,y L x,y ... Z M ... Z")
+function ringD(d){
+  return String(d || "").split("|").map(function(r){
+    var pts = r.trim(); if(!pts) return "";
+    return "M" + pts.replace(/ /g, " L") + " Z";
+  }).join(" ");
+}
+function buildMapSvg(){
+  if(!MAP) return;
+  var h = "";
+  MAP.sig.forEach(function(sg){
+    h += '<path class="sig-path" data-sig="' + sg.code + '" data-sido="' + sg.sido + '" fill-rule="evenodd" d="' + ringD(sg.d) + '"/>';
+  });
+  gSig.innerHTML = h;
+  // 시도 경계 아웃라인
+  gSido.innerHTML = MAP.sido.map(function(sd){ return '<path class="sido-line" fill-rule="evenodd" d="' + ringD(sd.d) + '"/>'; }).join("");
+}
+// 검색·목록 선택 시 지도에서 강조할 '가장 작은 행정단위' (level: "sig"=시군구, "sido"=시도)
+var unitHi = null;
+var HILITE_ON = "#BAE6FD", HILITE_OFF = "#E3E8ED";
+function setUnitHighlight(hl){
+  var same = (!hl && !unitHi) || (hl && unitHi && hl.level === unitHi.level && hl.code === unitHi.code);
+  unitHi = hl;
+  if(!same) applyLayer();
+}
+function applyLayer(){
+  buildSigAgg();
+  var vals = {}, max = 0, norm = "";
+  var layer = state.layer;
+  if(layer === "count" || layer === "hh" || layer === "rec"){
+    MAP.sig.forEach(function(sg){
+      var a = sigAgg[sg.code]; var v = a ? a[layer === "count" ? "n" : layer] : 0;
+      vals[sg.code] = v; if(v > max) max = v;
+    });
+    var arr = Object.keys(vals).map(function(k){return vals[k];});
+    max = quantile(arr, 0.97) || max; // 상위 이상치는 색상 포화
+    norm = layer === "count" ? "단지 수" : (layer === "hh" ? "세대수 합" : "공개기록 보유 단지 수");
+  } else {
+    // 시도 단위 정수장 평균 탁도
+    var tb = window.__wqTb || {};
+    var tv = Object.keys(tb).map(function(k){return tb[k];});
+    max = Math.max.apply(null, tv.concat([0.1]));
+    // 행정구역 경계의 시도명과 K-water 정수장 지역명 표기가 다른 경우(통합특별시·특별자치도 명칭)를 맞춘다
+    var ALIAS = {"전라남도":"전남광주통합특별시","광주광역시":"전남광주통합특별시","강원도":"강원특별자치도","전라북도":"전북특별자치도","제주도":"제주특별자치도"};
+    MAP.sig.forEach(function(sg){
+      var nm = sg.sidoName || "";
+      var key = (tb[nm] !== undefined) ? nm : ALIAS[nm];
+      vals[sg.code] = (key && tb[key] !== undefined) ? tb[key] : null;
+    });
+    norm = "정수장 평균 탁도(NTU)";
+  }
+  var paths = gSig.children;
+  for(var i=0;i<paths.length;i++){
+    var code = paths[i].getAttribute("data-sig");
+    var v = vals[code];
+    var col;
+    if(layer === "wq"){ col = (v === null || v === undefined) ? "#E7ECF1" : rampColor(v, max); }
+    else { col = v ? rampColor(v, max) : "#E1E9F1"; }
+    // 검색·목록 선택으로 강조 중이면: 해당 단지가 속한 단위=하늘색, 같은 단위의 나머지 지역=회색
+    if(unitHi){
+      var on = (unitHi.level === "sig") ? (String(code) === unitHi.code) : (String(code).slice(0, 2) === unitHi.code);
+      col = on ? HILITE_ON : HILITE_OFF;
+    }
+    paths[i].setAttribute("fill", col);
+  }
+  // legend
+  var lg = '';
+  if(unitHi){
+    var hiNm = "";
+    if(unitHi.level === "sig"){ (MAP.sig || []).forEach(function(sg){ if(String(sg.code) === unitHi.code) hiNm = sg.name || ""; }); }
+    else { (MAP.sido || []).forEach(function(sd){ if(String(sd.code) === unitHi.code) hiNm = sd.name || ""; }); }
+    lg += '<b style="color:var(--navy)">' + esc(hiNm || (unitHi.level === "sig" ? "시군구" : "시도")) + '</b> <span style="color:#94A3B8">(' + (unitHi.level === "sig" ? "시군구" : "시도") + ' 단위 강조)</span>'
+      + '<div style="margin-top:4px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + HILITE_ON + ';vertical-align:-1px"></i> 해당 단지가 속한 지역 · '
+      + '<i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + HILITE_OFF + ';vertical-align:-1px"></i> 나머지 지역</div>';
+  } else {
+    lg += '<b style="color:var(--navy)">' + esc(norm) + '</b> <span style="color:#94A3B8">'
+      + (layer === "wq" ? '(시도 단위 · 해당 시도 정수장 평균, 단지 공급 정수장 아님 · 회색=정수장 자료 없음)' : '(시군구 채색)') + '</span>';
+    lg += '<div class="legend-scale">' + RAMP.map(function(c){return '<i style="background:' + c + '"></i>';}).join("") + '<span style="margin-left:4px">낮음 → 높음</span></div>';
+  }
+  lg += '<div style="margin-top:4px">● 점 = 개별 단지(확대 시) · 숫자 원 = 묶음(클릭하면 그 구역 단지만 목록에 표시, 다시 클릭하면 해제) · 출처: K-apt · 시군구 경계: 공개 행정구역 경계(2026년 신설 시군구 코드는 경계 미반영)</div>';
+  $("#legend").innerHTML = lg;
+}
+
+function applyView(){
+  var t = "translate(" + view.tx.toFixed(1) + " " + view.ty.toFixed(1) + ") scale(" + view.s.toFixed(4) + ")";
+  gRoot.setAttribute("transform", t);
+  drawMarkers();
+  // 시도 라벨: 전국 보기일 때만
+  if(view.s < 2.2){
+    var h = "";
+    (MAP.sido || []).forEach(function(sd, i){ /* 라벨 좌표는 생략(경계가 도 단위로 식별 가능) */ });
+    gLabels.innerHTML = "";
+  } else gLabels.innerHTML = "";
+}
+function zoomAt(factor, cx, cy){
+  // cx, cy: 지도(변환 전) 좌표 — 이 점이 화면의 같은 자리에 남도록 확대/축소
+  var s0 = view.s, s1 = Math.max(1, Math.min(MAX_ZOOM, s0 * factor));
+  var k = s1 / s0;
+  view.tx = view.tx + cx * s0 * (1 - k);
+  view.ty = view.ty + cy * s0 * (1 - k);
+  view.s = s1;
+  clampView();
+  applyView();
+}
+function clampView(){
+  // 지도 영역 밖으로 과도하게 나가지 않도록 제한: tx는 VW*(1-s) ~ 0, ty는 VH*(1-s) ~ 0 범위
+  var minX = VW * (1 - view.s), minY = VH * (1 - view.s);
+  if(view.tx > 0) view.tx = 0;
+  if(view.ty > 0) view.ty = 0;
+  if(view.tx < minX) view.tx = minX;
+  if(view.ty < minY) view.ty = minY;
+}
+var dragState = null;
+function toSvgPoint(clientX, clientY){
+  var r = mapEl.getBoundingClientRect();
+  // preserveAspectRatio xMidYMid meet 기준 역변환
+  var scale = Math.min(r.width / VW, r.height / VH);
+  var offX = (r.width - VW * scale) / 2, offY = (r.height - VH * scale) / 2;
+  return { x: (clientX - r.left - offX) / scale, y: (clientY - r.top - offY) / scale };
+}
+mapEl.addEventListener("pointerdown", function(e){
+  if(e.target.closest(".mk, .cl")) return;
+  dragState = {x:e.clientX, y:e.clientY, tx:view.tx, ty:view.ty, moved:false};
+  try{ mapEl.setPointerCapture(e.pointerId); }catch(err){}
+});
+mapEl.addEventListener("pointermove", function(e){
+  if(!dragState) return;
+  var p0 = toSvgPoint(dragState.x, dragState.y), p1 = toSvgPoint(e.clientX, e.clientY);
+  var dx = p1.x - p0.x, dy = p1.y - p0.y;
+  if(Math.abs(dx) + Math.abs(dy) > 1.5) dragState.moved = true;
+  view.tx = dragState.tx + dx; view.ty = dragState.ty + dy;
+  clampView(); applyView();
+});
+function endDrag(e){ if(dragState && !dragState.moved && e && e.target === mapEl){ /* 배경 클릭: 선택 해제하지 않음 */ } dragState = null; }
+mapEl.addEventListener("pointerup", endDrag);
+mapEl.addEventListener("pointercancel", endDrag);
+mapEl.addEventListener("wheel", function(e){
+  e.preventDefault();
+  var p = toSvgPoint(e.clientX, e.clientY);
+  // 화면 좌표 → 현재 view 기준 좌표
+  var cx = (p.x - view.tx) / view.s, cy = (p.y - view.ty) / view.s;
+  zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, cx, cy);
+}, {passive:false});
+$("#mIn").onclick = function(){ var c = centerView(); zoomAt(1.5, c[0], c[1]); };
+$("#mOut").onclick = function(){ var c = centerView(); zoomAt(1/1.5, c[0], c[1]); };
+$("#mReset").onclick = function(){ view = {s:1, tx:0, ty:0}; applyView(); };
+var legendPinned = false;
+function setLegendShow(on){
+  var lg = $("#legend"), btn = $("#mLegend");
+  lg.classList.toggle("show", !!on);
+  btn.classList.toggle("on", !!on);
+  btn.setAttribute("aria-expanded", on ? "true" : "false");
+  btn.title = on ? "지도 범례 숨기기" : "지도 범례 보기";
+}
+(function(){
+  var btn = $("#mLegend");
+  btn.addEventListener("mouseenter", function(){ setLegendShow(true); });
+  btn.addEventListener("mouseleave", function(){ if(!legendPinned) setLegendShow(false); });
+  btn.addEventListener("focus", function(){ setLegendShow(true); });
+  btn.addEventListener("blur", function(){ if(!legendPinned) setLegendShow(false); });
+  btn.addEventListener("click", function(){ legendPinned = !legendPinned; setLegendShow(legendPinned); });
+})();
+function centerView(){ return [(VW/2 - view.tx) / view.s, (VH/2 - view.ty) / view.s]; }
+// 모든 단지의 투영 좌표(단지 하나만 남기는 확대 배율 계산용, 한 번만 만든다)
+var _projPts = null;
+function projectedPoints(){
+  if(_projPts) return _projPts;
+  _projPts = [];
+  for(var i=0;i<APT.length;i++){
+    var a = APT[i];
+    if(a[I.LAT] === null || a[I.LON] === null) continue;
+    var p = pj(a[I.LON], a[I.LAT]);
+    _projPts.push(p[0], p[1]);
+  }
+  return _projPts;
+}
+// 이 단지 하나만 지도 화면에 남도록(가장 가까운 다른 단지가 화면 밖으로 밀리도록) 하는 확대 배율
+function isolateZoom(apt){
+  if(apt[I.LAT] === null || apt[I.LON] === null) return 20;
+  var p = pj(apt[I.LON], apt[I.LAT]);
+  var pts = projectedPoints(), dmin = Infinity;
+  for(var i=0;i<pts.length;i+=2){
+    var dx = pts[i] - p[0], dy = pts[i+1] - p[1];
+    var d2 = dx*dx + dy*dy;
+    if(d2 > 0 && d2 < dmin) dmin = d2;
+  }
+  if(dmin === Infinity) return 20;
+  // 화면 가로·세로의 반대각(반지름)이 가장 가까운 다른 단지와의 거리보다 작아야 화면에 다른 단지가 안 들어온다
+  var s = Math.sqrt(VW*VW + VH*VH) / (1.9 * Math.sqrt(dmin));
+  return Math.max(20, Math.min(MAX_ZOOM, s));
+}
+// 시군구·시도 경계의 경계상자(최소/최대 좌표) — '지도에서 표현 가능한 가장 작은 행정단위'를 고를 때 사용
+var _sigBox = null, _sidoBox = null, _ringsCache = {};
+function ringBox(d){
+  var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  var parts = String(d || "").split(/[|\s]+/);
+  for(var i=0;i<parts.length;i++){
+    var xy = parts[i].split(","); if(xy.length !== 2) continue;
+    var x = +xy[0], y = +xy[1];
+    if(!isFinite(x) || !isFinite(y)) continue;
+    if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y;
+  }
+  return x0 === Infinity ? null : {x0:x0, y0:y0, x1:x1, y1:y1};
+}
+function unitBoxes(){
+  if(_sigBox) return;
+  _sigBox = {}; _sidoBox = {};
+  (MAP.sig || []).forEach(function(sg){ var b = ringBox(sg.d); if(b) _sigBox[String(sg.code)] = b; });
+  (MAP.sido || []).forEach(function(sd){ var b = ringBox(sd.d); if(b) _sidoBox[String(sd.code)] = b; });
+}
+function parseRings(d){
+  return String(d || "").split("|").map(function(r){
+    var out = [], ps = r.trim().split(/\s+/);
+    for(var i=0;i<ps.length;i++){ var xy = ps[i].split(","); out.push([+xy[0], +xy[1]]); }
+    return out;
+  }).filter(function(r){ return r.length >= 3; });
+}
+function pointInRings(x, y, rings){
+  var inside = false;
+  for(var r=0;r<rings.length;r++){
+    var ring = rings[r];
+    for(var i=0, j=ring.length-1; i<ring.length; j=i++){
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if(((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+  }
+  return inside;
+}
+// 이 단지가 속한 시군구 경계 코드(현재 지도에 경계가 그려지는 기준의 시군구)
+function sigCodeOfApt(a){
+  unitBoxes();
+  var c = a[I.SIG] ? String(a[I.SIG]) : "";
+  if(c && _sigBox[c]) return c;
+  // 2026년 신설 시군구처럼 지도에 경계가 없는 코드는 좌표로 현재 경계 중 어디에 들어가는지 판정
+  if(a[I.LAT] === null || a[I.LON] === null) return "";
+  var p = pj(a[I.LON], a[I.LAT]);
+  var sigs = MAP.sig || [];
+  for(var i=0;i<sigs.length;i++){
+    var code = String(sigs[i].code), b = _sigBox[code];
+    if(!b || p[0] < b.x0 || p[0] > b.x1 || p[1] < b.y0 || p[1] > b.y1) continue;
+    if(!_ringsCache[code]) _ringsCache[code] = parseRings(sigs[i].d);
+    if(pointInRings(p[0], p[1], _ringsCache[code])) return code;
+  }
+  return "";
+}
+function fitBox(b){
+  var w = Math.max(1, b.x1 - b.x0), h = Math.max(1, b.y1 - b.y0);
+  var s = Math.min(VW / w, VH / h) * 0.86; // 단위 경계 전체가 여백을 두고 화면에 들어오도록
+  s = Math.max(1, Math.min(MAX_ZOOM, s));
+  view.s = s;
+  view.tx = VW/2 - ((b.x0 + b.x1) / 2) * s;
+  view.ty = VH/2 - ((b.y0 + b.y1) / 2) * s;
+  clampView();
+  applyView();
+  return true;
+}
+// 검색 결과가 속한 '지도에서 표현 가능한 가장 작은 행정단위'(시군구 → 시도) 전체가 화면에 보이도록 확대·이동
+function zoomToSearchUnit(items){
+  if(!MAP || !items || !items.length){ setUnitHighlight(null); return false; }
+  unitBoxes();
+  var sigs = {}, sidos = {}, n = 0, resolved = 0;
+  for(var i=0;i<items.length;i++){
+    if(items[i][I.LAT] === null || items[i][I.LON] === null) continue;
+    n++;
+    var code = sigCodeOfApt(items[i]);
+    if(code){ sigs[code] = 1; sidos[code.slice(0, 2)] = 1; resolved++; }
+  }
+  if(!n){ setUnitHighlight(null); return false; }
+  var sk = Object.keys(sigs), dk = Object.keys(sidos);
+  // 모든 결과가 같은 시군구 안 → 그 시군구 경계 전체(그 시군구만 하늘색, 나머지 시군구 회색)
+  if(resolved === n && sk.length === 1){ setUnitHighlight({level:"sig", code:sk[0]}); return fitBox(_sigBox[sk[0]]); }
+  // 시군구가 여러 곳(또는 일부 판정 불가)이지만 모두 같은 시도 안 → 그 시도 경계 전체(그 시도만 하늘색, 나머지 시도 회색)
+  if(resolved === n && dk.length === 1 && _sidoBox[dk[0]]){ setUnitHighlight({level:"sido", code:dk[0]}); return fitBox(_sidoBox[dk[0]]); }
+  // 전국 등 여러 시도에 걸치면 결과 범위에 맞춤 + 강조 해제(기존 동작)
+  setUnitHighlight(null);
+  return zoomToResults(items);
+}
+// 검색 결과(단지 목록)의 위치 전체가 화면에 들어오도록 지도 시점을 이동·확대한다
+function zoomToResults(items){
+  if(!MAP || !items || !items.length) return false;
+  var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, n = 0, first = null;
+  for(var i=0;i<items.length;i++){
+    var lat = items[i][I.LAT], lon = items[i][I.LON];
+    if(lat === null || lon === null) continue;
+    var p = pj(lon, lat);
+    if(p[0] < minX) minX = p[0]; if(p[0] > maxX) maxX = p[0];
+    if(p[1] < minY) minY = p[1]; if(p[1] > maxY) maxY = p[1];
+    if(!first) first = items[i];
+    n++;
+  }
+  if(!n) return false;
+  var w = maxX - minX, h = maxY - minY;
+  var s;
+  if(w < 1 && h < 1){
+    // 결과가 한 곳뿐이면 개별 점이 보이는 배율(20배) 이상으로, 이 단지만 화면에 남도록 더 확대한다.
+    // 이미 그보다 더 확대해 둔 상태라면 확대 배율은 유지한다.
+    s = Math.max(20, isolateZoom(first), Math.min(view.s, MAX_ZOOM));
+  } else {
+    s = Math.min(VW / Math.max(w, 1) * 0.76, VH / Math.max(h, 1) * 0.76, 20);
+  }
+  s = Math.max(1, Math.min(MAX_ZOOM, s));
+  view.s = s;
+  view.tx = VW/2 - ((minX + maxX) / 2) * s;
+  view.ty = VH/2 - ((minY + maxY) / 2) * s;
+  clampView();
+  applyView();
+  return true;
+}
+
+function refreshMap(){ if(state.layer === "count") applyLayer(); drawMarkers(); }
+
+var drawPending = false;
+var clusterCodes = {};
+var clusterInfo = {};
+function drawMarkers(){
+  if(!MAP) return;
+  if(drawPending) return;
+  drawPending = true;
+  requestAnimationFrame(function(){ drawPending = false; _drawMarkers(); });
+}
+function _drawMarkers(){
+  var s = view.s;
+  // 현재 화면에 보이는 SVG 좌표 범위
+  var r = mapEl.getBoundingClientRect();
+  var pad = 1.25;
+  var x0 = (0 - view.tx) / s - (VW / s) * 0.1, x1 = (VW - view.tx) / s + (VW / s) * 0.1;
+  var y0 = (0 - view.ty) / s - (VH / s) * 0.1, y1 = (VH - view.ty) / s + (VH / s) * 0.1;
+  // 지도 마커는 목록의 '구역 선택' 필터와 무관하게 기본 조건만 적용해 그린다(지도가 그대로 유지되도록)
+  var items = filtered(true);
+  clusterCodes = {};
+  clusterInfo = {};
+  var inView = [];
+  for(var i=0;i<items.length;i++){
+    var a = items[i]; var lat = a[I.LAT], lon = a[I.LON];
+    if(lat === null || lon === null) continue;
+    var p = pj(lon, lat);
+    if(p[0] < x0 || p[0] > x1 || p[1] < y0 || p[1] > y1) continue;
+    inView.push({a:a, x:p[0], y:p[1]});
+  }
+  // 클러스터 셀: 화면 픽셀 기준 약 44px. 원(클러스터)은 셀 중심에 그려 겹침을 막는다.
+  var svgPerPx = viewBoxUnitsPerPixel();
+  var cell = 44 * svgPerPx / s;
+  var useCluster = s < 16 || inView.length > 900;
+  var h = "";
+  var dotPos = {}; // 개별 점으로 그려진 단지의 지도 좌표(레이블 배치용)
+  if(useCluster){
+    var cells = new Map();
+    for(var j=0;j<inView.length;j++){
+      var it = inView[j];
+      var cxI = Math.floor(it.x / cell), cyI = Math.floor(it.y / cell);
+      var key = cxI + "_" + cyI;
+      var c = cells.get(key);
+      if(!c){ c = {n:0, gx:cxI, gy:cyI, one:null, sx:0, sy:0, codes:[], rg:{}}; cells.set(key, c); }
+      c.n++; c.sx += it.x; c.sy += it.y; c.one = it.a; c.codes.push(it.a[I.CODE]);
+      var rgNm = (it.a[I.SIDO] || "(미분류)") + "|" + (it.a[I.SGG] || "(미분류)");
+      c.rg[rgNm] = (c.rg[rgNm] || 0) + 1;
+    }
+    var keys = Array.from(cells.keys());
+    for(var k=0;k<keys.length;k++){
+      var cc = cells.get(keys[k]);
+      if(cc.n === 1){
+        var a1 = cc.one, p1 = pj(a1[I.LON], a1[I.LAT]);
+        dotPos[a1[I.CODE]] = [p1[0], p1[1]];
+        var sel = state.sel === a1[I.CODE];
+        h += '<g class="mk" data-code="' + esc(a1[I.CODE]) + '">' + (sel ? '<circle class="halo" cx="' + p1[0] + '" cy="' + p1[1] + '" r="' + (7 * svgPerPx / s) + '"/>' : '')
+          + '<circle class="dot' + (sel ? " sel" : "") + '" cx="' + p1[0] + '" cy="' + p1[1] + '" r="' + ((sel ? 5.2 : 3.6) * svgPerPx / s) + '"/></g>';
+      } else {
+        // 셀 중심 좌표에 그려 인접 클러스터와 겹치지 않게 함(반지름 ≤ 셀의 0.46배)
+        var cx = (cc.gx + 0.5) * cell, cy = (cc.gy + 0.5) * cell;
+        var maxR = cell * 0.46;
+        var rad = Math.min(maxR, (5 + Math.log(cc.n + 1) * 2.6) * svgPerPx / s);
+        rad = Math.max(rad, Math.min(maxR, 8 * svgPerPx / s));
+        var fs = Math.min(rad * 0.9, 12 * svgPerPx / s);
+        clusterCodes[keys[k]] = cc.codes;
+        // 툴팁에는 이 묶음에서 가장 많은 '시도 + 시/군' 한 곳만 표시한다
+        var rgTop = topKeys(cc.rg, 1)[0].split("|");
+        clusterInfo[keys[k]] = {n: cc.n, sido: rgTop[0], sgg: rgTop[1]};
+        h += '<g class="cl mk-cluster' + (state.clusterKey === keys[k] ? ' on' : '') + '" data-key="' + keys[k] + '" data-cx="' + cx + '" data-cy="' + cy + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '"/>'
+          + '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" font-size="' + fs + '">' + (cc.n > 999 ? (Math.round(cc.n/100)/10) + "k" : cc.n) + '</text></g>';
+      }
+    }
+  } else {
+    for(var m=0;m<inView.length;m++){
+      var it2 = inView[m], a2 = it2.a, sel2 = state.sel === a2[I.CODE];
+      dotPos[a2[I.CODE]] = [it2.x, it2.y];
+      h += '<g class="mk" data-code="' + esc(a2[I.CODE]) + '">' + (sel2 ? '<circle class="halo" cx="' + it2.x + '" cy="' + it2.y + '" r="' + (7 * svgPerPx / s) + '"/>' : '')
+        + '<circle class="dot' + (sel2 ? " sel" : "") + '" cx="' + it2.x + '" cy="' + it2.y + '" r="' + ((sel2 ? 5.2 : 3.6) * svgPerPx / s) + '"/></g>';
+    }
+  }
+  // 검색 결과·목록에서 선택한 단지는 묶음(클러스터) 안에 들어가 있더라도 개별 점으로 한 번 더 그려
+  // 점 위 레이블을 항상 붙일 수 있게 한다
+  var wantLbl = (state.sel || state.q.trim()) ? labelCodes() : {};
+  for(var lc in wantLbl){
+    if(dotPos[lc]) continue;
+    var al = findApt(lc); if(!al || al[I.LAT] === null || al[I.LON] === null) continue;
+    var pl = pj(al[I.LON], al[I.LAT]);
+    if(pl[0] < x0 || pl[0] > x1 || pl[1] < y0 || pl[1] > y1) continue;
+    dotPos[lc] = [pl[0], pl[1]];
+    var sell = state.sel === lc;
+    h += '<g class="mk" data-code="' + esc(lc) + '">' + (sell ? '<circle class="halo" cx="' + pl[0] + '" cy="' + pl[1] + '" r="' + (7 * svgPerPx / s) + '"/>' : '')
+      + '<circle class="dot' + (sell ? " sel" : "") + '" cx="' + pl[0] + '" cy="' + pl[1] + '" r="' + ((sell ? 5.2 : 3.6) * svgPerPx / s) + '"/></g>';
+  }
+  gMarkers.innerHTML = h;
+  renderDotLabels(dotPos, wantLbl);
+}
+function topKeys(obj, n){
+  return Object.keys(obj).sort(function(a, b){ return obj[b] - obj[a] || a.localeCompare(b, "ko"); }).slice(0, n);
+}
+// 단지 위치 점 위에 기본으로 표시되는 레이블(검색·목록 선택 시) — 호버 툴팁과 같은 내용
+var labelsBox = $("#mklabels");
+function aptTipHtml(a){
+  return "<b>" + esc(a[I.NAME]) + "</b>" + esc(a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD]) + "<br>"
+    + "사용승인 " + (a[I.USE] || "미확인") + " · " + (a[I.HH] ? fmt(a[I.HH]) + "세대" : "세대수 미확인") + "<br>"
+    + "공개 기록 " + a[I.REC] + "건";
+}
+// 레이블을 표시할 단지: 목록에서 선택한 단지 + 검색 결과(한눈에 읽을 수 있을 만큼 적을 때만)
+function labelCodes(){
+  var out = {};
+  if(state.sel) out[state.sel] = 1;
+  if(state.q.trim()){
+    var res = filtered(true);
+    if(res.length && res.length <= 20){ for(var i=0;i<res.length;i++) out[res[i][I.CODE]] = 1; }
+  }
+  return out;
+}
+function renderDotLabels(dotPos, want){
+  if(!labelsBox) return;
+  if(!want) want = labelCodes();
+  var h = "";
+  var r = mapEl.getBoundingClientRect();
+  if(!r.width || !r.height){ labelsBox.innerHTML = ""; return; }
+  var k = Math.min(r.width / VW, r.height / VH);
+  var offX = r.left + (r.width - VW * k) / 2, offY = r.top + (r.height - VH * k) / 2;
+  var sx = window.pageXOffset, sy = window.pageYOffset;
+  for(var code in want){
+    var pos = dotPos[code]; if(!pos) continue;
+    var a = findApt(code); if(!a) continue;
+    var vx = offX + (view.tx + pos[0] * view.s) * k; // 뷰포트 좌표
+    var vy = offY + (view.ty + pos[1] * view.s) * k;
+    // 점 위에 표시하되, 지도 위쪽 여백이 부족하면 점 아래에 표시
+    var below = (vy - r.top) < 96;
+    h += '<div class="mklabel' + (below ? " below" : "") + '" data-code="' + esc(code) + '" style="left:' + (vx + sx).toFixed(1) + 'px;top:' + ((below ? vy + 10 : vy - 10) + sy).toFixed(1) + 'px">'
+      + aptTipHtml(a) + '</div>';
+  }
+  labelsBox.innerHTML = h;
+}
+window.addEventListener("resize", function(){ drawMarkers(); });
+function viewBoxUnitsPerPixel(){
+  var r = mapEl.getBoundingClientRect();
+  if(!r.width || !r.height) return 3;
+  var scale = Math.min(r.width / VW, r.height / VH);
+  return 1 / scale;
+}
+// 마커/클러스터 클릭
+mapEl.addEventListener("click", function(e){
+  var cl = e.target.closest(".mk-cluster");
+  if(cl){
+    // 숫자(묶음) 클릭: 지도는 그대로 두고, 왼쪽 목록만 이 묶음에 속한 단지로 거른다
+    var key = cl.getAttribute("data-key");
+    if(state.clusterKey === key){
+      clearClusterFilter();
+      toast("지도 선택을 해제했습니다");
+    } else {
+      var codes = clusterCodes[key] || [];
+      var cmap = {};
+      codes.forEach(function(c){ cmap[c] = 1; });
+      state.clusterKey = key;
+      state.cluster = cmap;
+      toast("지도에서 고른 구역의 단지 " + fmt(codes.length) + "개만 표시합니다");
+    }
+    state.page = 1;
+    renderList(); drawMarkers();
+    return;
+  }
+  var mk = e.target.closest(".mk");
+  if(mk){ select(mk.getAttribute("data-code")); }
+});
+// 마우스 오버 툴팁
+var tip = $("#mtip");
+mapEl.addEventListener("mousemove", function(e){
+  // 숫자 원(묶음): 해당 지역 이름을 '시도 + 시/군'까지만 툴팁으로 표시
+  var cl = e.target.closest(".mk-cluster");
+  if(cl){
+    var info = clusterInfo[cl.getAttribute("data-key")];
+    if(!info){ tip.style.display = "none"; return; }
+    var place = (info.sgg && info.sgg !== info.sido) ? info.sido + " " + info.sgg : info.sido;
+    tip.innerHTML = "<b>" + esc(place) + "</b>";
+    tip.style.display = "block";
+    tip.style.left = Math.min(window.innerWidth - 320, e.clientX + 14) + "px";
+    tip.style.top = Math.max(8, e.clientY - 70) + "px";
+    return;
+  }
+  var mk = e.target.closest(".mk[data-code]");
+  if(!mk){ tip.style.display = "none"; return; }
+  var a = findApt(mk.getAttribute("data-code"));
+  if(!a){ tip.style.display = "none"; return; }
+  // 이미 기본 레이블이 붙어 있는 단지는 같은 내용의 호버 툴팁을 겹쳐 띄우지 않는다
+  if(labelsBox && labelsBox.querySelector('[data-code="' + mk.getAttribute("data-code") + '"]')){ tip.style.display = "none"; return; }
+  tip.innerHTML = aptTipHtml(a);
+  tip.style.display = "block";
+  tip.style.left = Math.min(window.innerWidth - 320, e.clientX + 14) + "px";
+  tip.style.top = Math.max(8, e.clientY - 70) + "px";
+});
+mapEl.addEventListener("mouseleave", function(){ tip.style.display = "none"; });
+
+$$("#layers button").forEach(function(b){ b.onclick = function(){ $$("#layers button").forEach(function(x){x.classList.remove("on");}); b.classList.add("on"); state.layer = b.getAttribute("data-layer"); unitHi = null; applyLayer(); }; });
+
+/* ---------- 상세 패널 ---------- */
+function select(code){
+  if(!findApt(code)) return;
+  state.sel = code;
+  $("#detail").classList.remove("hidden");
+  $("#grid").classList.add("has-detail");
+  renderList();
+  renderDetail(code);
+  drawMarkers();
+}
+function renderDetail(code){
+  var a = findApt(code); if(!a) return;
+  var el = $("#detail");
+  var d = HIST.by[code];
+  var ag = ageOf(a);
+  var fav = state.favs.indexOf(code) >= 0, inc = state.cmp.indexOf(code) >= 0;
+  var h = "";
+  h += '<div class="dhead"><div class="t">' + esc(a[I.NAME]) + '</div>'
+    + '<div class="s">' + esc(a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD]) + ' · K-apt ' + esc(code) + '</div>'
+    + '<div class="acts"><button class="btn sm ' + (inc ? "on" : "") + '" id="dCmp">' + (inc ? "비교함 ✓ (빼기)" : "비교함 담기") + '</button>'
+    + '<button class="btn sm ' + (fav ? "on" : "") + '" id="dFav">' + (fav ? "♥ 관심단지" : "♡ 관심단지") + '</button>'
+    + '<button class="btn sm primary" id="d3d" title="이 단지의 3D 물줄기(물 나오는 모습)와 수압 추론 보기">3D 물줄기 보기</button></div></div>';
+
+  // 1 기본정보
+  h += '<div class="dsec"><h4>1. 단지 기본정보 <span class="tag real">K-apt</span></h4><div class="dgrid">'
+    + '<div class="dcell"><div class="k">사용승인일</div><div class="v">' + (a[I.USE] ? esc(a[I.USE]) : "미확인") + (ag !== null ? ' <span style="font-size:11px;color:var(--gray)">(' + ag + '년 경과)</span>' : "") + '</div></div>'
+    + '<div class="dcell"><div class="k">세대수</div><div class="v">' + (a[I.HH] ? fmt(a[I.HH]) + "세대" : "미확인") + '</div></div>'
+    + '<div class="dcell"><div class="k">동수</div><div class="v">' + (a[I.DONG] ? a[I.DONG] + "개동" : "미확인") + '</div></div>'
+    + '<div class="dcell"><div class="k">분양형태</div><div class="v">' + esc(a[I.SALE] || "미확인") + '</div></div>'
+    + '<div class="dcell"><div class="k">관리방식</div><div class="v">' + esc(a[I.MGMT] || "미확인") + '</div></div>'
+    + '<div class="dcell"><div class="k">난방방식</div><div class="v">' + esc(a[I.HEAT] || "미확인") + '</div></div>'
+    + '<div class="dcell"><div class="k">복도유형</div><div class="v">' + esc(a[I.CORR] || "미확인") + '</div></div>'
+    + '<div class="dcell"><div class="k">급수방식</div><div class="v" style="color:var(--gray)">미확인</div></div>'
+    + '</div>'
+    + '<div class="note">K-apt 공개 기본정보에는 급수방식이 없습니다. 국토교통부 공동주택 기본정보(인증키 필요)로 보완할 항목입니다.</div></div>';
+
+  // 2 주소·연락처
+  h += '<div class="dsec"><h4>2. 주소 및 관리사무소</h4>'
+    + '<div class="drow"><span class="l">도로명주소</span><span class="r">' + (a[I.ROAD] ? esc(a[I.ROAD]) : "미확인") + '</span></div>'
+    + '<div class="drow"><span class="l">지번주소</span><span class="r">' + (a[I.JIBUN] ? esc(a[I.JIBUN]) : "미확인") + '</span></div>'
+    + '<div class="drow"><span class="l">관리사무소 연락처</span><span class="r">' + (a[I.PHONE] ? esc(a[I.PHONE]) : "미확인") + '</span></div>'
+    + '<div class="drow"><span class="l">시공사</span><span class="r">' + (a[I.BUILDER] ? esc(a[I.BUILDER]) : "미확인") + '</span></div>'
+    + '</div>';
+
+  // 3 공개 기록
+  h += '<div class="dsec"><h4>3. 수도시설 관련 공개 기록 <span class="tag real">K-apt 입찰·계약</span></h4>';
+  if(d && d.n > 0){
+    var cats = HIST.cats, c = d.c;
+    h += '<div class="dgrid" style="grid-template-columns:1fr 1fr"><div class="dcell"><div class="k">검색된 공개 기록</div><div class="v">' + fmt(d.n) + '건</div></div>'
+      + '<div class="dcell"><div class="k">최근 기록일</div><div class="v">' + esc(d.last || "-") + '</div></div></div>';
+    h += '<div class="catbars">' + cats.map(function(nm, i){ return c[i] ? chip(nm + " " + c[i], "blue") : ""; }).join("") + '</div>';
+    h += '<div style="margin-top:9px">';
+    d.r.slice(0, 8).forEach(function(r){
+      var typ = r[0] === "B" ? "입찰공고" : "수의계약";
+      h += '<div class="rec"><div class="t">' + esc(r[2]) + '</div><div class="m">'
+        + chip(typ, r[0] === "B" ? "warn" : "ok") + ' ' + esc(r[1] || "") + (r[4] ? " · " + esc(r[4]) : "") + (r[3] ? ' · <span class="amt">' + fmt(r[3]) + '원</span>' : '') + (r[5] ? " · " + esc(r[5]) : "")
+        + '</div></div>';
+    });
+    if(d.n > 8) h += '<div class="note">최근 8건 표시 (전체 ' + fmt(d.n) + '건은 데이터 파일 maintenance_history.csv · SQLite에 있음)</div>';
+    h += '</div>';
+  } else {
+    h += '<div class="note" style="margin-top:0">이 단지에서 수도시설 관련 <b>공개 기록이 검색되지 않았습니다.</b> 검색되지 않았다는 사실이 공사·점검이 없었다는 뜻은 아닙니다. 관리사무소에 직접 확인이 필요한 항목입니다.</div>';
+  }
+  h += '<div class="note">"수의계약"은 계약 체결 기록이며 공사 완료를 뜻하지 않습니다. "입찰공고"는 공고 단계입니다. 키워드(급수배관·저수조·펌프·계량기·누수 등)로 검색된 공고명·계약명 기준입니다.</div></div>';
+
+  // 4 지역 데이터
+  var wq = META.coverage && META.coverage.waterQuality && META.coverage.waterQuality.bySido ? META.coverage.waterQuality.bySido[a[I.SIDO]] : null;
+  h += '<div class="dsec"><h4>4. 지역 단위 참고 정보</h4>'
+    + '<div class="drow"><span class="l">지역 단수·동파 현황</span><span>' + chip("미확보", "na") + '</span></div>'
+    + '<div class="drow"><span class="l">정수장 수질 (' + esc(a[I.SIDO]) + ' 평균)</span><span class="r">' + (wq ? "탁도 " + wq.avg.tb + " NTU · 잔류염소 " + wq.avg.cl + " mg/L · pH " + wq.avg.ph : "해당 시도 자료 없음") + '</span></div>'
+    + '<div class="note">정수장 수질은 K-water 정수장 단위 검사 결과의 시도 평균이며 <b>이 단지·세대의 수질이 아닙니다.</b> 같은 시도 단지는 모두 같은 값으로 표시됩니다. 지역 단수·동파 자료는 인증이 필요해 아직 연결하지 않았습니다.</div></div>';
+
+  // 5 맞춤 점검
+  var q = buildChecklist(a, d);
+  h += '<div class="dsec"><h4>5. 입주 전 맞춤 확인사항 <span class="tag sim">규칙 기반 자동 생성</span></h4>';
+  q.forEach(function(item){
+    h += '<div class="qitem"><div class="q">' + esc(item.q) + '</div><div class="b">근거: ' + esc(item.b) + '</div><div class="ask">☎ ' + esc(item.ask) + '</div></div>';
+  });
+  h += '<div class="note">확인된 단지 특성과 공개 기록만으로 만든 질문 목록입니다. 실제 점검 결과나 결함 여부를 판단하지 않습니다.</div></div>';
+
+  el.innerHTML = h;
+  el.scrollTop = 0;
+  $("#dCmp").onclick = function(){ toggleCmp(code); };
+  $("#dFav").onclick = function(){ toggleFav(code); };
+  var d3 = $("#d3d");
+  if(d3) d3.onclick = function(){ if(window.WLC3D){ window.WLC3D.open(code); } };
+}
+
+function buildChecklist(a, d){
+  var out = [];
+  var heat = a[I.HEAT], corr = a[I.CORR], ag = ageOf(a), sale = a[I.SALE];
+  var cats = HIST.cats, c = d ? d.c : null;
+  function cnt(nm){ var i = cats.indexOf(nm); return c && i >= 0 ? c[i] : 0; }
+  if(heat === "지역난방") out.push({q:"지역난방 급탕·열교환 설비의 유지관리 주체와 최근 점검 이력", b:"난방방식 = 지역난방 (K-apt)", ask:"지역난방 급탕 설비는 누가 점검하며, 최근 점검일과 이상 여부를 확인할 수 있나요?"});
+  else if(heat === "중앙난방") out.push({q:"중앙난방 보일러·급탕 순환배관의 점검 이력", b:"난방방식 = 중앙난방 (K-apt)", ask:"중앙난방 설비의 최근 정기점검일과 보수 이력을 확인할 수 있나요?"});
+  else if(heat === "개별난방") out.push({q:"개별 보일러실 내 급수 배관·동결 위험 구간", b:"난방방식 = 개별난방 (K-apt)", ask:"겨울철 동결 위험 구간(계량기·노출배관)에 보온 조치가 되어 있나요?"});
+  if(corr === "복도식") out.push({q:"복도식 계단실·계량기함의 수도계량기 위치와 보온 상태", b:"복도유형 = 복도식 (K-apt)", ask:"수도계량기가 어디에 있고, 동파 대비 보온재·계량기함 상태는 어떤가요?"});
+  else if(corr === "계단식") out.push({q:"계단식 세대 내부 계량기 위치와 동절기 동결 대책", b:"복도유형 = 계단식 (K-apt)", ask:"수도계량기 위치와 동절기 보온 조치 현황을 알려주세요."});
+  else if(corr === "홀") out.push({q:"홀형 계단실·설비샤프트 내부 급수배관 점검 이력", b:"복도유형 = 홀 (K-apt)", ask:"설비샤프트 내부 급수배관 점검은 정기적으로 하고 있나요?"});
+  if(ag !== null && ag >= 25) out.push({q:"준공 " + ag + "년 경과 — 급수배관 교체·개량 이력 확인", b:"사용승인 " + a[I.USE] + " (" + ag + "년 경과, K-apt)", ask:"급수배관 중 교체된 구간과 시기, 미교체 구간의 상태 점검 기록이 있나요?"});
+  else if(ag !== null && ag >= 15) out.push({q:"준공 " + ag + "년 경과 — 옥내 급수배관 점검 주기와 최근 점검 기록", b:"사용승인 " + a[I.USE] + " (" + ag + "년 경과, K-apt)", ask:"옥내 급수배관 정기점검은 언제 했으며 결과는 어떤가요?"});
+  if(sale === "임대") out.push({q:"임대단지 — 수도시설 개선공사의 시행 주체와 계획", b:"분양형태 = 임대 (K-apt)", ask:"임대단지의 노후 배관·저수조 개선은 누가 시행하며 향후 계획이 있나요?"});
+  if(cnt("저수조") > 0) out.push({q:"저수조 청소·수질검사 이력 확인 (공개 기록 " + cnt("저수조") + "건)", b:"저수조 관련 공개 계약/공고 " + cnt("저수조") + "건 (K-apt)", ask:"저수조 청소·수질검사 최근 일자와 공개된 저수조 공사 범위를 확인할 수 있나요?"});
+  if(cnt("급수펌프") > 0) out.push({q:"급수펌프 점검·교체 이력 확인 (공개 기록 " + cnt("급수펌프") + "건)", b:"급수펌프 관련 공개 기록 " + cnt("급수펌프") + "건 (K-apt)", ask:"급수펌프 교체·보수 후 실제 완료 여부와 가압 방식(부스터펌프/고가수조)을 확인할 수 있나요?"});
+  if(cnt("계량기·동파") > 0) out.push({q:"수도계량기 동파·교체 기록 확인 (공개 기록 " + cnt("계량기·동파") + "건)", b:"계량기·동파 관련 공개 기록 " + cnt("계량기·동파") + "건 (K-apt)", ask:"동파·계량기 교체 사례와 이후 보온 조치는 어떻게 개선됐나요?"});
+  if(cnt("누수") > 0) out.push({q:"누수 보수 이력과 재발 여부 확인 (공개 기록 " + cnt("누수") + "건)", b:"누수 관련 공개 기록 " + cnt("누수") + "건 (K-apt)", ask:"공개된 누수 보수는 어느 구간이었고 재발 문제는 없나요?"});
+  if(cnt("급수배관") > 0) out.push({q:"급수배관 공사 기록의 실제 완료·범위 확인 (공개 기록 " + cnt("급수배관") + "건)", b:"급수배관 관련 공개 기록 " + cnt("급수배관") + "건 (K-apt)", ask:"공개된 배관 공사가 계약만 된 것인지 완료된 것인지, 교체 범위는 어디까지인가요?"});
+  if((!d || d.n === 0)) out.push({q:"공개된 수도시설 관련 기록이 없음 — 관리사무소에 직접 확인", b:"K-apt 입찰공고·수의계약 키워드 검색 결과 0건", ask:"최근 3~4년간 급수배관·저수조·펌프·계량기 관련 공사나 점검 이력을 알려주세요."});
+  out.push({q:"급수방식(직결·고가수조·부스터펌프 등) 확인", b:"K-apt 공개 자료에 급수방식 없음(미확인)", ask:"이 단지의 급수방식과 저수조·가압펌프 유무를 알려주세요."});
+  return out;
+}
+
+/* ---------- 지역분석 ---------- */
+function barRows(items, total, cls){
+  var mx = Math.max.apply(null, items.map(function(i){return i.v;}).concat([1]));
+  return items.map(function(it){
+    var w = Math.max(1, Math.round(it.v / mx * 100));
+    return '<div class="barrow"><div class="lb" title="' + esc(it.k) + '">' + esc(it.k) + '</div><div class="tr"><i class="' + (cls||"") + '" style="width:' + w + '%"></i></div><div class="num">' + esc(it.t || fmt(it.v)) + '</div></div>';
+  }).join("");
+}
+function ageBucket(y){
+  if(!y) return "미확인";
+  if(y < 1990) return "1990년 이전";
+  if(y <= 2000) return "1990~2000";
+  if(y <= 2010) return "2001~2010";
+  if(y <= 2020) return "2011~2020";
+  return "2021년 이후";
+}
+function renderRegion(){
+  var sido = $("#rSido").value, sgg = $("#rSgg").value;
+  var rows = APT.filter(function(a){ return (!sido || a[I.SIDO] === sido) && (!sgg || a[I.SGG] === sgg); });
+  var all = APT.filter(function(a){ return (!sido || a[I.SIDO] === sido); });
+  var hh = 0, ages = [], recn = 0;
+  rows.forEach(function(a){ hh += (a[I.HH] || 0); var ag = ageOf(a); if(ag !== null) ages.push(ag); if(a[I.REC] > 0) recn++; });
+  var avgAge = ages.length ? (ages.reduce(function(s,x){return s+x;},0)/ages.length) : null;
+  var old20 = 0; rows.forEach(function(a){ var ag = ageOf(a); if(ag !== null && ag >= 20) old20++; });
+  $("#rKpis").innerHTML = ''
+    + '<div class="kpi"><div class="k">단지 수</div><div class="v">' + fmt(rows.length) + '<small>개</small></div><div class="d">' + esc(sgg || sido || "전국") + ' · K-apt 수집 기준</div></div>'
+    + '<div class="kpi"><div class="k">세대수 합</div><div class="v">' + fmt(hh) + '<small>세대</small></div><div class="d">세대수 확인 단지 합계</div></div>'
+    + '<div class="kpi"><div class="k">평균 경과연수</div><div class="v">' + (avgAge === null ? "-" : avgAge.toFixed(1)) + '<small>년</small></div><div class="d">2026년 기준 · 사용승인일 확인 단지</div></div>'
+    + '<div class="kpi"><div class="k">공개 기록 보유 단지</div><div class="v">' + fmt(recn) + '<small>개 (' + (rows.length ? (recn/rows.length*100).toFixed(1) : "0") + '%)</small></div><div class="d">입찰·수의계약 키워드 검색 기준</div></div>';
+
+  // 시군구별 단지 수
+  var sggCount = {};
+  all.forEach(function(a){ var g = a[I.SGG] || "(미분류)"; sggCount[g] = (sggCount[g] || 0) + 1; });
+  var sggArr = Object.keys(sggCount).map(function(k){ return {k:k, v:sggCount[k]}; }).sort(function(a,b){return b.v - a.v;}).slice(0, 12);
+  $("#rBarPh").textContent = (sido || "전국") + " · 상위 " + sggArr.length + "개 시군구";
+  $("#rBars").innerHTML = sggArr.length ? barRows(sggArr) : '<div class="empty">자료 없음</div>';
+
+  // 연령
+  var buckets = {"1990년 이전":0,"1990~2000":0,"2001~2010":0,"2011~2020":0,"2021년 이후":0,"미확인":0};
+  rows.forEach(function(a){ buckets[ageBucket(yearOf(a))]++; });
+  $("#rAge").innerHTML = barRows(Object.keys(buckets).map(function(k){ return {k:k, v:buckets[k]}; }), rows.length, "soft");
+
+  // 난방/복도/기록
+  function dist(idx, emptyLabel){
+    var m = {};
+    rows.forEach(function(a){ var v = a[idx] || emptyLabel; m[v] = (m[v] || 0) + 1; });
+    return Object.keys(m).map(function(k){ return {k:k, v:m[k]}; }).sort(function(a,b){return b.v - a.v;});
+  }
+  $("#rHeat").innerHTML = barRows(dist(I.HEAT, "미확인"), rows.length, "mint");
+  $("#rCorr").innerHTML = barRows(dist(I.CORR, "미확인"), rows.length, "soft");
+  var recItems = [{k:"공개 기록 있음", v:recn}, {k:"공개 기록 없음(미확인)", v:rows.length - recn}];
+  $("#rRec").innerHTML = barRows(recItems, rows.length);
+  // 시군구 선택지 갱신
+  var sggSel = $("#rSgg");
+  var cur = sggSel.value;
+  var list = sido ? (sggBySido[sido] || []) : [];
+  sggSel.innerHTML = '<option value="">' + (sido ? "전체" : "시도를 먼저 선택") + '</option>' + list.map(function(g){ return '<option value="' + esc(g) + '"' + (g === cur ? " selected" : "") + '>' + esc(g) + '</option>'; }).join("");
+  sggSel.disabled = !sido;
+
+  // 정수장 수질
+  var wqSido = META.coverage && META.coverage.waterQuality ? META.coverage.waterQuality.bySido : null;
+  var wt = "";
+  if(wqSido){
+    wt += '<thead><tr><th>시도</th><th class="num">정수장</th><th class="num">pH</th><th class="num">탁도(NTU)</th><th class="num">잔류염소(mg/L)</th><th class="num">철(mg/L)</th><th class="num">일반세균(CFU/mL)</th></tr></thead><tbody>';
+    Object.keys(wqSido).sort(function(a,b){ return wqSido[b].plants - wqSido[a].plants; }).forEach(function(k){
+      var b = wqSido[k];
+      wt += '<tr' + (k === sido ? ' style="background:#F3FAFF;font-weight:700"' : '') + '><td>' + esc(k) + '</td><td class="num">' + b.plants + '</td><td class="num">' + b.avg.ph + '</td><td class="num">' + b.avg.tb + '</td><td class="num">' + b.avg.cl + '</td><td class="num">' + b.avg.fe + '</td><td class="num">' + b.avg.gb + '</td></tr>';
+    });
+    wt += '</tbody>';
+  }
+  $("#rWq").innerHTML = wt || '<tbody><tr><td class="empty">수질 자료 없음</td></tr></tbody>';
+}
+$("#rSido").onchange = function(){ $("#rSgg").value = ""; renderRegion(); };
+$("#rSgg").onchange = function(){ renderRegion(); };
+
+/* ---------- 비교 ---------- */
+function renderCompare(){
+  var el = $("#cmpBody"); if(!el) return;
+  var ids = state.cmp.map(findApt).filter(Boolean);
+  if(!ids.length){
+    el.innerHTML = '<div class="panel"><div class="empty">비교함이 비어 있습니다.<br><br><button class="btn primary" id="goExplore">단지 탐색으로 이동</button></div></div>';
+    var g = $("#goExplore"); if(g) g.onclick = function(){ gotoPage("explore"); };
+    return;
+  }
+  var h = '<div class="cmphead"><div class="cmpchips">' + ids.map(function(a){
+      return '<span class="c">' + esc(a[I.NAME]) + '<button data-rm="' + esc(a[I.CODE]) + '" title="빼기">×</button></span>';
+    }).join("") + '</div>'
+    + '<label class="onlydiff"><input type="checkbox" id="onlyDiff"> 차이가 있는 항목만 보기</label>'
+    + '<button class="btn sm" id="btnPrint" style="margin-left:auto">인쇄 / PDF 저장</button>'
+    + '<button class="btn sm" id="btnClr">비교함 비우기</button></div>';
+
+  function recCounts(a){
+    var d = HIST.by[a[I.CODE]];
+    if(!d || !d.n) return null;
+    var s = [];
+    HIST.cats.forEach(function(nm, i){ if(d.c[i]) s.push(nm + " " + d.c[i]); });
+    return s.join(" · ");
+  }
+  var rows = [
+    {k:"지역", get:function(a){ return a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD]; }},
+    {k:"K-apt 단지코드", get:function(a){ return a[I.CODE]; }},
+    {k:"사용승인일", get:function(a){ return a[I.USE] || "미확인"; }},
+    {k:"경과연수", get:function(a){ var ag = ageOf(a); return ag === null ? "미확인" : ag + "년"; }},
+    {k:"세대수", get:function(a){ return a[I.HH] ? fmt(a[I.HH]) + "세대" : "미확인"; }},
+    {k:"동수", get:function(a){ return a[I.DONG] ? a[I.DONG] + "개동" : "미확인"; }},
+    {k:"분양형태", get:function(a){ return a[I.SALE] || "미확인"; }},
+    {k:"관리방식", get:function(a){ return a[I.MGMT] || "미확인"; }},
+    {k:"난방방식", get:function(a){ return a[I.HEAT] || "미확인"; }},
+    {k:"복도유형", get:function(a){ return a[I.CORR] || "미확인"; }},
+    {k:"급수방식", get:function(a){ return "미확인"; }},
+    {k:"도로명주소", get:function(a){ return a[I.ROAD] || "미확인"; }},
+    {k:"관리사무소 연락처", get:function(a){ return a[I.PHONE] || "미확인"; }},
+    {k:"시공사", get:function(a){ return a[I.BUILDER] || "미확인"; }},
+    {k:"수도시설 공개 기록 건수", get:function(a){ return a[I.REC] + "건"; }},
+    {k:"유형별 공개 기록", get:function(a){ return recCounts(a) || "검색된 기록 없음"; }},
+    {k:"최근 공개 기록일", get:function(a){ var d = HIST.by[a[I.CODE]]; return d && d.last ? d.last : "없음"; }},
+    {k:"확인 필요 항목", get:function(a){ var q = buildChecklist(a, HIST.by[a[I.CODE]]); return q.slice(0, 3).map(function(x){ return x.q; }).join(" / "); }}
+  ];
+  h += '<table class="cmptable" id="cmpTable"><thead><tr><th>비교 항목</th>' + ids.map(function(a){ return '<th>' + esc(a[I.NAME]) + '</th>'; }).join("") + '</tr></thead><tbody>';
+  rows.forEach(function(r){
+    var vals = ids.map(function(a){ return String(r.get(a)); });
+    var same = vals.every(function(v){ return v === vals[0]; });
+    h += '<tr class="' + (same ? "same" : "") + '"><th>' + esc(r.k) + '</th>' + vals.map(function(v){ return '<td' + (same ? ' class="cmpsame"' : '') + '>' + esc(v) + '</td>'; }).join("") + '</tr>';
+  });
+  h += '</tbody></table><div class="note" style="margin-top:10px">비교표는 K-apt 공개 자료에서 수집된 값만 표시합니다. "미확인"은 값이 없다는 뜻이며, 없거나 나쁘다는 의미가 아닙니다. 공개 기록은 키워드 검색 기반이므로 전체 이력이 아닐 수 있습니다.</div>';
+  el.innerHTML = h;
+  $$("[data-rm]", el).forEach(function(b){ b.onclick = function(){ var code = b.getAttribute("data-rm"); var i = state.cmp.indexOf(code); if(i>=0) state.cmp.splice(i,1); store.set("wlc3_cmp", state.cmp); updateCounts(); renderList(); renderCompare(); }; });
+  $("#onlyDiff").onchange = function(){ $("#cmpTable").classList.toggle("diffonly", this.checked); };
+  $("#btnPrint").onclick = function(){ window.print(); };
+  $("#btnClr").onclick = function(){ state.cmp = []; store.set("wlc3_cmp", state.cmp); updateCounts(); renderList(); renderCompare(); };
+}
+
+/* ---------- 정책 시뮬레이터 ---------- */
+function renderPolicy(){
+  var sido = $("#pSido").value;
+  var rows = APT.filter(function(a){ return !sido || a[I.SIDO] === sido; });
+  var old20 = 0, old30 = 0, noRec = 0, oldNoRec = 0;
+  rows.forEach(function(a){
+    var ag = ageOf(a);
+    if(ag !== null && ag >= 20) old20++;
+    if(ag !== null && ag >= 30) old30++;
+    if(a[I.REC] === 0) noRec++;
+    if(ag !== null && ag >= 20 && a[I.REC] === 0) oldNoRec++;
+  });
+  $("#pKpis").innerHTML = ''
+    + '<div class="kpi"><div class="k">대상 지역 단지 수</div><div class="v">' + fmt(rows.length) + '<small>개</small></div><div class="d">' + esc(sido || "전국") + '</div></div>'
+    + '<div class="kpi"><div class="k">사용승인 20년 이상</div><div class="v">' + fmt(old20) + '<small>개</small></div><div class="d">노후 배관·저수조 점검 검토 대상 규모</div></div>'
+    + '<div class="kpi"><div class="k">사용승인 30년 이상</div><div class="v">' + fmt(old30) + '<small>개</small></div><div class="d">우선 검토 후보 규모</div></div>'
+    + '<div class="kpi"><div class="k">공개 기록이 없는 단지</div><div class="v">' + fmt(noRec) + '<small>개</small></div><div class="d">20년 이상 & 기록 없음: ' + fmt(oldNoRec) + '개</div></div>';
+  updateSim();
+  // 우선 검토 후보
+  var cand = rows.map(function(a){
+    var ag = ageOf(a), no = a[I.REC] === 0;
+    var score = (no ? 2 : 0) + (ag !== null && ag >= 20 ? 1 : 0);
+    return {a:a, ag:ag, no:no, score:score};
+  }).filter(function(x){ return x.score > 0; }).sort(function(x, y){ return (y.score - x.score) || ((y.ag||0) - (x.ag||0)); }).slice(0, 12);
+  $("#pList").innerHTML = cand.length ? cand.map(function(x, i){
+    var a = x.a;
+    return '<div class="drow" style="cursor:pointer" data-goto="' + esc(a[I.CODE]) + '"><span class="l" style="color:var(--ink);font-weight:700">' + (i+1) + '. ' + esc(a[I.NAME])
+      + ' <span style="color:var(--gray);font-weight:600">' + esc(a[I.SGG]) + ' · ' + (a[I.USE] ? a[I.USE].slice(0,4) + '년 승인 (' + x.ag + '년)' : '승인일 미확인') + '</span></span>'
+      + '<span class="r">' + (x.no ? chip("공개기록 없음", "na") : chip("기록 " + a[I.REC] + "건", "blue")) + '</span></div>';
+  }).join("") + '<div class="note">정렬 규칙(예시): ① 공개기록 없음 + ② 사용승인 20년 이상 — 이는 정책 검토 우선순위 예시이며 단지의 위험도·품질 평가가 아닙니다. 항목을 클릭하면 단지 탐색으로 이동합니다.</div>'
+  : '<div class="empty">대상 후보가 없습니다.</div>';
+  $$("#pList [data-goto]").forEach(function(el){ el.onclick = function(){ var code = el.getAttribute("data-goto"); gotoPage("explore"); setTimeout(function(){ select(code); var apt = findApt(code); if(apt) zoomToSearchUnit([apt]); }, 50); }; });
+}
+function updateSim(){
+  var sido = $("#pSido").value;
+  var rows = APT.filter(function(a){ return !sido || a[I.SIDO] === sido; });
+  var budget = +$("#pBudget").value; // 억원
+  var cost = +$("#pCost").value;     // 만원
+  var costEok = cost / 10000;
+  var canByMoney = Math.floor(budget / costEok);
+  var target = rows.length;
+  var can = Math.min(canByMoney, target);
+  $("#vBudget").textContent = fmt(budget) + "억 원";
+  $("#vCost").textContent = fmt(cost) + "만 원";
+  $("#pOut1").textContent = fmt(can) + "개";
+  $("#pOut2").textContent = target ? (can / target * 100).toFixed(1) + "%" : "-";
+  var rest = budget - can * costEok;
+  $("#pOut3").textContent = rest.toFixed(1) + "억 원";
+}
+$("#pSido").onchange = function(){ renderPolicy(); };
+$("#pBudget").oninput = function(){ updateSim(); };
+$("#pCost").oninput = function(){ updateSim(); };
+
+/* ---------- 출처·확보율 ---------- */
+function covCard(k, v, sub, pctVal, d){
+  var p = (pctVal === null || pctVal === undefined) ? null : Math.max(0, Math.min(100, pctVal));
+  return '<div class="cov"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + ' <small>' + esc(sub || "") + '</small></div>'
+    + (p === null ? '' : '<div class="bar"><i style="width:' + p + '%"></i></div>') + '<div class="d">' + esc(d || "") + '</div></div>';
+}
+function renderSource(){
+  var c = META.coverage; if(!c) return;
+  var r = c.rates, m = c.maintenance;
+  var sigCount = Object.keys(c.bySgg || {}).length;
+  var wq = c.waterQuality;
+  $("#srcSub").innerHTML = '수집 기준일 ' + esc(String(META.generatedAt || "").slice(0, 10)) + ' · 모든 수치는 수집된 데이터베이스에서 실제로 계산한 값입니다. K-apt 공개 조회(인증키 불필요) 기준입니다.';
+  $("#covGrid").innerHTML = ''
+    + covCard("수집 단지 수 (중복 제거)", fmt(c.total), "개", null, "K-apt 공개 조회 · kaptCode 기준 중복 제거")
+    + covCard("커버 시군구", fmt(sigCount), "개", null, "수집된 단지가 있는 시군구 코드 수 (경계 지도는 249개 시군구 기준 · 2026년 개편 신설 코드 포함)")
+    + covCard("단지 상세정보 확보율", r.detail.pct + "%", fmt(r.detail.n) + "개", r.detail.pct, "K-apt 우리단지 기본정보 수집 완료")
+    + covCard("사용승인일 확보율", r.useDate.pct + "%", fmt(r.useDate.n) + "개", r.useDate.pct, "목록 연월 또는 상세 일자")
+    + covCard("주소 확보율", r.address.pct + "%", fmt(r.address.n) + "개", r.address.pct, "지번 또는 도로명주소")
+    + covCard("좌표 확보율", r.coord.pct + "%", fmt(r.coord.n) + "개", r.coord.pct, "K-apt TM중부 좌표 → WGS84 변환")
+    + covCard("급수방식 확보율", r.supplyType.pct + "%", "0개", r.supplyType.pct, "K-apt 미제공 · 국토교통부 기본정보 인증 필요")
+    + covCard("공개 기록 보유 단지", r.maintenanceAny.pct + "%", fmt(r.maintenanceAny.n) + "개", r.maintenanceAny.pct, "입찰공고·수의계약 키워드 검색 기준")
+    + covCard("지역 단수·동파 연결률", "0%", "미확보", 0, "K-water 파일데이터 인증/로그인 필요")
+    + covCard("정수장 수질 연결", wq ? (Object.keys(wq.bySido || {}).length + "/15") : "0/15", "시도", wq ? Object.keys(wq.bySido || {}).length / 15 * 100 : 0, wq ? ("K-water 정수장 " + wq.plants + "곳 · 2025 · 단지 수질 아님") : "미확보")
+    + covCard("유지관리 공개 기록", fmt(m.records), "건", null, "수의계약 " + fmt(m.privateContracts) + "건 · 입찰공고 " + fmt(m.bidNotices) + "건 · 연결 단지 " + fmt(m.complexes) + "개")
+    + covCard("미매칭 기록", fmt(m.unmatched), "건", null, "단지코드가 수집 단지 목록에 없는 기록(자동 연결하지 않음)");
+
+  var sh = '<thead><tr><th>시도</th><th class="num">단지 수</th><th class="num">세대수 합</th><th class="num">좌표</th><th class="num">상세</th><th class="num">주소</th><th class="num">공개기록 보유</th></tr></thead><tbody>';
+  c.bySido.forEach(function(b){
+    sh += '<tr><td>' + esc(b.name) + '</td><td class="num">' + fmt(b.count) + '</td><td class="num">' + fmt(b.hh) + '</td><td class="num">' + fmt(b.coord) + '</td><td class="num">' + fmt(b.detail) + '</td><td class="num">' + fmt(b.addr) + '</td><td class="num">' + fmt(b.rec) + '</td></tr>';
+  });
+  sh += '</tbody>';
+  $("#covSido").innerHTML = sh;
+
+  $("#covRec").innerHTML = barRows(m.byCategory.map(function(x){ return {k:x.c, v:x.n}; }), m.records) + '<div class="note">키워드: 급수배관·수도배관·급수관·노후관·저수조·물탱크·고가수조·지하저수조·부스터펌프·가압펌프·급수펌프·수도계량기·동파·보온·누수·녹물·배관세척·수질검사·급수설비. 검색 기간 2023-01-01 ~ 2026-12-30(등록·공고일 기준).</div>';
+
+  var stCls = function(s){ return s.indexOf("확보") >= 0 && s.indexOf("미확보") < 0 ? "ok" : (s.indexOf("미확보") >= 0 ? "no" : "need"); };
+  var src = META.sources || [];
+  $("#srcTbl").innerHTML = '<thead><tr><th>데이터</th><th>수집 방법</th><th>수록 항목</th><th>기준</th><th>상태</th></tr></thead><tbody>' + src.map(function(s){
+    return '<tr><td><b>' + esc(s.name) + '</b><br><a href="' + esc(s.url) + '" target="_blank" rel="noopener" style="font-size:11.5px">' + esc(s.url) + '</a></td><td>' + esc(s.method) + '</td><td>' + esc(s.items) + '</td><td>' + esc(s.asOf) + '</td><td><span class="st ' + (s.status === "확보" ? "ok" : "no") + '">' + esc(s.status) + '</span></td></tr>';
+  }).join("") + '</tbody>';
+  var need = src.filter(function(s){ return s.status.indexOf("미확보") >= 0; });
+  $("#needTbl").innerHTML = '<thead><tr><th>데이터</th><th>필요한 것</th><th>연결되면 보여줄 수 있는 것</th></tr></thead><tbody>' + need.map(function(s){
+    return '<tr><td><b>' + esc(s.name) + '</b><br><a href="' + esc(s.url) + '" target="_blank" rel="noopener" style="font-size:11.5px">' + esc(s.url) + '</a></td><td>' + esc(s.method) + '</td><td>' + esc(s.items) + '</td></tr>';
+  }).join("") + '</tbody>';
+}
+
+/* ---------- 헤더/초기화 ---------- */
+$("#btnFs").onclick = function(){
+  if(!document.fullscreenElement){ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
+  else if(document.exitFullscreen) document.exitFullscreen();
+};
+document.addEventListener("keydown", function(e){
+  var t = e.target; if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+  if(e.key === "f" || e.key === "F") $("#btnFs").click();
+  if(e.key === "1") gotoPage("explore");
+  if(e.key === "2") gotoPage("region");
+  if(e.key === "3") gotoPage("compare");
+  if(e.key === "4") gotoPage("policy");
+  if(e.key === "5") gotoPage("source");
+  if(e.key === "6") gotoPage("sim3d");
+});
+
+function init(){
+  if(!APT.length || !MAP){ $("#datachip").textContent = "데이터 없음"; return; }
+  var cm = String(META.collectedRange && META.collectedRange.searchDate || "").replace(/^(\d{4})(\d{2})$/, "$1년 $2월");
+  $("#datachip").textContent = "K-apt 실제 데이터 · " + fmt(APT.length) + "개 단지 · " + cm + " 기준";
+  $("#datachip").style.color = "#0F766E"; $("#datachip").style.background = "#E8F6F1"; $("#datachip").style.borderColor = "#B8E3D8";
+  $("#subCount").textContent = "현재 " + fmt(APT.length) + "개 단지가 연결되어 있습니다.";
+  $("#footMeta").textContent = "수집 기준일 " + String(META.generatedAt || "").slice(0,10) + " · K-apt 공개 자료";
+  buildMapSvg();
+  // ?layer=count|hh|rec|wq 로 지도 레이어 바로 열기
+  try{
+    var ql = new URLSearchParams(location.search).get("layer");
+    if(ql && ["count","hh","rec","wq"].indexOf(ql) >= 0){
+      state.layer = ql;
+      $$("#layers button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-layer") === ql); });
+    }
+  }catch(e){}
+  // ?q=검색어 로 검색 결과 바로 열기
+  try{
+    var q0 = new URLSearchParams(location.search).get("q");
+    if(q0){ state.q = q0; $("#q").value = q0; state.page = 1; }
+  }catch(e){}
+  applyLayer();
+  updateCounts();
+  renderList();
+  applyView();
+  if(state.q.trim()) zoomToSearchUnit(filtered()); // ?q=검색어 딥링크도 결과가 속한 행정단위 전체가 보이도록 확대
+  // AI 추론 · 3D 모듈 초기화 (실패해도 2D 대시보드는 그대로 동작)
+  if(window.WLC3D){ try{ window.WLC3D.init(); }catch(e){ if(window.console) console.error("WLC3D init:", e); } }
+  if(window.WLC_EXP3D){ try{ window.WLC_EXP3D.init(); }catch(e){ if(window.console) console.error("WLC_EXP3D init:", e); } }
+  // 딥링크: #apt/<kaptCode>(단지 상세 열기), #compare/<code>,<code>,<code>(비교 페이지), #sim3d/<code>(3D 추론)
+  var dh = (location.hash || "").replace(/^#/, "");
+  if(dh.indexOf("apt/") === 0){
+    var c = decodeURIComponent(dh.slice(4));
+    if(findApt(c)) setTimeout(function(){ select(c); }, 0);
+  } else if(dh.indexOf("compare/") === 0){
+    var cs = decodeURIComponent(dh.slice(8)).split(",").map(function(x){ return x.trim(); }).filter(function(x){ return !!findApt(x); }).slice(0,3);
+    if(cs.length){ state.cmp = cs; store.set("wlc3_cmp", state.cmp); updateCounts(); setTimeout(function(){ gotoPage("compare"); }, 0); }
+  } else if(dh.indexOf("sim3d/") === 0){
+    var p3 = dh.slice(6).split("/");
+    var c3 = decodeURIComponent(p3[0]), t3 = p3[1] ? decodeURIComponent(p3[1]) : "";
+    var o3 = p3.slice(2).map(function(x){ return decodeURIComponent(x); });
+    setTimeout(function(){ if(window.WLC3D) window.WLC3D.open(c3, t3, o3); else gotoPage("sim3d"); }, 0);
+  }
+}
+$("#btnCmp").onclick = function(){ gotoPage("compare"); };
+init();
+})();
+</script>
+</body>
+</html>
