@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>水ZIP — 전국 공동주택 물관리 정보 조회</title>
+<link rel="stylesheet" href="brand-font.css">
 <style>
 :root{
   --navy:#0B2545; --blue:#087ECB; --ocean:#005BAC; --mint:#14B8A6; --sky:#EAF5FF;
@@ -606,19 +607,60 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
   .grid{height:auto}
   .pane{box-shadow:none}
 }
+
+/* 단지 상세 카테고리 - 기존 상세 내용은 각각의 페이지에서 그대로 노출 */
+.dcategories{padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dcategory{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;border:1px solid var(--line);border-radius:14px;padding:16px 8px 13px;text-decoration:none;color:var(--navy);background:#fff;transition:.15s}
+.dcategory:hover,.dcategory:focus-visible{background:#F0F8FF;border-color:var(--blue);box-shadow:0 3px 12px rgba(8,126,203,.1)}
+.dcategory .dc-icon{height:42px;width:42px;display:grid;place-items:center;background:var(--sky);color:var(--blue);border-radius:12px}
+.dc-icon svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dcategory strong{font-size:13px;line-height:1.4}.dcategory small{font-size:11.5px;line-height:1.45;color:var(--gray)}
+.dcat-title{grid-column:1/-1;font-size:14px;font-weight:800;color:var(--navy);margin:0}
+body.detail-page #pg-explore > :not(#grid){display:none}
+body.detail-page #grid{display:block;height:auto;min-height:0;max-width:960px;margin:0 auto}
+body.detail-page #grid .listpane,body.detail-page #grid .mappane,body.detail-page #mklabels{display:none}
+body.detail-page #detail{overflow:visible}
+body.detail-page #detail .dsec{padding:24px}
+body.detail-page #detail .dsec h4{font-size:18px;margin-bottom:15px}
+body.detail-page #detail .dhead{padding:22px 24px}
+body.detail-page #detail .drow,body.detail-page #detail .qitem .q,body.detail-page #detail .rec .t{font-size:15px}
+body.detail-page #detail .note{font-size:13px}
+.dback{display:inline-block;margin-bottom:14px;color:var(--ocean);font-weight:700;text-decoration:none}
+@media(max-width:500px){.dcategories{padding:12px;gap:8px}.dcategory{padding:12px 6px}}
+
+/* Shared consumer visual identity */
+:root{--navy:#081b36;--blue:#0867f9;--ocean:#0867f9;--bg:#f6f9fe;--ink:#081b36;--line:#e4ebf5;--sky:#eaf5ff;--sh:0 5px 18px #2474d412;}
+body{font:16px/1.55 "Noto Sans KR Variable",sans-serif;letter-spacing:-.04em;word-break:keep-all}
+button,input,select{font-family:inherit;letter-spacing:inherit}
+.top{background:#fff;height:clamp(66px,4.7vw,84px);padding:0 3.1%;gap:18px;position:relative;backdrop-filter:none}
+.brand-image{width:148px;height:60px;overflow:hidden;display:block;flex:none}
+.brand-image img{width:287px;height:60px;max-width:none;display:block;transform:translateX(-18px)}
+.main-property-nav{display:flex;align-items:center;gap:clamp(16px,3.4vw,52px);margin:auto;height:100%}
+.main-property-nav a{color:var(--ink);font-size:clamp(15px,1.32vw,23px);font-weight:650;white-space:nowrap}
+.main-property-nav a:hover{color:var(--blue)}
+body.only-explore .topright .datachip{display:none}
+main{padding:28px 3.1% 12px}
+h1{font-size:clamp(26px,2.5vw,38px);font-weight:850;letter-spacing:-.062em}.sub{font-size:14px;color:#364965}
+.searchbox{border-radius:32px;padding:0 20px;box-shadow:0 5px 18px #2474d41a}.searchbox input{font-size:16px}
+.btn,.filters select{font-size:14px;border-radius:10px}.btn.sm{font-size:13px}
+.card .nm,.detail .dhead .t{font-weight:800}.card .nm{font-size:15px}.card .loc,.dcategory small{font-size:13px}.dcategory strong{font-size:14px}
+.map-compare-tray{display:flex;align-items:center;gap:18px;padding:12px 16px;border:1px solid #c9dffd;border-radius:15px;background:#fff;margin-bottom:12px;box-shadow:var(--sh)}
+.map-home{flex:0 1 24%;min-width:130px}.map-home b{display:block;font-size:15px}.map-home small,.map-candidates>small{display:block;color:var(--gray);font-weight:700;font-size:12px}
+.map-candidates{flex:1;min-width:0}.map-chips{display:flex;flex-wrap:wrap;gap:7px;font-size:13px}.map-chip{background:var(--sky);border-radius:8px;padding:4px 8px;display:flex;align-items:center;gap:7px}.chip-remove{background:none;border:0;font-size:20px;cursor:pointer;padding:0;color:var(--blue)}
+.map-compare-tray .btn:disabled{opacity:.5;cursor:not-allowed}
+.dhead .acts{flex-wrap:wrap}.d3d-start{width:100%;margin-top:12px}.d3d-hint{font-size:12px;color:var(--gray);margin:10px 0 0}
+.map-comparison-dialog{border:1px solid var(--line);border-radius:18px;width:min(1400px,96vw);height:92vh;padding:0;overflow:hidden;background:var(--bg);box-shadow:0 20px 80px #081b3640}
+.map-comparison-dialog::backdrop{background:#081b3666}
+.map-compare-head{height:62px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 22px;background:#fff;border-bottom:1px solid var(--line)}
+#mapComparisonFrame{width:100%;height:calc(100% - 62px);border:0;display:block}
+@media(max-width:900px){.top{flex-wrap:wrap;height:auto;padding:8px 3.1%;gap:5px}.main-property-nav{order:3;flex-basis:100%;overflow:auto;gap:20px;padding:8px 0}.topright{margin-left:auto}.map-compare-tray{flex-wrap:wrap}.map-compare-tray .btn{width:100%}.brand-image{height:52px;width:128px}.brand-image img{height:52px;width:249px;transform:translateX(-15px)}}
 </style>
 </head>
 <body>
 
 <header class="top">
-  <a class="logo" href="index.html" aria-label="水ZIP — 홈 시작화면으로 이동" title="홈 시작화면으로">
-    <span class="mark"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
-      <defs><linearGradient id="wz-ic" x1="6" y1="4" x2="42" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3CC3F2"/><stop offset="1" stop-color="#087ECB"/></linearGradient></defs>
-      <path d="M24 5 42 20.5V39a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V20.5L24 5z" fill="url(#wz-ic)" stroke="url(#wz-ic)" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M24 16.5c4.2 5 6.8 8.5 6.8 12a6.8 6.8 0 0 1-13.6 0c0-3.5 2.6-7 6.8-12z" fill="#fff"/>
-    </svg></span>
-    <span class="wm"><span class="wm-main"><span class="su">水</span>ZIP</span></span>
-  </a>
+  <a class="logo" href="index.html" aria-label="水ZIP 홈"><span class="brand-image"><img src="brand-logo.webp" alt="水ZIP"></span></a>
+  <nav class="main-property-nav" aria-label="건물 유형"><a href="dashboard.html?only=explore#explore">아파트</a><a href="property-map.html?type=villa">빌라, 투룸+</a><a href="property-map.html?type=room">원룸</a><a href="property-map.html?type=officetel">오피스텔</a><a href="property-map.html?type=commercial">상가, 사무실</a></nav>
   <nav class="nav" id="nav">
     <button data-pg="explore" class="on">단지탐색</button>
     <button data-pg="region">지역분석</button>
@@ -646,6 +688,7 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
     <button class="btn" id="btnFav">♥ 관심단지 <span id="favN">0</span></button>
     <button class="btn" id="btnCmp">비교함 <span id="cmpN">0</span></button>
   </div>
+  <section class="map-compare-tray hidden" id="mapCompareTray" aria-label="지도 비교함"></section>
   <div class="filters">
     <label>시도</label><select id="fSido"><option value="">전체</option></select>
     <label>시군구</label><select id="fSgg"><option value="">전체</option></select>
@@ -833,6 +876,7 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
   </details>
 </section>
 </main>
+<dialog id="mapComparison" class="map-comparison-dialog"><div class="map-compare-head"><b>우리 집과 비교 · 3D 물줄기 체험</b><button class="btn" id="mapComparisonClose">지도 돌아가기</button></div><iframe id="mapComparisonFrame" title="우리 집과 비교 및 3D 물줄기 체험"></iframe></dialog>
 
 <footer>
   <div class="inner">
@@ -1005,7 +1049,7 @@ $("#q").oninput = function(){ var v=this.value; clearTimeout(qTimer); qTimer=set
 }, 180); };
 $("#btnFav").onclick = function(){ clearClusterFilter(); state.favOnly = !state.favOnly; this.classList.toggle("on", state.favOnly); state.page=1; renderList(); refreshMap(); };
 $("#gridSelClear").onclick = function(){ clearClusterFilter(); state.page = 1; renderList(); drawMarkers(); };
-$("#btnCmp").onclick = function(){ gotoPage("compare"); };
+$("#btnCmp").onclick = function(){ openMapComparison(); };
 
 /* ---------- 목록 ---------- */
 var PAGE_SIZE = 30;
@@ -1052,16 +1096,35 @@ function renderList(){
     card.addEventListener("click", function(e){
       if(e.target.closest("[data-fav]") || e.target.closest("[data-cmp]")) return;
       var code = card.getAttribute("data-code");
-      select(code);
-      // 목록 카드 클릭 시: 검색과 동일하게 — 그 단지가 속한 가장 작은 행정단위(시군구→시도) 전체가 보이도록 이동·확대
-      var apt = findApt(code);
-      if(apt) zoomToSearchUnit([apt]);
+      openSelectedApt(code);
     });
   });
   $$("#list [data-fav]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); toggleFav(b.getAttribute("data-fav")); }; });
   $$("#list [data-cmp]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); toggleCmp(b.getAttribute("data-cmp")); }; });
 }
-function updateCounts(){ $("#favN").textContent = state.favs.length; $("#cmpN").textContent = state.cmp.length; }
+function propertyCmp(){return store.get("wlc3_property_cmp",[]).filter(function(x){return x&&x.buildingId&&x.name;});}
+function cmpTotal(){return state.cmp.length+propertyCmp().length;}
+function updateCounts(){ $("#favN").textContent = state.favs.length; $("#cmpN").textContent = cmpTotal(); drawMapCompareTray(); }
+function loadComparisonState(){var d=store.get("wlc3",null)||{};d.slots=Array.isArray(d.slots)?d.slots:[{},{}];d.logs=Array.isArray(d.logs)?d.logs:[];d.recent=Array.isArray(d.recent)?d.recent:[];d.fav=Array.isArray(d.fav)?d.fav:[];d.cap=d.cap||2;d.rate=d.rate||1;d.flow=d.flow||8;return d;}
+function aptSlot(code,d){var a=findApt(code),old=d.slots.find(function(x){return x.apt===code;});if(old)return Object.assign({},old);var l=d.logs.find(function(x){return x.apt===code&&x.tap==="욕실 샤워기"&&x.q>0});return {name:a[I.NAME],apt:code,kind:"apartment",address:a[I.ROAD]||a[I.JIBUN]||"",q:l?l.q:null,source:l?"기록":""};}
+function setMapHome(code){var d=loadComparisonState();d.slots[0]=aptSlot(code,d);d.place=code;store.set("wlc3",d);toast("현재 집으로 설정했습니다");drawMapCompareTray();if(state.sel)renderDetail(state.sel);}
+function drawMapCompareTray(){
+ var el=$("#mapCompareTray");if(!el)return;var d=loadComparisonState(),home=d.slots[0]||{},props=propertyCmp();
+ el.classList.toggle("hidden",!cmpTotal()&&!home.name);
+ el.innerHTML='<div class="map-home"><small>현재 집</small><b>'+esc(home.name||"지도에서 현재 집 설정")+'</b></div><div class="map-candidates"><small>비교함</small><div class="map-chips">'+(cmpTotal()?state.cmp.map(function(code){var a=findApt(code);return a?'<span class="map-chip">'+esc(a[I.NAME])+(home.apt===code?' (현재 집)':'')+'<button class="chip-remove" data-remove="'+esc(code)+'" aria-label="'+esc(a[I.NAME])+' 비교함에서 제거">×</button></span>':""}).join("")+props.map(function(x){return '<span class="map-chip">'+esc(x.name)+' (위치 미연결)<button class="chip-remove" data-prop-remove="'+esc(x.buildingId)+'" aria-label="'+esc(x.name)+' 비교함에서 제거">×</button></span>';}).join(""):'<span>단지를 비교함에 담아주세요</span>')+'</div></div><button class="btn primary" id="mapOpenComparison" '+(cmpTotal()?"":"disabled")+'>우리 집과 비교 · 3D 체험</button>';
+ $$("#mapCompareTray [data-remove]").forEach(function(b){b.onclick=function(){toggleCmp(b.getAttribute("data-remove"));};});
+ $$("[data-prop-remove]",el).forEach(function(b){b.onclick=function(){store.set("wlc3_property_cmp",propertyCmp().filter(function(x){return x.buildingId!==b.getAttribute("data-prop-remove");}));updateCounts();};});
+ $("#mapOpenComparison").onclick=function(){openMapComparison();};
+}
+function openMapComparison(preferred){
+ if(!cmpTotal()){toast("비교할 건물을 먼저 비교함에 담아주세요");return;}
+ var d=loadComparisonState(),home=d.slots[0]||{},codes=state.cmp.slice();if(preferred&&codes.includes(preferred))codes=[preferred].concat(codes.filter(function(c){return c!==preferred;}));
+ var targets=codes.filter(function(c){return c!==home.apt;}).map(function(c){return aptSlot(c,d);}).concat(propertyCmp().filter(function(x){return x.buildingId!==home.buildingId;}).map(function(x){return d.slots.find(function(o){return o.buildingId===x.buildingId;})||x;})).slice(0,home.name?2:2);
+ var slots=[home].concat(targets);while(slots.length<2)slots.push({});d.slots=slots;d.place=preferred||(targets[0]&&targets[0].apt)||home.apt||d.place||"";store.set("wlc3",d);
+ var dialog=$("#mapComparison");$("#mapComparisonFrame").src="index.html?mapCompare=1#/compare";dialog.showModal();
+}
+$("#mapComparisonClose").onclick=function(){$("#mapComparison").close();};
+$("#mapComparison").addEventListener("close",function(){$("#mapComparisonFrame").src="about:blank";drawMapCompareTray();if(state.sel)renderDetail(state.sel);});
 function toggleFav(code){
   var i = state.favs.indexOf(code);
   if(i >= 0){ state.favs.splice(i,1); toast("관심단지에서 뺐습니다"); } else { state.favs.push(code); toast("관심단지에 담았습니다"); }
@@ -1070,7 +1133,7 @@ function toggleFav(code){
 function toggleCmp(code){
   var i = state.cmp.indexOf(code);
   if(i >= 0){ state.cmp.splice(i,1); toast("비교함에서 뺐습니다"); }
-  else { if(state.cmp.length >= 3){ toast("최대 3개 단지만 비교할 수 있습니다"); return; } state.cmp.push(code); toast("비교함에 담았습니다 (" + state.cmp.length + "/3)"); }
+  else { if(cmpTotal() >= 3){ toast("최대 3개 건물만 비교함에 담을 수 있습니다"); return; } state.cmp.push(code); toast("비교함에 담았습니다 (" + state.cmp.length + "/3)"); }
   store.set("wlc3_cmp", state.cmp); updateCounts(); renderList(); if(state.sel) renderDetail(state.sel); renderCompare();
 }
 
@@ -1614,7 +1677,7 @@ mapEl.addEventListener("click", function(e){
     return;
   }
   var mk = e.target.closest(".mk");
-  if(mk){ select(mk.getAttribute("data-code")); }
+  if(mk){ openSelectedApt(mk.getAttribute("data-code")); }
 });
 // 마우스 오버 툴팁
 var tip = $("#mtip");
@@ -1647,6 +1710,38 @@ mapEl.addEventListener("mouseleave", function(){ tip.style.display = "none"; });
 $$("#layers button").forEach(function(b){ b.onclick = function(){ $$("#layers button").forEach(function(x){x.classList.remove("on");}); b.classList.add("on"); state.layer = b.getAttribute("data-layer"); unitHi = null; applyLayer(); }; });
 
 /* ---------- 상세 패널 ---------- */
+var detailCats=[
+ ["basic","단지 기본사항","사용승인일 · 세대수 · 관리·급수방식","<path d='M3 21V3h13v18M16 9h5v12M1 21h22M7 7h2m3 0h1M7 11h2m3 0h1M7 15h2m3 0h1'/>"],
+ ["address","주소 및 관리사무소","도로명주소 · 연락처 · 시공사","<path d='M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z'/><circle cx='12' cy='10' r='2.5'/>"],
+ ["records","수도시설 공개 기록","배관 · 펌프 · 저수조 관련 공사 기록","<rect x='5' y='3' width='14' height='18' rx='2'/><path d='M9 7h6M9 11h6M9 15h6'/>"],
+ ["regional","지역 단위 참고 정보","지역 단수 · 동파 · 정수장 평균","<path d='M3 19h18M6 16v-5m6 5V5m6 11V8'/>"],
+ ["checklist","입주 전 맞춤 확인사항","단지 특성 기반 점검 질문 · 확인 근거","<rect x='4' y='4' width='16' height='17' rx='2'/><path d='m7 10 2 2 3-4m2 3h3m-10 5 2 2 3-4m2 3h3'/>"],
+ ["quality","수질 확인","정수장 검사값 · 수질 기준 · 월별 변화","<path d='M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13Z'/><path d='M8 15a4 4 0 0 0 4 4'/>"]
+];
+function aptUrl(code,category){return "dashboard.html?only=explore&apt="+encodeURIComponent(code)+(category?"&detail="+encodeURIComponent(category):"")+"#explore";}
+function openSelectedApt(code){
+ var a=findApt(code); if(!a)return;
+ select(code); zoomToSearchUnit([a]);
+}
+function categoryDetail(el,code){
+ var detail=new URLSearchParams(location.search).get("detail");
+ var sections=Array.from(el.querySelectorAll(".dsec"));
+ var idx=detailCats.findIndex(function(c){return c[0]===detail;});
+ if(idx>=0 && idx<sections.length){
+   document.body.classList.add("detail-page");
+   sections.forEach(function(n,i){n.hidden=i!==idx;});
+   var back=document.createElement("a");back.className="dback";back.href=aptUrl(code);back.textContent="← 단지 탐색으로 돌아가기";
+   el.querySelector(".dhead").prepend(back);
+   document.title=detailCats[idx][1]+" · "+findApt(code)[I.NAME]+" · 水ZIP";
+ }else{
+   document.body.classList.remove("detail-page");
+   sections.forEach(function(n){n.hidden=true;});
+   var cards=document.createElement("div");cards.className="dcategories";
+   cards.innerHTML='<h3 class="dcat-title">단지 정보</h3>'+detailCats.map(function(c){var url=c[0]==="quality"?"index.html?apt="+encodeURIComponent(code)+"#/quality":aptUrl(code,c[0]);return '<a class="dcategory" href="'+esc(url)+'"><span class="dc-icon" aria-hidden="true"><svg viewBox="0 0 24 24">'+c[3]+'</svg></span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></a>';}).join("");
+   el.appendChild(cards);
+ }
+}
+
 function select(code){
   if(!findApt(code)) return;
   state.sel = code;
@@ -1667,7 +1762,8 @@ function renderDetail(code){
     + '<div class="s">' + esc(a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD]) + ' · K-apt ' + esc(code) + '</div>'
     + '<div class="acts"><button class="btn sm ' + (inc ? "on" : "") + '" id="dCmp">' + (inc ? "비교함 ✓ (빼기)" : "비교함 담기") + '</button>'
     + '<button class="btn sm ' + (fav ? "on" : "") + '" id="dFav">' + (fav ? "♥ 관심단지" : "♡ 관심단지") + '</button>'
-    + '<button class="btn sm primary" id="d3d" title="이 단지의 3D 물줄기(물 나오는 모습)와 수압 추론 보기">3D 물줄기 보기</button></div></div>';
+    + '<button class="btn sm" id="dHome">현재 집으로 설정</button></div>'
+    + (inc?'<button class="btn primary d3d-start" id="d3d">우리 집과 비교 · 3D 물줄기 체험</button>':'<p class="d3d-hint">비교함에 담으면 3D 물줄기 체험을 시작할 수 있어요.</p>')+'</div>';
 
   // 1 기본정보
   h += '<div class="dsec"><h4>1. 단지 기본정보 <span class="tag real">K-apt</span></h4><div class="dgrid">'
@@ -1731,7 +1827,8 @@ function renderDetail(code){
   $("#dCmp").onclick = function(){ toggleCmp(code); };
   $("#dFav").onclick = function(){ toggleFav(code); };
   var d3 = $("#d3d");
-  if(d3) d3.onclick = function(){ if(window.WLC3D){ window.WLC3D.open(code); } };
+  if(d3) d3.onclick = function(){openMapComparison(code);};$("#dHome").onclick=function(){setMapHome(code);};
+  categoryDetail(el,code);
 }
 
 function buildChecklist(a, d){
@@ -2035,6 +2132,11 @@ function init(){
   if(window.WLC3D){ try{ window.WLC3D.init(); }catch(e){ if(window.console) console.error("WLC3D init:", e); } }
   if(window.WLC_EXP3D){ try{ window.WLC_EXP3D.init(); }catch(e){ if(window.console) console.error("WLC_EXP3D init:", e); } }
   // 딥링크: #apt/<kaptCode>(단지 상세 열기), #compare/<code>,<code>,<code>(비교 페이지), #sim3d/<code>(3D 추론)
+  var directApt = new URLSearchParams(location.search).get("apt");
+  if(directApt && findApt(directApt)){
+    openSelectedApt(directApt);
+    return;
+  }
   var dh = (location.hash || "").replace(/^#/, "");
   if(dh.indexOf("apt/") === 0){
     var c = decodeURIComponent(dh.slice(4));
@@ -2049,7 +2151,7 @@ function init(){
     setTimeout(function(){ if(window.WLC3D) window.WLC3D.open(c3, t3, o3); else gotoPage("sim3d"); }, 0);
   }
 }
-$("#btnCmp").onclick = function(){ gotoPage("compare"); };
+$("#btnCmp").onclick = function(){ openMapComparison(); };
 init();
 })();
 </script>
