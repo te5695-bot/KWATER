@@ -6,7 +6,8 @@
 
 1. 저장소를 받습니다(클론 또는 Code → Download ZIP). Node 22.5 이상만 있으면 됩니다(외부 패키지 설치 불필요).
 2. **Node 서버로 실행(권장)**: `cd water-living-check-national && npm start` → http://localhost:8080
-   - 소비자 사이트: `/` 홈 · `/search` 아파트 찾기 · `/map` 지도 · `/apartment/:code` 단지 상세 · `/experience` 3D 물줄기 체험 · `/experience/simultaneous` 동시 물 사용 체험 · `/compare` 물줄기 비교 · `/quality` 수질 확인 · `/facility` 시설 관리 · `/measure` 직접 측정 · `/analysis` AI 분석 보고서 · `/favorites` 관심 단지 · `/sources` 데이터 출처
+   - 소비자 사이트(외부 구현 그대로 적용, 해시 라우팅): `#/` 홈 · `#/search` 아파트 찾기 · `#/map` 지도 · `#/experience` 3D 물줄기 체험 · `#/experience/simultaneous` 동시 물 사용 체험 · `#/compare` 물줄기 비교 · `#/quality` 수질 확인 · `#/facility` 급수시설 3D · `#/measure` 직접 측정 · `#/analysis` 확인할 점 · `#/sources` 출처/계산 기준 · `#/favorites` · `#/recent` · `#/apartment/<이름>`
+   - 구현 소스(수정·재빌드용): `water-living-check-national/site-src/` (Blender `.blend`·`models.py`·GLB 포함)
    - `npm test`(30개 검사 스모크 테스트) · `npm run dev`(자동 재시작) · `PORT=3000 npm start`
    - 기존 대시보드는 `http://localhost:8080/dashboard.html` 로 보존
 3. (선택) 파일로 바로 열기: `water-living-check-national/app/index.html` 더블클릭 → 해시 라우팅(`#/search`)으로 동일하게 동작합니다(`file://` 오프라인 호환).

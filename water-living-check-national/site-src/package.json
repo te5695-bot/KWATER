@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "@fontsource-variable/noto-sans-kr": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.97.0",
+    "three": "^0.170.0"
+  },
+  "scripts": {
+    "build": "esbuild app.js --bundle --external:*.png --minify --outfile=dist/app.js --loader:.woff2=file --asset-names=fonts/[name]",
+    "test": "node tests.mjs"
+  }
+}
