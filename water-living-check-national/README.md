@@ -38,8 +38,8 @@ npm start                 # = node app/server.js, 기본 포트 8080
   - `GET /api/v1/health` · `/apartments?q=&sido=&sigg=&limit=&offset=` · `/apartments/:code` · `/apartments/:code/measurements?scope=public` · `/quality/regions/:sido` · `/rules` · `/coverage` · `/sources`
   - 응답 봉투 `{ data, meta:{ dataVersion, storage:"db"|"json" } }`, 공개 조회 ETag+`max-age=300`(304), 결측은 `null`+`status:"UNKNOWN"`. DB(`db/water_living_check.sqlite`, git 미추적)가 없으면 `app/data/*.json` 폴백. 설계·현황: [`docs/백엔드_설계_가이드.md`](docs/백엔드_설계_가이드.md)
   - **내 측정 기록(P2)**: `POST /api/v1/auth/device`(익명 기기 토큰 httpOnly 쿠키) → `POST /api/v1/measurements`(서버가 `60×용량(L)÷시간(초)` 재계산) · `GET /api/v1/me/measurements` · `DELETE /api/v1/me/measurements/:id`. 쓰기 DB `db/app.sqlite`(WAL, git 미추적, `npm run migrate` 또는 서버 시작 시 자동 마이그레이션), 테스트 `npm run test:api`(32건)
-  - **B 서버·데이터 계층(페이지 개편 후 화면 연결 예정)**: B7 `GET/PUT/DELETE /api/v1/me/favorites[/:code]` · `/api/v1/me/recent-searches[/:code]`(기기별, `002_me_collections.sql`) · B8 측정 `samples`(최대 3개)·`GET /api/v1/me/measurements?apartmentCode=`(`003_measurement_samples.sql`) · B10 `npm run verify:measurements -- [후보.json] [--apply]`(근거·범위·개인정보 검증 후 공개 실측 반영) · B11 `GET /api/v1/admin/data-versions`·`POST /api/v1/admin/publish`(`ADMIN_TOKEN`, `ADMIN_IPS`, 없으면 503) · B12 `npm run backup`(SQLite 백업), `CORS_ORIGIN` 제한, [`docs/운영_배포_가이드.md`](docs/운영_배포_가이드.md)
-  - 소비자 화면은 `/api/v1/health`가 응답하는 서버(`npm run start:api`)에서만 내 측정 기록을 서버와 동기화하고, GitHub Pages·`file://`·기존 `npm start`에서는 기존 `localStorage` 폴백으로 동작합니다. 단지·수질·규칙 등 읽기 데이터는 정적 JSON(`data/*.json`) 그대로 사용합니다.
+  - **B 서버·데이터 계층 + 화면 연결(B8·B7 완료)**: B7 `GET/PUT/DELETE /api/v1/me/favorites[/:code]` · `/api/v1/me/recent-searches[/:code]`(기기별, `002_me_collections.sql`) — 소비자 화면의 관심 단지·최근 검색이 서버와 동기화(`syncCollections`, 아파트 코드만·실패 시 `localStorage` 유지) · B8 측정 `samples`(최대 3개)·`GET /api/v1/me/measurements?apartmentCode=`(`003_measurement_samples.sql`) — `#/measure`가 3회 측정 표본을 서버로 보내고 기록에 표시 · B10 `npm run verify:measurements -- [후보.json] [--apply]`(근거·범위·개인정보 검증 후 공개 실측 반영) · B11 `GET /api/v1/admin/data-versions`·`POST /api/v1/admin/publish`(`ADMIN_TOKEN`, `ADMIN_IPS`, 없으면 503) · B12 `npm run backup`(SQLite 백업), `CORS_ORIGIN` 제한, [`docs/운영_배포_가이드.md`](docs/운영_배포_가이드.md)
+  - 소비자 화면은 `/api/v1/health`가 응답하는 서버(`npm run start:api`)에서만 내 측정 기록·관심 단지·최근 검색을 서버와 동기화하고, GitHub Pages·`file://`·기존 `npm start`에서는 기존 `localStorage` 폴백으로 동작합니다. 단지·수질·규칙 등 읽기 데이터는 정적 JSON(`data/*.json`) 그대로 사용합니다.
   - **공통 기반(새 기능 추가 전)**: 상태 스키마·마이그레이션 `site-src/state.mjs`(`wlc3`, v2, `wlc3.bak` 백업) · 프론트 API 래퍼 `site-src/data.js`의 `api.request()`(타임아웃·401 시 기기 재발급 1회) · `/me/*` 공통 템플릿 `server/src/lib/meRoute.js` · 테스트 헬퍼 `test/helpers.js` · UI 헬퍼 `site-src/ui.js` · 절차 [`docs/기능추가_체크리스트.md`](docs/기능추가_체크리스트.md)
 
 ### 방법 B — 파일을 그냥 연다 (오프라인 단일 폴더, 선택)
@@ -59,7 +59,7 @@ npm start                 # = node app/server.js, 기본 포트 8080
 - **직접 측정 `#/measure`**: 위치·온도·개방·사용 조건 + 용기 용량, 타이머 또는 시간 입력 → `Q = 60V/t`, 3회 중앙값, 기록 저장(localStorage), 현재 집/이사 예정지 적용
 - **분석·출처 `#/analysis`·`#/sources`**, **관심 단지 `#/favorites`·최근 검색 `#/recent`**
 - 3D는 `dist`의 GLB 모델 + Three.js r170(번들), WebGL 미지원 시 실시간 Canvas 대체(`fallback.js`)
-- 검증: `node site-src/tests.mjs` → 18 checks passed / 헤드리스 Chrome 비교 시뮬레이션 6초 0.6L·1L, 20초 2L·2L 확인
+- 검증: `node site-src/tests.mjs` → 21 checks passed / 헤드리스 Chrome 비교 시뮬레이션 6초 0.6L·1L, 20초 2L·2L 확인
 
 ### 데이터 연결 (S-Code 보유 공개데이터만 연결 · 디자인 그대로)
 - **아파트 기본정보 22,671단지**(K-apt 공개, 2026-12-30) — 홈 검색 자동완성(단지명·지역·도로명주소)·`#/search`·`#/apartment/<코드>` 공개정보 표

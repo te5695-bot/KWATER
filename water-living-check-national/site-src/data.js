@@ -160,6 +160,54 @@ export const api = {
     try { await this.request('DELETE', '/me/measurements/' + encodeURIComponent(id)); }
     catch (e) { if (e.status === 404) return true; throw e; }
     return true;
+  },
+
+  /* ---------- B7 사용자 컬렉션(관심 단지·최근 검색) ----------
+   * 화면은 로컬(state.fav·state.recent)을 먼저 쓰고 이 메서드로 서버와 병행 동기화한다(best-effort).
+   * 서버는 데이터에 있는 아파트 코드만 허용(없는 단지 404) → 호출부가 aptOf() 로 걸러 보낸다.
+   * 응답 항목: 관심 단지 { apartmentCode, createdAt } · 최근 검색 { apartmentCode, searchedAt } */
+  async listFavorites({ limit = 200 } = {}) {
+    if (!this.available) return [];
+    const env = await this.request('GET', '/me/favorites?limit=' + encodeURIComponent(limit));
+    return (env.data && env.data.items) || [];
+  },
+
+  async addFavorite(code) {
+    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
+    const env = await this.request('PUT', '/me/favorites/' + encodeURIComponent(code));
+    return env.data.favorite;
+  },
+
+  async removeFavorite(code) {
+    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
+    try { await this.request('DELETE', '/me/favorites/' + encodeURIComponent(code)); }
+    catch (e) { if (e.status === 404) return true; throw e; } // 이미 없으면 성공으로 본다
+    return true;
+  },
+
+  async listRecentSearches({ limit = 30 } = {}) {
+    if (!this.available) return [];
+    const env = await this.request('GET', '/me/recent-searches?limit=' + encodeURIComponent(limit));
+    return (env.data && env.data.items) || [];
+  },
+
+  async addRecentSearch(code) {
+    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
+    const env = await this.request('PUT', '/me/recent-searches/' + encodeURIComponent(code));
+    return env.data.item;
+  },
+
+  async removeRecentSearch(code) {
+    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
+    try { await this.request('DELETE', '/me/recent-searches/' + encodeURIComponent(code)); }
+    catch (e) { if (e.status === 404) return true; throw e; }
+    return true;
+  },
+
+  async clearRecentSearches() {
+    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
+    const env = await this.request('DELETE', '/me/recent-searches');
+    return (env.data && env.data.cleared) || 0;
   }
 };
 

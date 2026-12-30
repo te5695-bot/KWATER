@@ -17,7 +17,7 @@
 
 - 실행: `cd water-living-check-national` → `npm start` → http://localhost:8080 (또는 `app/index.html` 직접 열기, `file://` 동작)
 - **백엔드 API(신규)**: `npm run start:api` → http://localhost:8080/api/v1/health (Fastify 5, 정적 `app/` + `/api/v1/*` 함께 서빙, 읽기 + 내 측정 기록 저장 P2)
-- 검증: `npm test` → **42 / 42 통과**, `npm run test:api` → **32 / 32 통과**, `node site-src/tests.mjs` → **18 checks passed** (계산 10 + 상태 마이그레이션 8)
+- 검증: `npm test` → **42 / 42 통과**, `npm run test:api` → **32 / 32 통과**, `node site-src/tests.mjs` → **21 checks passed** (계산 10 + 상태 마이그레이션 8 + B7 병합 2 + B8 표본 1)
 - 화면은 `app/index.html` (라우트: `#/`, `#/search`, `#/map`, `#/apartment/<단지코드>`, `#/compare`, `#/experience`, `#/quality`, `#/facility`, `#/analysis`, `#/measure`, `#/sources`, `#/favorites`, `#/recent`)
 - 고치면 되는 소스: **`site-src/app.js`, `site-src/style.css`, `site-src/data-badges.css`, `site-src/data.js`, `site-src/state.mjs`** → 빌드(`npm run build:site`) → `app/` (§4)
 
@@ -81,7 +81,7 @@ water-living-check-national/
 │  ├─ state.mjs               ★ localStorage['wlc3'] 상태 스키마 v2·기본값·마이그레이션(loadState·migrateState·isSynced) — 공통 기반 A2
 │  ├─ ui.js                   ★ UI 공통 헬퍼(esc·fmt·bdg·BADGE 6종·MSG·kv·link·btn) — 공통 기반 A5
 │  ├─ art-compare.svg         art-compare.png 의 원본 SVG
-│  ├─ tests.mjs               계산 10 + 상태 마이그레이션 8 = 18 checks
+│  ├─ tests.mjs               계산 10 + 상태 마이그레이션 8 + B7 병합 2 + B8 표본 1 = 21 checks
 │  └─ node_modules/           npm ci 완료(미추적)
 ├─ scripts/
 │  ├─ refresh_data.js         npm run data
@@ -124,7 +124,7 @@ cd site-src
 npm run build                      # → dist/app.js, dist/app.css (fonts 포함)
 Copy-Item dist\app.js,dist\app.css ..\app\ -Force
 Copy-Item dist\fonts\* ..\app\fonts\ -Force
-node tests.mjs                     # 18 checks passed
+node tests.mjs                     # 21 checks passed
 cd ..
 
 # 2) 서버·검증
@@ -171,8 +171,10 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 
 | 커밋 | 내용 |
 |---|---|
+| (이번 커밋) | (C) B8·B7 화면 연결: 측정 표본 `samples` 서버 왕복·기록 표시 · 관심 단지·최근 검색 서버 동기화(`data.js` 7개 메서드, `mergeFavorites`/`mergeRecent`, `syncCollections`) + `tests.mjs` 21 checks |
+| `6187eca` | SuZIP-SCode ZIP 반영: 급수환경·수질 A~E 등급, 유형별 우선 확인 후보 50곳(`#/priority`), `property-map detail=environment` + 팀 공통기반 유지 |
+| `16b7e2d` | (C) B 서버·데이터 계층: B7 관심단지·최근검색 API(002) · B8 측정 samples·단지 필터(003) · B10 공개 실측 검증 CLI · B11 관리자 publish API · B12 백업 CLI·CORS_ORIGIN·운영 가이드 + 테스트 32건 |
 | `edb9552` | (C) 공통 기반 A2: `wlc3` 상태 스키마 버전(v2)·기본값 병합·마이그레이션(`site-src/state.mjs`) + 백업(`wlc3.bak`) + 상태 테스트 8건(총 18) |
-| (이번 커밋) | (C) B 서버·데이터 계층: B7 관심단지·최근검색 API(002) · B8 측정 samples·단지 필터(003) · B10 공개 실측 검증 CLI · B11 관리자 publish API · B12 백업 CLI·CORS_ORIGIN·운영 가이드 + 테스트 32건 |
 | `cea66df` | (C) 공통 기반 A1·A3·A4·A5·A6: `api.request` 래퍼(타임아웃·401 자동 재발급 1회·in-flight 캐시)·`meRoute` `/me/*` 템플릿·`test/helpers.js`·`site-src/ui.js`·`docs/기능추가_체크리스트.md` |
 | `4dcf63e` | SuZIP-VSCode ZIP 반영: 건물 유형별(아파트·빌라·원룸·오피스텔·상가) 검색·property-map·브랜드 로고/폰트·추론 근거 비교 + 팀원 P2 API 변경 유지 |
 | `8684b61` | (C) P2 익명 기기 토큰 + 측정 기록 서버 저장(쓰기 DB·마이그레이션·API 4종·프론트 API 스위치) + 테스트 26건 |
@@ -204,7 +206,8 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 - [ ] 백엔드 P3~P4 미착수: 관리자 ingest/publish(지금은 CLI `npm run data`), OAuth(선택), 호스팅·TLS·백업
 - [x] 공통 기반 A1~A6 완료(2026-12-30): 프론트 API 래퍼(`api.request`·타임아웃·401 재발급 1회)·`wlc3` 상태 마이그레이션·`/me/*` 공통 템플릿(`meRoute`)·테스트 헬퍼(`test/helpers.js`)·UI 헬퍼(`site-src/ui.js`)·`docs/기능추가_체크리스트.md`. 다음 기능(관심 단지·최근 검색 서버 동기화 등)은 이 위에 추가
 - [x] B 서버·데이터 계층(페이지 수정과 무관한 것) 완료(2026-12-30): B7 `/api/v1/me/favorites`·`/me/recent-searches` · B8 측정 `samples`·`?apartmentCode=` 필터 · B10 `npm run verify:measurements` · B11 `/api/v1/admin/data-versions`·`/publish`(`ADMIN_TOKEN`) · B12 `npm run backup`·`CORS_ORIGIN`·`docs/운영_배포_가이드.md`
-- [ ] B 끝단(페이지 개편 후): B7 관심 단지·최근 검색 **화면 동기화**(`site-src/app.js`의 `state.fav`/`state.recent` 저장 지점) · B8 측정 표본 표시 · B9 읽기 API 전환(22,671 색인 벌크·정수장 상세) · B13 신규 소비자 기능
+- [x] B8·B7 화면 연결 완료(2026-12-30): 측정 표본 `samples` 서버 왕복·기록 표시(`measureSamples` 정규화) · 관심 단지·최근 검색 서버 동기화(`data.js` `/me/favorites`·`/me/recent-searches` 메서드, `mergeFavorites`/`mergeRecent`, `syncCollections`, 아파트 코드만·best-effort)
+- [ ] B 나머지: B9 읽기 API 전환(22,671 색인 벌크·건물 유형·정수장 상세 API 설계·적재) · B13 신규 소비자 기능
 - [ ] 화면의 단지·수질·규칙 읽기 데이터는 아직 정적 JSON(`data/*.json`) — v1 API로 전환하려면 22,671단지 색인 벌크·정수장 월별 상세 API를 먼저 만들어야 함
 
 ---
@@ -223,7 +226,7 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 꼭 지킬 것:
 - 기존 디자인·레이아웃·이미지·3D·인터랙션 유지, 데이터 자리만 연결. 좌측 사이드바/관리자 대시보드 금지.
 - 근거 없는 점수·가상 실측 금지(실측 없는 단지에 6/10 L/min 자동 입력 금지), 결측은 null 유지, 상태 배지 6종(색+텍스트).
-- 수정은 site-src/ 에서 → 루트에서 `npm run build:site` (app/app.js·app.css 직접 빌드) → `npm test`(42/42)·`node site-src/tests.mjs`(18) 확인. 백엔드(`server/src/`)는 `npm run test:api`(32건)도 확인.
+- 수정은 site-src/ 에서 → 루트에서 `npm run build:site` (app/app.js·app.css 직접 빌드) → `npm test`(42/42)·`node site-src/tests.mjs`(21) 확인. 백엔드(`server/src/`)는 `npm run test:api`(32건)도 확인.
 - 다른 에이전트가 `chore: save S-Code changes` 커밋을 자동 푸시한다. 작업 전후 `git pull --rebase --autostash origin main` 후 `git grep -nE "^(<<<<<<<|=======|>>>>>>>)" -- water-living-check-national` 로 충돌 마커가 없는지 확인하고, 있으면 소스부터 다시 빌드해 해결한다.
 - 커밋 메시지는 `[DONE][C] 설명` 형식, 푸시 후 `gh run list -L 2` 로 repo-check·deploy-pages success 확인. 답변은 한국어.
 ```

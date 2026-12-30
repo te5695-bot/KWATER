@@ -4,7 +4,7 @@ import {createIcons,Heart,Clock3,MapPin,Map as MapIcon,Search,ArrowRight,RotateC
 import {display} from './visual.js'
 import {duration,fill,median,network} from './math.mjs'
 import {store,initData,loadApartment,loadMaintenance,sidoAvg,loadQualityPlants,api} from './data.js'
-import {loadState,isSynced,STATE_KEY} from './state.mjs'
+import {loadState,isSynced,STATE_KEY,mergeFavorites,mergeRecent,measureSamples} from './state.mjs'
 import {esc,fmt,link,btn,bdg,kv,MSG} from './ui.js'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],main=$('main'),dialog=$('dialog')
 const ico=n=>'<i data-lucide="'+n+'"></i>',icons=()=>createIcons({icons:{Heart,Clock3,MapPin,Map:MapIcon,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw}})
@@ -39,7 +39,7 @@ function home(){main.innerHTML=`<section class="hero"><div class="copy"><h1>이�
 /* 가상 예시 단지(가상 단지로 표시) — 실제 공개데이터(전국 22,671단지)와 구분한다. */
 const samples=['청주 가상단지 · 솔빛마을','청주 가상단지 · 무심천뷰','서울 가상단지 · 한강마을','세종 가상단지 · 나래마을','부산 가상단지 · 바다마을']
 const norm=s=>String(s||'').replaceAll(' ','').toLowerCase()
-function choose(id){if(!id)return;state.place=id;state.recent=[id,...state.recent.filter(v=>v!==id)].slice(0,15);save();if(aptOf(id))location.href='dashboard.html?only=explore&apt='+encodeURIComponent(id)+'#explore';else go('apartment/'+encodeURIComponent(id))}
+function choose(id){if(!id)return;state.place=id;state.recent=[id,...state.recent.filter(v=>v!==id)].slice(0,15);save();pushRecent(id);if(aptOf(id))location.href='dashboard.html?only=explore&apt='+encodeURIComponent(id)+'#explore';else go('apartment/'+encodeURIComponent(id))}
 function list(el,items,add='',onPick){
   el.innerHTML=items.map(id=>'<button type="button" class="item">'+esc(pName(id))+'<small>'+esc(pSub(id))+'</small></button>').join('')+(add?'<button class="item blue" type="button">‘'+esc(add)+'’ 직접 등록</button>':'')
   el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{const id=items[i]||add;onPick?onPick(id):choose(id)})
@@ -76,7 +76,7 @@ function apartment(){let a=aptOf(state.place),full=store.fullByCode&&store.fullB
  let tag=a?bdg('official','공식 기록 확인'):isSample?bdg('simulation','가상 단지'):bdg('unknown','직접 등록')
  let info=a?`<div class="panel spaced"><h2>단지 공개정보 ${bdg('official','공식 기록 확인')}</h2><div class="scroll"><table>${[['단지명',a.name],['시·도 / 시·군·구',a.sido+' '+a.sigg],full?['읍·면·동',full.emd]:null,full?['도로명주소',full.road]:['도로명주소',a.road],full?['지번주소',full.jibun]:null,full?['사용승인일',ageText(full.approval)]:null,full?['세대수',full.hh!=null?full.hh.toLocaleString()+'세대':null]:null,full?['동 수',full.dong!=null?full.dong+'개동':null]:null,full?['난방방식',full.heat]:null,full?['복도유형',full.corr]:null,full?['관리방식',full.mgmt]:null,full?['분양형태',full.sale]:null,full?['주택유형',full.cat]:null,full?['관리사무소',full.phone]:null,full?['시공사',full.builder]:null,['단지 코드',a.id]].filter(Boolean).map(r=>kv(r[0],r[1])).join('')}</table></div><p class="sub">출처: K-apt 공동주택관리정보시스템 공개데이터(${store.coverage?store.coverage.updated:'2026-12-30'} 기준). 동·호수 등 개인 식별정보는 표시하지 않습니다.${full?'':' · 상세 항목을 불러오는 중이에요.'}</p></div>`:''
  page(title(a?esc(a.name):place(),btn('favorite',ico('heart')+(fav?'관심 해제':'관심 등록')),tag)+`<div class="row">${btn('current','현재 집으로 설정')}${btn('future','이사 예정지로 설정')}${link('compare','두 집 비교','primary')}</div>`+info+`<div class="grid tri">${[['물이 잘 나오나요?',l?'내 샤워기 측정 기록 '+fmt(l.q)+' L/min (내 측정)':pm?('공개 실측 자료 '+fmt(pm.flow_lpm)+' L/min · '+(pm.measurement_date||'')+' · '+esc(pm.measurement_location||'')+' ('+esc(pm.source||'공개자료')+')'):'세대 유량·수압 측정자료가 없어요.',link('measure','직접 측정','primary')+link('experience','3D 체험','soft')],['물이 깨끗한가요?',avg?esc(sido)+' 정수장 평균 탁도 '+fmt(avg.tb)+' NTU · 잔류염소 '+fmt(avg.cl)+' mg/L (세대 수질 아님)':'검사 지점과 검사일을 확인할 자료가 없어요.',link('quality','수질 항목 보기','soft')],['관리가 잘 되고 있나요?',full?(full.rec?'K-apt 공개 기록 '+full.rec+'건이 있어요. 급수시설 관련 기록은 시설 확인에서 보세요.':'공개된 관리 기록이 없어요.'):'급수방식과 배관 교체·저수조 청소 기록 확인이 필요해요.',link('facility','시설 확인','soft')]].map(([h,p,act])=>'<div class="panel"><h2>'+h+'</h2><p>'+p+'</p><div class="row">'+act+'</div></div>').join('')}</div><div class="panel spaced"><h2>계약 전 확인하기</h2><p>냉수와 온수를 번갈아 틀어 보고 주방 수도를 함께 쓸 때도 비교해 보세요.</p>${link('analysis','기록 기반 분석 보기','blue')}</div>`)
- $('#favorite').onclick=()=>{state.fav=fav?state.fav.filter(n=>n!==id):[id,...state.fav];save();render()}
+ $('#favorite').onclick=()=>{state.fav=fav?state.fav.filter(n=>n!==id):[id,...state.fav];save();pushFavorite(id,!fav);render()}
  ;['current','future'].forEach((id2,i)=>$('#'+id2).onclick=()=>{state.slots[i]={name:pName(id),apt:a?id:'',q:measQ,source:measSrc};save();go('compare')})
  if(a&&!full)loadApartment(id).then(()=>{if(route==='apartment'&&state.place===id)render()}).catch(()=>{})
 }
@@ -176,7 +176,7 @@ function edit(i){
  n.oninput=()=>{chosen=null;limit=40;showPicked();showChoices();choices.scrollTop=0};
  n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();choices.querySelector('.apt-picker-option')?.focus()}};
  $('#close').onclick=()=>dialog.close();
- dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(!chosen)return;const r=chosen;state.slots[i]={name:r.name,kind,apt:kind==='apartment'?r.id:'',buildingId:kind==='apartment'?'':r.id,address:r.address,q:null,source:'',...(kind!=='apartment'?{environmentInput:Supply.propertyInput(r,kind,propertyRegion(r))}:{})};if(kind==='apartment')state.recent=[r.id,...state.recent.filter(id=>id!==r.id)].slice(0,15);save();dialog.close();render()};
+ dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(!chosen)return;const r=chosen;state.slots[i]={name:r.name,kind,apt:kind==='apartment'?r.id:'',buildingId:kind==='apartment'?'':r.id,address:r.address,q:null,source:'',...(kind!=='apartment'?{environmentInput:Supply.propertyInput(r,kind,propertyRegion(r))}:{})};if(kind==='apartment'){state.recent=[r.id,...state.recent.filter(id=>id!==r.id)].slice(0,15);pushRecent(r.id)}save();dialog.close();render()};
  dialog.showModal();load(s.apt||s.buildingId||'');
 }
 let compareRevision=0;
@@ -231,8 +231,9 @@ function experience(){
  $('#water').onclick=e=>{on=!on;e.currentTarget.textContent=on?'물 끄기':'물 켜기';update()};update();animate('room',()=>on?q:0)}
 /* ---------- 내 측정 기록: 서버(API v1) 저장 + localStorage 폴백 ----------
  * 서버가 /api/v1 을 제공하면(state.logs 의 기록을 서버에 저장·조회·삭제) 실패 시 기존처럼 이 브라우저에만 저장한다. */
-const logPayload=l=>({apartmentCode:aptOf(l.apt)?l.apt:null,tap:l.tap,temp:l.temp,openState:l.open,useState:l.use,containerL:+l.lit,seconds:60*(+l.lit)/(+l.q),flowLpm:+l.q});
-const fromServer=m=>({id:m.id,server:true,name:m.apartmentCode?pName(m.apartmentCode):'내 측정',apt:m.apartmentCode||'',q:m.flowLpm,time:new Date(m.createdAt).toLocaleString('ko-KR'),lit:m.containerL,tap:m.tap,temp:m.temp,open:m.openState,use:m.useState});
+/* 측정 표본(B8 화면 연결): 3회 측정값(0.1~100 L/min, 최대 3개)만 서버로 보낸다. 없으면 생략 → 서버가 [] 로 저장 */
+const logPayload=l=>{const p={apartmentCode:aptOf(l.apt)?l.apt:null,tap:l.tap,temp:l.temp,openState:l.open,useState:l.use,containerL:+l.lit,seconds:60*(+l.lit)/(+l.q),flowLpm:+l.q};const s=measureSamples(l.samples);if(s.length)p.samples=s;return p};
+const fromServer=m=>({id:m.id,server:true,name:m.apartmentCode?pName(m.apartmentCode):'내 측정',apt:m.apartmentCode||'',q:m.flowLpm,time:new Date(m.createdAt).toLocaleString('ko-KR'),lit:m.containerL,tap:m.tap,temp:m.temp,open:m.openState,use:m.useState,samples:Array.isArray(m.samples)?m.samples:[]});
 async function syncLogs(){
  if(!api.available) return false;
  let changed=false;
@@ -246,6 +247,26 @@ async function syncLogs(){
   if(rows.length||changed){state.logs=[...rows.map(fromServer),...localOnly];save();changed=true}
  }catch(e){}
  return changed;
+}
+/* ---------- 관심 단지·최근 검색: 서버(API v1) 동기화 + localStorage 폴백 (B7 화면 연결) ----------
+ * - 화면은 항상 로컬(state.fav·state.recent)을 먼저 쓰고, API 가 있으면 서버에도 반영한다(best-effort, 실패는 무시).
+ * - 서버는 데이터에 있는 아파트 코드만 허용하므로 aptOf() 가 참인 코드만 보낸다(가상·직접 등록 단지는 로컬 전용).
+ * - 시작 시 서버 목록과 합집합 병합(로컬 우선, mergeFavorites·mergeRecent). 관심 해제는 서버에서도 지운다. */
+const serverSync=fn=>{if(api.available)fn().catch(()=>{})};
+const pushRecent=id=>{if(aptOf(id))serverSync(()=>api.addRecentSearch(id))};
+const pushFavorite=(id,on)=>{if(aptOf(id))serverSync(()=>on?api.addFavorite(id):api.removeFavorite(id))};
+async function syncCollections(){
+ if(!api.available) return false;
+ try{
+  await api.ensureDevice();
+  const [favs,recents]=await Promise.all([api.listFavorites(),api.listRecentSearches({limit:30})]);
+  const sf=favs.map(x=>x&&x.apartmentCode).filter(Boolean),sr=recents.map(x=>x&&x.apartmentCode).filter(Boolean);
+  for(const c of state.fav) if(aptOf(c)&&!sf.includes(c)) serverSync(()=>api.addFavorite(c));
+  for(const c of state.recent.slice(0,15)) if(aptOf(c)&&!sr.includes(c)) serverSync(()=>api.addRecentSearch(c));
+  const fav=mergeFavorites(state.fav,sf),recent=mergeRecent(state.recent,sr,15);
+  if(fav.join('|')!==state.fav.join('|')||recent.join('|')!==state.recent.join('|')){state.fav=fav;state.recent=recent;save();return true}
+ }catch(e){}
+ return false;
 }
 function measure(){
  let vals=[],start=0,interval,q,l
@@ -265,7 +286,7 @@ function measure(){
  for(let k of ['tap','temp','open','use'])l[k]=$('#'+k).value
  if(api.available){try{Object.assign(l,fromServer(await api.createMeasurement(logPayload(l))))}catch(e){}}
  state.logs.unshift(l);save();render();$('#logs').scrollIntoView()}
- $('#logs').innerHTML=state.logs.map((l,i)=>`<div class="spaced"><b>${esc(l.name)} · ${fmt(l.q)} L/min ${bdg('measured','실제 측정')}</b><p>${esc([l.time,l.tap,l.temp,l.open,l.use].join(' · '))}</p><div class="row">${btn('demo'+i,'3D 체험')}${l.tap==='욕실 샤워기'?btn('use'+i,'현재 집 적용')+btn('next'+i,'이사 예정지 적용'):''}${btn('del'+i,'삭제','')}</div></div>`).join('')||'<p>저장한 기록은 이 브라우저에서만 볼 수 있어요.</p>'
+ $('#logs').innerHTML=state.logs.map((l,i)=>`<div class="spaced"><b>${esc(l.name)} · ${fmt(l.q)} L/min ${bdg('measured','실제 측정')}</b><p>${esc([l.time,l.tap,l.temp,l.open,l.use].join(' · '))}</p>${Array.isArray(l.samples)&&l.samples.length>1?'<p class="sub">측정 표본 '+l.samples.length+'회: '+l.samples.map(fmt).join(' / ')+' L/min · 중앙값 적용</p>':''}<div class="row">${btn('demo'+i,'3D 체험')}${l.tap==='욕실 샤워기'?btn('use'+i,'현재 집 적용')+btn('next'+i,'이사 예정지 적용'):''}${btn('del'+i,'삭제','')}</div></div>`).join('')||'<p>저장한 기록은 이 브라우저에서만 볼 수 있어요.</p>'
  state.logs.forEach((l,i)=>{$('#demo'+i).onclick=()=>{state.flow=l.q;save();go('experience')};['use','next'].forEach((id,j)=>{if($('#'+id+i))$('#'+id+i).onclick=()=>{state.slots[j]={name:l.name,apt:l.apt||'',q:l.q,source:'기록'};save();go('compare')}});$('#del'+i).onclick=async()=>{const l=state.logs[i];if(l&&l.id&&api.available){try{await api.deleteMeasurement(l.id)}catch(e){return}}state.logs.splice(i,1);save();render()}})}
 function info(){
  const quality=route==='quality',facility=route==='facility',analysis=route==='analysis'
@@ -378,7 +399,7 @@ function qualityPage(){
  const qp=new URLSearchParams(location.search),deepApt=qp.get('apt');
  if(qp.get('buildingName')){state.qBuilding={name:qp.get('buildingName'),sido:qp.get('sido')||'행정구역 미확인',sigg:qp.get('sigg')||'',kind:qp.get('fromType'),id:qp.get('fromId')};state.place='';state.qc={...state.qc,plant:''};save();history.replaceState(null,'',location.pathname+location.hash)}
 
- if(deepApt&&aptOf(deepApt)){state.qBuilding=null;state.place=deepApt;state.recent=[deepApt,...state.recent.filter(v=>v!==deepApt)].slice(0,15);state.qc={...state.qc,plant:''};save();history.replaceState(null,'',location.pathname+location.hash)}
+ if(deepApt&&aptOf(deepApt)){state.qBuilding=null;state.place=deepApt;state.recent=[deepApt,...state.recent.filter(v=>v!==deepApt)].slice(0,15);pushRecent(deepApt);state.qc={...state.qc,plant:''};save();history.replaceState(null,'',location.pathname+location.hash)}
 
  page(title('수질 확인','',bdg('regional','지역 참고자료'))+'<div class="q-topsearch">'+searchbar()+'</div><div class="panel"><p>정수장 수질 자료를 불러오는 중이에요.</p></div>')
  loadQualityPlants().then(d=>{if(route==='quality')qualityView(d)}).catch(e=>{console.error('[quality]',e);if(route==='quality')page(title('수질 확인','',bdg('unknown','추가 확인 필요'))+'<div class="q-topsearch">'+searchbar()+'</div><div class="panel stack"><h2>수질 자료를 불러오지 못했어요</h2><p>정수장 수질 데이터 파일(data/water_quality_plants.json)을 읽지 못했어요. 잠시 후 다시 불러오거나 <a class="blue" href="#/sources">자료 출처</a>를 확인해 주세요.</p></div>')})
@@ -431,7 +452,7 @@ function qualityView(d){
  +'<p class="q-warn">일부 항목의 측정값만으로 전체 수질의 안전성을 단정할 수 없어요. 이 화면은 정수장(지역 참고자료)의 법정검사 결과이며, 가정의 수도꼭지 수질을 보장하지 않아요. 집에서 나오는 물이 궁금하면 수도사업자나 지자체에 수질검사를 신청해 확인해 주세요.</p>'
  +'<div class="row">'+link('facility','배관과 저수조 확인','primary')+'<a class="soft" target="_blank" rel="noopener" href="https://www.ilovewater.or.kr/">물사랑누리집 · 수질검사 신청 안내</a>'+link('sources','자료 출처와 계산 기준','soft')+'</div></section>')
  icons()
- wireSearch(id=>{if(!id)return;const ap=aptOf(id);if(!ap){choose(id);return}state.qBuilding=null;state.place=id;state.recent=[id,...state.recent.filter(v=>v!==id)].slice(0,15);qc.plant='';save();qualityView(d)})
+ wireSearch(id=>{if(!id)return;const ap=aptOf(id);if(!ap){choose(id);return}state.qBuilding=null;state.place=id;state.recent=[id,...state.recent.filter(v=>v!==id)].slice(0,15);pushRecent(id);qc.plant='';save();qualityView(d)})
  if(a) $('.q-topsearch input').value=a.name;
  all('.q-tip').forEach(el=>{const place=()=>{el.classList.remove('q-tip--left','q-tip--right');const r=el.getBoundingClientRect(),cx=r.left+r.width/2;if(cx<170)el.classList.add('q-tip--left');else if(window.innerWidth-cx<170||window.innerWidth<=800)el.classList.add('q-tip--right')};['mouseenter','focus','click'].forEach(ev=>el.addEventListener(ev,place))})
  const repaint=sel=>{qualityView(d);const el=sel&&$(sel);if(el)el.focus()}
@@ -463,4 +484,4 @@ function render(){
  ;(route.startsWith('browse/')?()=>browseProperties(route.split('/')[1],decodeURIComponent(route.split('/')[2]||'')):route.startsWith('property/')?()=>propertyDetail(route.split('/')[1],decodeURIComponent(route.split('/')[2]||'')):({search,map:search,recent:search,favorites:search,apartment,measure,compare,priority:priorityPage,experience,'experience/simultaneous':experience,analysis:info,quality:qualityPage,facility:info,sources:info}[route]||home))()
  icons();scrollTo(0,0)}
 window.onhashchange=render;render()
-initData().then(info=>{if(route==='compare'||info.apartments||info.rules||info.wq)render();return syncLogs()}).then(ch=>{if(ch)render()}).catch(()=>{})
+initData().then(info=>{if(route==='compare'||info.apartments||info.rules||info.wq)render();return syncLogs().then(ch=>{if(ch)render();return syncCollections()})}).then(ch=>{if(ch)render()}).catch(()=>{})

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {duration,fill,median,network} from './math.mjs'
-import {STATE_VERSION,STATE_KEY,stateDefaults,migrateState,loadState,isSynced} from './state.mjs'
+import {STATE_VERSION,STATE_KEY,stateDefaults,migrateState,loadState,isSynced,mergeCodes,mergeFavorites,mergeRecent,measureSamples} from './state.mjs'
 
 let count=0
 const check=(fn)=>{fn();count++}
@@ -73,6 +73,25 @@ check(()=>{
   assert.equal(loadState(memStore()).v,STATE_VERSION)
   const broken={getItem:()=>{throw new Error('denied')},setItem:()=>{throw new Error('denied')}}
   assert.equal(loadState(broken).v,STATE_VERSION)
+})
+
+/* B7 서버 동기화 병합 — 로컬 우선 합집합·중복 제거·개수 제한 */
+check(()=>{
+  assert.deepEqual(mergeFavorites(['A2','A1'],['A1','A3']),['A2','A1','A3'])
+  assert.deepEqual(mergeFavorites(null,['A1']),['A1'])
+  assert.deepEqual(mergeFavorites(['A1',1,'',null,'A1'],['A2']),['A1','A2'])
+})
+check(()=>{
+  assert.deepEqual(mergeRecent(['R1','R2'],['R2','R3','R4'],3),['R1','R2','R3'])
+  assert.deepEqual(mergeRecent(['R1'],['R2','R3'],15),['R1','R2','R3'])
+  assert.deepEqual(mergeCodes(['a'],['b'],0),['a','b'])
+})
+/* B8 측정 표본 정규화 — 범위(0.1~100) 밖·비숫자 제거, 최근 3개, 소수 2자리 반올림 */
+check(()=>{
+  assert.deepEqual(measureSamples([7.123,7.987,8.004]),[7.12,7.99,8])
+  assert.deepEqual(measureSamples([0.05,200,'x',6.5,7.5,8.5,9.5]),[7.5,8.5,9.5])
+  assert.deepEqual(measureSamples(null),[])
+  assert.deepEqual(measureSamples([]),[])
 })
 
 console.log(count+' checks passed')

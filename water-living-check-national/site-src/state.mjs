@@ -28,6 +28,37 @@ export function stateDefaults() {
 // 서버와 동기화된 기록인지(측정 기록: id 가 있으면 서버 동기화본)
 export const isSynced = (record) => !!(record && record.id);
 
+/* ---------- B7 서버 동기화 병합 (관심 단지·최근 검색) ----------
+ * 화면은 항상 로컬(state.fav·state.recent)을 먼저 쓰고, API 가 있으면 서버 목록과 합집합으로 합친다.
+ * - 로컬(최신순) 항목을 앞에 두고, 서버에만 있는 항목을 뒤에 붙인다. 중복·비문자열은 버린다.
+ * - limit > 0 이면 앞에서부터 limit 개만 남긴다(최근 검색 화면과 같은 15개 등). */
+export function mergeCodes(local, server, limit = 0) {
+  const out = [];
+  const seen = new Set();
+  for (const list of [local, server]) {
+    if (!Array.isArray(list)) continue;
+    for (const c of list) {
+      if (typeof c !== 'string' || !c || seen.has(c)) continue;
+      seen.add(c); out.push(c);
+    }
+  }
+  return limit > 0 ? out.slice(0, limit) : out;
+}
+export const mergeFavorites = (local, server) => mergeCodes(local, server);
+export const mergeRecent = (local, server, limit = 15) => mergeCodes(local, server, limit);
+
+/* ---------- B8 측정 표본 정규화 ----------
+ * 서버 계약(POST /api/v1/measurements 의 samples): 0.1~100 L/min 숫자, 최대 3개(최근 3회).
+ * 화면의 측정 표본(vals)을 그대로 보내면 범위 밖 값·NaN 때문에 요청 전체가 400 이 되므로 여기서 걸러낸다. */
+export function measureSamples(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map(Number)
+    .filter((x) => Number.isFinite(x) && x >= 0.1 && x <= 100)
+    .slice(-3)
+    .map((x) => Math.round(x * 100) / 100);
+}
+
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const strArray = (v, fallback) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : fallback);
 const num = (v, fallback, min) => {
