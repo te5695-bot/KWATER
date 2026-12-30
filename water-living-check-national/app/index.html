@@ -977,8 +977,8 @@ $("#btnReset").onclick = function(){ clearClusterFilter(); state.q=""; state.sid
 var qTimer;
 $("#q").oninput = function(){ var v=this.value; clearTimeout(qTimer); qTimer=setTimeout(function(){
   clearClusterFilter(); state.q=v; state.page=1; renderList();
-  // 검색어가 있으면 결과 위치로 지도를 확대·이동한다 (결과가 없으면 현재 시점 유지)
-  if(v.trim()) zoomToResults(filtered());
+  // 검색어가 있으면 결과가 속한 행정단위(시군구→시도) 전체가 보이도록 지도를 이동·확대한다 (결과가 없으면 현재 시점 유지)
+  if(v.trim()) zoomToSearchUnit(filtered());
   refreshMap();
 }, 180); };
 $("#btnFav").onclick = function(){ clearClusterFilter(); state.favOnly = !state.favOnly; this.classList.toggle("on", state.favOnly); state.page=1; renderList(); refreshMap(); };
@@ -1260,6 +1260,91 @@ function isolateZoom(apt){
   // 화면 가로·세로의 반대각(반지름)이 가장 가까운 다른 단지와의 거리보다 작아야 화면에 다른 단지가 안 들어온다
   var s = Math.sqrt(VW*VW + VH*VH) / (1.9 * Math.sqrt(dmin));
   return Math.max(20, Math.min(MAX_ZOOM, s));
+}
+// 시군구·시도 경계의 경계상자(최소/최대 좌표) — '지도에서 표현 가능한 가장 작은 행정단위'를 고를 때 사용
+var _sigBox = null, _sidoBox = null, _ringsCache = {};
+function ringBox(d){
+  var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  var parts = String(d || "").split(/[|\s]+/);
+  for(var i=0;i<parts.length;i++){
+    var xy = parts[i].split(","); if(xy.length !== 2) continue;
+    var x = +xy[0], y = +xy[1];
+    if(!isFinite(x) || !isFinite(y)) continue;
+    if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y;
+  }
+  return x0 === Infinity ? null : {x0:x0, y0:y0, x1:x1, y1:y1};
+}
+function unitBoxes(){
+  if(_sigBox) return;
+  _sigBox = {}; _sidoBox = {};
+  (MAP.sig || []).forEach(function(sg){ var b = ringBox(sg.d); if(b) _sigBox[String(sg.code)] = b; });
+  (MAP.sido || []).forEach(function(sd){ var b = ringBox(sd.d); if(b) _sidoBox[String(sd.code)] = b; });
+}
+function parseRings(d){
+  return String(d || "").split("|").map(function(r){
+    var out = [], ps = r.trim().split(/\s+/);
+    for(var i=0;i<ps.length;i++){ var xy = ps[i].split(","); out.push([+xy[0], +xy[1]]); }
+    return out;
+  }).filter(function(r){ return r.length >= 3; });
+}
+function pointInRings(x, y, rings){
+  var inside = false;
+  for(var r=0;r<rings.length;r++){
+    var ring = rings[r];
+    for(var i=0, j=ring.length-1; i<ring.length; j=i++){
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if(((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+  }
+  return inside;
+}
+// 이 단지가 속한 시군구 경계 코드(현재 지도에 경계가 그려지는 기준의 시군구)
+function sigCodeOfApt(a){
+  unitBoxes();
+  var c = a[I.SIG] ? String(a[I.SIG]) : "";
+  if(c && _sigBox[c]) return c;
+  // 2026년 신설 시군구처럼 지도에 경계가 없는 코드는 좌표로 현재 경계 중 어디에 들어가는지 판정
+  if(a[I.LAT] === null || a[I.LON] === null) return "";
+  var p = pj(a[I.LON], a[I.LAT]);
+  var sigs = MAP.sig || [];
+  for(var i=0;i<sigs.length;i++){
+    var code = String(sigs[i].code), b = _sigBox[code];
+    if(!b || p[0] < b.x0 || p[0] > b.x1 || p[1] < b.y0 || p[1] > b.y1) continue;
+    if(!_ringsCache[code]) _ringsCache[code] = parseRings(sigs[i].d);
+    if(pointInRings(p[0], p[1], _ringsCache[code])) return code;
+  }
+  return "";
+}
+function fitBox(b){
+  var w = Math.max(1, b.x1 - b.x0), h = Math.max(1, b.y1 - b.y0);
+  var s = Math.min(VW / w, VH / h) * 0.86; // 단위 경계 전체가 여백을 두고 화면에 들어오도록
+  s = Math.max(1, Math.min(MAX_ZOOM, s));
+  view.s = s;
+  view.tx = VW/2 - ((b.x0 + b.x1) / 2) * s;
+  view.ty = VH/2 - ((b.y0 + b.y1) / 2) * s;
+  clampView();
+  applyView();
+  return true;
+}
+// 검색 결과가 속한 '지도에서 표현 가능한 가장 작은 행정단위'(시군구 → 시도) 전체가 화면에 보이도록 확대·이동
+function zoomToSearchUnit(items){
+  if(!MAP || !items || !items.length) return false;
+  unitBoxes();
+  var sigs = {}, sidos = {}, n = 0, resolved = 0;
+  for(var i=0;i<items.length;i++){
+    if(items[i][I.LAT] === null || items[i][I.LON] === null) continue;
+    n++;
+    var code = sigCodeOfApt(items[i]);
+    if(code){ sigs[code] = 1; sidos[code.slice(0, 2)] = 1; resolved++; }
+  }
+  if(!n) return false;
+  var sk = Object.keys(sigs), dk = Object.keys(sidos);
+  // 모든 결과가 같은 시군구 안 → 그 시군구 경계 전체
+  if(resolved === n && sk.length === 1) return fitBox(_sigBox[sk[0]]);
+  // 시군구가 여러 곳(또는 일부 판정 불가)이지만 모두 같은 시도 안 → 그 시도 경계 전체
+  if(resolved === n && dk.length === 1 && _sidoBox[dk[0]]) return fitBox(_sidoBox[dk[0]]);
+  // 전국 등 여러 시도에 걸치면 결과 범위에 맞춤(기존 동작)
+  return zoomToResults(items);
 }
 // 검색 결과(단지 목록)의 위치 전체가 화면에 들어오도록 지도 시점을 이동·확대한다
 function zoomToResults(items){
@@ -1819,7 +1904,7 @@ function init(){
   updateCounts();
   renderList();
   applyView();
-  if(state.q.trim()) zoomToResults(filtered()); // ?q=검색어 딥링크도 결과 위치로 확대
+  if(state.q.trim()) zoomToSearchUnit(filtered()); // ?q=검색어 딥링크도 결과가 속한 행정단위 전체가 보이도록 확대
   // AI 추론 · 3D 모듈 초기화 (실패해도 2D 대시보드는 그대로 동작)
   if(window.WLC3D){ try{ window.WLC3D.init(); }catch(e){ if(window.console) console.error("WLC3D init:", e); } }
   if(window.WLC_EXP3D){ try{ window.WLC_EXP3D.init(); }catch(e){ if(window.console) console.error("WLC_EXP3D init:", e); } }
