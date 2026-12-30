@@ -975,7 +975,12 @@ $("#fSale").onchange = function(){ clearClusterFilter(); state.sale = this.value
 $("#btnReset").onclick = function(){ clearClusterFilter(); state.q=""; state.sido=""; state.sgg=""; state.age=""; state.sale=""; state.favOnly=false; state.page=1;
   $("#q").value=""; $("#fSido").value=""; $("#fSgg").innerHTML='<option value="">전체</option>'; $("#fAge").value=""; $("#fSale").value=""; $("#btnFav").classList.remove("on"); renderList(); refreshMap(); };
 var qTimer;
-$("#q").oninput = function(){ var v=this.value; clearTimeout(qTimer); qTimer=setTimeout(function(){ clearClusterFilter(); state.q=v; state.page=1; renderList(); refreshMap(); }, 180); };
+$("#q").oninput = function(){ var v=this.value; clearTimeout(qTimer); qTimer=setTimeout(function(){
+  clearClusterFilter(); state.q=v; state.page=1; renderList();
+  // 검색어가 있으면 결과 위치로 지도를 확대·이동한다 (결과가 없으면 현재 시점 유지)
+  if(v.trim()) zoomToResults(filtered());
+  refreshMap();
+}, 180); };
 $("#btnFav").onclick = function(){ clearClusterFilter(); state.favOnly = !state.favOnly; this.classList.toggle("on", state.favOnly); state.page=1; renderList(); refreshMap(); };
 $("#gridSelClear").onclick = function(){ clearClusterFilter(); state.page = 1; renderList(); drawMarkers(); };
 $("#btnCmp").onclick = function(){ gotoPage("compare"); };
@@ -1223,6 +1228,30 @@ function setLegendShow(on){
   btn.addEventListener("click", function(){ legendPinned = !legendPinned; setLegendShow(legendPinned); });
 })();
 function centerView(){ return [(VW/2 - view.tx) / view.s, (VH/2 - view.ty) / view.s]; }
+// 검색 결과(단지 목록)의 위치 전체가 화면에 들어오도록 지도 시점을 이동·확대한다
+function zoomToResults(items){
+  if(!MAP || !items || !items.length) return false;
+  var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, n = 0;
+  for(var i=0;i<items.length;i++){
+    var lat = items[i][I.LAT], lon = items[i][I.LON];
+    if(lat === null || lon === null) continue;
+    var p = pj(lon, lat);
+    if(p[0] < minX) minX = p[0]; if(p[0] > maxX) maxX = p[0];
+    if(p[1] < minY) minY = p[1]; if(p[1] > maxY) maxY = p[1];
+    n++;
+  }
+  if(!n) return false;
+  var w = maxX - minX, h = maxY - minY;
+  // 한 곳뿐(또는 아주 좁은 범위)이면 개별 점이 보이는 배율(확대 시 점 표시 기준 16배 이상)로
+  var s = (w < 1 && h < 1) ? 20 : Math.min(VW / Math.max(w, 1) * 0.76, VH / Math.max(h, 1) * 0.76);
+  s = Math.max(1, Math.min(20, s));
+  view.s = s;
+  view.tx = VW/2 - ((minX + maxX) / 2) * s;
+  view.ty = VH/2 - ((minY + maxY) / 2) * s;
+  clampView();
+  applyView();
+  return true;
+}
 
 function refreshMap(){ if(state.layer === "count") applyLayer(); drawMarkers(); }
 
@@ -1750,6 +1779,7 @@ function init(){
   updateCounts();
   renderList();
   applyView();
+  if(state.q.trim()) zoomToResults(filtered()); // ?q=검색어 딥링크도 결과 위치로 확대
   // AI 추론 · 3D 모듈 초기화 (실패해도 2D 대시보드는 그대로 동작)
   if(window.WLC3D){ try{ window.WLC3D.init(); }catch(e){ if(window.console) console.error("WLC3D init:", e); } }
   if(window.WLC_EXP3D){ try{ window.WLC_EXP3D.init(); }catch(e){ if(window.console) console.error("WLC_EXP3D init:", e); } }
