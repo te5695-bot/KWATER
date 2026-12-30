@@ -5,6 +5,7 @@ export const store = {
   idx: [], idxByCode: new Map(),      // 경량 색인: [코드, 이름, 시도, 시군구, 도로명주소]
   full: null, fullByCode: null,       // 상세(단지 페이지에서만 지연 로드)
   wq: null,                           // 정수장 수질(시도 평균)
+  wqPlants: null, wqPlantsLoading: null, // 정수장별 월별 법정수질검사 상세(수질 확인 페이지에서 지연 로드)
   rules: [],                          // 국내 실증사례 기반 추론 규칙
   coverage: null,
   measurements: [],
@@ -47,6 +48,18 @@ export async function loadMaintenance() {
   if (store.maint) return store.maint;
   if (!store.maintLoading) store.maintLoading = getJson('data/maintenance.json').then(j => (store.maint = j)).catch(e => { store.maintLoading = null; throw e; });
   return store.maintLoading;
+}
+
+// 정수장별 월별 법정수질검사 상세 — scripts/build_water_quality_details.js 가 만든 JSON.
+// (npm run data 는 water_quality.json 만 다시 쓰므로 이 파일은 유지된다.)
+export async function loadQualityPlants() {
+  if (store.wqPlants) return store.wqPlants;
+  if (!store.wqPlantsLoading) {
+    store.wqPlantsLoading = getJson('data/water_quality_plants.json')
+      .then(j => (store.wqPlants = j))
+      .catch(e => { store.wqPlantsLoading = null; throw e; });
+  }
+  return store.wqPlantsLoading;
 }
 
 export function sidoAvg(sido) {

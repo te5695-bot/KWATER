@@ -29,7 +29,8 @@ npm start                 # = node app/server.js, 기본 포트 8080
 ```
 - `npm run dev` — 파일 변경 시 자동 재시작(`node --watch`)
 - `npm run data` — **데이터 갱신 한 번에** (`scripts/refresh_data.js`): 기존 공개데이터 + `data/incoming/` 새 자료 → `app/data/*.json` + `data/review/` 검증 리포트. 상세는 [`docs/데이터_연결_명세서.md`](docs/데이터_연결_명세서.md)
-- `npm test` — Node 서버를 임시 포트로 띄워 라우트·정적 자산·GLB·데이터 API·SQLite 데이터를 확인하는 스모크 테스트(39개 검사)
+- `npm run data:quality` — **수질 확인 페이지용 정수장 월별 상세 데이터** 생성(`scripts/build_water_quality_details.js`): 원본 CSV(인턴실습 폴더 또는 `water-trust/data/raw/`) → `app/data/water_quality_plants.json` (39개 정수장 × 12개월 × 15개 지표, 값은 원본 그대로, 빈 값은 `null`)
+- `npm test` — Node 서버를 임시 포트로 띄워 라우트·정적 자산·GLB·데이터 API·수질 상세 데이터·SQLite 데이터를 확인하는 스모크 테스트(41개 검사)
 - `PORT=3000 npm start` — 포트 변경
 - 주소는 사람이 읽기 쉬운 경로입니다: `/`, `/search`, `/map`, `/apartment/:code`, `/experience`, `/experience/simultaneous`, `/compare`, `/quality`, `/facility`, `/measure`, `/analysis`, `/favorites`, `/sources` (서버가 모두 `app/index.html` 로 연결하고 브라우저 라우터가 그립니다). `/dashboard.html` 은 기존 대시보드 보존본입니다.
 - 데이터 API: `GET /api/health`, `GET /api/stats`, `GET /api/search?q=래미안&sido=서울특별시&limit=20&offset=0`(SQLite FTS5), `GET /api/apartment/<kaptCode>`, `GET /api/coverage`.
@@ -46,7 +47,7 @@ npm start                 # = node app/server.js, 기본 포트 8080
 - **3D 물줄기 체험 `#/experience`**: 욕실 3D(`shower.glb`, `room.glb`), 유량 프리셋 4·8·12 L/min + 슬라이더, 2L 충전 시간·10분 사용량 계산, 물 켜기/끄기, 시점 초기화
 - **동시 물 사용 체험 `#/experience/simultaneous`**: 함께 쓰는 물 5종 + 공급수두·관경·관 길이 조절, 단일 공통관 수리 모형(Darcy–Weisbach 가정)
 - **우리 집과 비교 `#/compare`**: 현재 집 6 L/min vs 이사 예정지 10 L/min(가상) 좌우 동시 재생, 2L에서 왼쪽 20초·오른쪽 12초, 5L에서 50초·30초, 일시정지·재개·2×·5×, 물통 2·5·10L, 슬라이더 탐색, 전체화면, 좌우 교체, 세 번째 단지 추가, 설정(직접 입력·측정 기록·가상)
-- **수질 `#/quality`**: 7항목(탁도·철·망간·잔류염소·일반세균·총대장균군·pH) 모두 "미확인", 외부 안내 링크
+- **수질 확인 `#/quality`**: 실제 K-water 정수장 법정수질검사 데이터(39곳 · 2025년 1~12월 · 468건). 지역(시·도)→정수장 선택(단지 선택 시 해당 시·도 정수장 먼저 표시), 주요 지표 카드(탁도·pH·잔류염소·일반세균)와 전체 15개 항목 카드(측정값·단위·별표1 기준·기준 충족 여부·쉬운 설명·`?` 툴팁), 최신 검사값/연간 평균 전환, 월별 추이 그래프(지표 선택·점 선택 시 그 달 값·기준선), 월별 검사값 표, 자료 출처·측정 시점·정수장≠수도꼭지 안내. 값이 없는 칸은 "측정 정보 없음"
 - **급수시설 `#/facility`**: 건물 3D(`building.glb`) + 관리사무소 확인 질문 4개(모두 미확인)
 - **직접 측정 `#/measure`**: 위치·온도·개방·사용 조건 + 용기 용량, 타이머 또는 시간 입력 → `Q = 60V/t`, 3회 중앙값, 기록 저장(localStorage), 현재 집/이사 예정지 적용
 - **분석·출처 `#/analysis`·`#/sources`**, **관심 단지 `#/favorites`·최근 검색 `#/recent`**
@@ -55,13 +56,14 @@ npm start                 # = node app/server.js, 기본 포트 8080
 
 ### 데이터 연결 (S-Code 보유 공개데이터만 연결 · 디자인 그대로)
 - **아파트 기본정보 22,671단지**(K-apt 공개, 2026-12-30) — 홈 검색 자동완성(단지명·지역·도로명주소)·`#/search`·`#/apartment/<코드>` 공개정보 표
-- **정수장 수질 39곳 / 8개 시도**(K-water 2025년) — `#/quality` 시도 정수장 평균(지역 참고자료 배지, 세대 수질 아님)
+- **정수장 수질 39곳 / 8개 시도**(K-water 2025년) — `#/quality` 정수장별 월별 값·기준 충족 여부·지역 평균(지역 참고자료 배지, 세대 수질 아님)
 - **공개 관리기록 98,372건 / 16,296단지**(계약 98,306 · 입찰공고 66) — `#/facility` 급수시설 관련 기록 최근 8건(입찰공고는 교체 완료 아님 표시)
 - **국내 사례 추론규칙 R1~R6** — `#/analysis` 규칙별 확인된 사실·원인·한계·원문 출처
 - **미확보** — 급수방식, 단지·세대 실측 유량, 저수조·세대 수도꼭지 수질검사, 저수조 청소일·펌프 점검일 → `추가 확인 필요` 배지. 단지 선택 시 "해당 단지의 실제 세대 유량 측정자료가 확보되지 않았습니다." 안내 + 직접 측정하기 / 측정값 입력하기 / 가상 조건으로 체험하기
 - 서버 API: `/api/site/apartments`, `/api/site/apartment/:code`, `/api/site/quality?sido=`, `/api/site/rules`, `/api/site/coverage` (`services/*.js`)
 - 새 자료는 `data/incoming/` 에 넣고 `npm run data` → 컬럼 자동 인식·표준 매핑·검증·반영(`data/review/` 리포트)
 - 소스: `site-src/app.js`·`data.js`·`data-badges.css` (빌드: `site-src` 에서 `npm ci && npm run build` 후 `dist/app.js`·`app.css`·`fonts/`를 `app/` 로 복사)
+- 수질 확인 데이터: `app/data/water_quality_plants.json` (`npm run data:quality` 로 생성, `npm run data` 가 다시 쓰지 않음) · 기준은 `app/data/water_quality.js` 의 `standards`(「먹는물 수질기준 및 검사 등에 관한 규칙」 별표 1)를 그대로 사용
 
 > 참고: 이전 단계에서 만든 React 없는 정적 SPA(`app/site/*`)는 더 이상 `index.html`에서 불리지 않습니다(파일만 보존).
 

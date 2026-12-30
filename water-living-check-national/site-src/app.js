@@ -3,7 +3,7 @@ import './data-badges.css'
 import {createIcons,Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw} from 'lucide'
 import {display} from './visual.js'
 import {duration,fill,median,network} from './math.mjs'
-import {store,initData,loadApartment,loadMaintenance,sidoAvg} from './data.js'
+import {store,initData,loadApartment,loadMaintenance,sidoAvg,loadQualityPlants} from './data.js'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],main=$('main'),dialog=$('dialog')
 const ico=n=>'<i data-lucide="'+n+'"></i>',icons=()=>createIcons({icons:{Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw}})
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -142,11 +142,155 @@ function info(){
  if(facility&&a)loadMaintenance().then(m=>{const el=$('#maint');if(!el)return;const rec=(m.by||{})[a.id];const list=rec&&rec.r?rec.r:[];const W=/급수|배관|저수조|펌프|상수|물탱크|수도|계량기|동파/;const w=list.filter(r=>W.test(r[2]||''));el.innerHTML='<h2>공개된 시설 관리 기록 '+bdg('official','공식 기록 확인')+'</h2>'+ (list.length?('<p class="sub">공개 기록 '+list.length+'건 중 급수시설 관련 '+w.length+'건 · 최근 '+Math.min(w.length||list.length,8)+'건을 표시합니다. 입찰공고(B)는 교체 완료가 아닙니다.</p><div class="scroll"><table><tr><th>공사일</th><th>구분</th><th>공사명</th><th>금액(원)</th><th>업체</th></tr>'+(w.length?w:list).slice(0,8).map(r=>'<tr><td>'+esc(r[1]||'')+'</td><td>'+(r[0]==='B'?'입찰공고':'계약')+'</td><td>'+esc(r[2]||'')+'</td><td>'+(r[3]==null?'미확인':(+r[3]).toLocaleString())+'</td><td>'+esc(r[4]||'')+'</td></tr>').join('')+'</table></div><p class="sub">출처: K-apt 공동주택관리정보시스템 공개 입찰·계약 자료.</p>'):'<p class="sub">이 단지의 급수시설 관련 공개 기록이 없습니다. 저수조 청소일·펌프 점검일은 관리사무소에 확인이 필요합니다.</p>')}).catch(()=>{const el=$('#maint');if(el)el.innerHTML='<h2>공개된 시설 관리 기록</h2><p class="sub">기록을 불러오지 못했어요.</p>'})
  if(facility)animate('building',()=>1)
  if(analysis)all('main input').forEach(el=>{let k=(state.place||'')+el.id;el.checked=!!state[k];el.onchange=()=>{state[k]=el.checked;save()}})}
+/* ---------- 수질 확인(#/quality) — 정수장 월별 법정수질검사 실제 데이터 ----------
+ * app/data/water_quality_plants.json (scripts/build_water_quality_details.js 생성)
+ *  - 값: 원본 CSV 그대로. 없는 값은 null → 화면에 "측정 정보 없음".
+ *  - 정수장 수질은 가정 수도꼭지 수질과 다르며, 일부 항목만으로 전체 안전성을 단정하지 않는다. */
+const qIsNum=v=>v!==null&&v!==undefined&&v!==''&&isFinite(Number(v))
+const qNum=v=>qIsNum(v)?Number(v):null
+const qFmt=n=>n===null||n===undefined||!isFinite(n)?'—':String(+Number(n).toFixed(3))
+const qAxis=v=>{const a=Math.abs(v);if(a===0)return '0';if(a<.001)return String(+v.toFixed(5));if(a<.01)return String(+v.toFixed(4));if(a<1)return String(+v.toFixed(3));return String(+v.toFixed(2))}
+const qYm=ym=>ym?ym.slice(0,4)+'년 '+Number(ym.slice(5))+'월':''
+const qName=n=>/정수장$/.test(n)?n:n+' 정수장'
+function qEval(ind,v){
+ if(v===null||v===undefined||v==='')return {k:'none',t:'측정 정보 없음'}
+ if(ind.type==='nd')return v==='불검출'?{k:'ok',t:'기준 충족 · 불검출'}:{k:'bad',t:'기준 초과'}
+ if(ind.type==='okstr')return v==='적합'?{k:'ok',t:'기준 충족 · 적합'}:{k:'bad',t:'기준 초과'}
+ const n=Number(v);if(!isFinite(n))return {k:'none',t:'측정 정보 없음'}
+ if(ind.type==='range')return n>=ind.min&&n<=ind.max?{k:'ok',t:'기준 충족'}:{k:'bad',t:'기준 초과'}
+ return n<=ind.max?{k:'ok',t:'기준 충족'}:{k:'bad',t:'기준 초과'}
+}
+function qAgg(ind,rows){
+ const raw=rows.map(r=>r[ind.key]),present=raw.filter(v=>v!==null&&v!==undefined&&v!==''),nums=present.map(qNum).filter(v=>v!==null)
+ const lr=[...rows].reverse().find(r=>r.date&&r[ind.key]!==null&&r[ind.key]!==undefined&&r[ind.key]!=='')||null
+ if(ind.type==='nd'||ind.type==='okstr'){
+  const okStr=ind.type==='nd'?'불검출':'적합',badN=present.filter(v=>v!==okStr).length
+  return {latest:lr?lr[ind.key]:null,latestRow:lr,avg:present.length?(badN?badN+'회 기준 초과':okStr):null,count:present.length,total:rows.length,min:null,max:null}
+ }
+ if(!nums.length)return {latest:null,latestRow:null,avg:null,count:0,total:rows.length,min:null,max:null}
+ return {latest:lr?qNum(lr[ind.key]):nums[nums.length-1],latestRow:lr,avg:nums.reduce((a,b)=>a+b,0)/nums.length,count:present.length,total:rows.length,min:Math.min(...nums),max:Math.max(...nums)}
+}
+function qCard(ind,agg,mode){
+ const v=mode==='avg'?agg.avg:agg.latest,st=qEval(ind,v),n=qNum(v),unit=ind.unit?'<span class="q-unit">'+esc(ind.unit)+'</span>':''
+ const val=v===null||v===undefined||v===''?'<span class="q-none">측정 정보 없음</span>':n!==null?'<b>'+qFmt(n)+'</b>'+unit:'<b>'+esc(v)+'</b>'
+ const basis=mode==='avg'?'2025년 평균':agg.latestRow?qYm(agg.latestRow.ym)+' 검사값':'최신 검사값'
+ let extra
+ if(n!==null&&agg.min!==null)extra=(mode==='avg'?'최신 '+qFmt(agg.latest)+' ('+(agg.latestRow?qYm(agg.latestRow.ym):'기준 시점 없음')+')':'2025년 평균 '+qFmt(agg.avg))+' · 범위 '+qFmt(agg.min)+' ~ '+qFmt(agg.max)+(agg.count<agg.total?' · '+agg.count+'/'+agg.total+'회 검사':'')
+ else if(agg.count)extra='검사 '+agg.count+'회'+(agg.count<agg.total?' (2025년 '+agg.total+'개월 중)':'')
+ else extra='2025년 '+agg.total+'회 검사 · 값 없음'
+ let bar=''
+ if(n!==null&&(ind.type==='max'||ind.type==='range')){
+  const pct=ind.type==='range'?Math.max(0,Math.min(100,(n-ind.min)/(ind.max-ind.min)*100)):Math.max(0,Math.min(100,n/ind.max*100))
+  bar='<div class="q-bar" aria-hidden="true"><span class="q-bar__fill'+(st.k==='bad'?' bad':'')+'" style="width:'+pct.toFixed(1)+'%"></span></div>'
+ }
+ return '<article class="q-card'+(ind.core?' q-card--core':'')+' '+st.k+'">'
+  +'<div class="q-card__top"><h3 class="q-card__name">'+esc(ind.short)+'<span class="q-tip" tabindex="0" role="note" aria-label="'+esc(ind.name)+' 설명" data-tip="'+esc(ind.name+' — '+ind.meaning+' (근거: '+ind.legality+')')+'">?</span></h3><span class="q-state q-'+st.k+'">'+esc(st.t)+'</span></div>'
+  +'<div class="q-card__value">'+val+'</div>'+bar
+  +'<p class="q-card__crit">기준 <b>'+esc(ind.criterion)+'</b></p>'
+  +'<p class="q-card__easy">'+esc(ind.meaning)+'</p>'
+  +'<p class="q-card__sub">'+basis+' · '+extra+'</p></article>'
+}
+function qNice(lo,hi){
+ const span=hi-lo||Math.abs(hi)*.1||1,raw=span/4,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,step=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*mag
+ const nlo=Math.floor(lo/step+1e-9)*step,nhi=Math.ceil(hi/step-1e-9)*step,ticks=[]
+ for(let v=nlo,i=0;v<=nhi+step/2&&i<12;v+=step,i++)ticks.push(+v.toPrecision(12))
+ return {lo:nlo,hi:nhi,ticks}
+}
+function qChart(ind,rows){
+ const narrow=window.innerWidth<700,W=narrow?400:680,H=narrow?250:270,L=narrow?44:52,R=narrow?14:24,T=narrow?18:22,B=narrow?32:36
+ const vals=rows.map(r=>qNum(r[ind.key])),valid=vals.filter(v=>v!==null)
+ if(!valid.length)return {svg:'<div class="q-empty">측정 정보 없음 — 2025년 검사값이 없어 그래프를 그릴 수 없어요.</div>',note:''}
+ const minV=Math.min(...valid),maxV=Math.max(...valid),span=maxV-minV
+ const lims=ind.type==='range'?[ind.min,ind.max]:ind.type==='max'?[ind.max]:[]
+ // 기준선은 측정값 범위와 너무 멀면(값 변화가 눌려 보이면) 생략하고 세로축을 측정값에 맞춘다
+ const showLimit=lims.length>0&&lims.every(l=>l<=maxV+1.5*span+1e-9&&l>=minV-1.5*span-1e-9)
+ let lo=showLimit?Math.min(minV,...lims):minV,hi=showLimit?Math.max(maxV,...lims):maxV
+ if(hi===lo){const p=ind.type==='max'?Math.max(Math.abs(ind.max)*.05,.001):Math.max(Math.abs(hi)*.05,.01);hi+=p;if(ind.type!=='max')lo-=p}
+ const pad=(hi-lo)*.18;lo-=pad;hi+=pad
+ if(ind.type==='max'&&lo<0)lo=0
+ const sc=qNice(lo,hi),ylo=sc.lo,yhi=sc.hi
+ const X=i=>L+(W-L-R)*(rows.length>1?i/(rows.length-1):.5),Y=v=>T+(H-T-B)*(1-(v-ylo)/(yhi-ylo))
+ let svg=sc.ticks.map(v=>'<line class="q-grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text class="q-axis" x="'+(L-8)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end">'+esc(qAxis(v))+'</text>').join('')
+ svg+=rows.map((r,i)=>'<text class="q-axis" x="'+X(i).toFixed(1)+'" y="'+(H-12)+'" text-anchor="middle">'+Number(r.ym.slice(5))+'월</text>').join('')
+ if(showLimit&&ind.type==='range'){
+  const y1=Y(ind.max),y2=Y(ind.min)
+  svg+='<rect class="q-band" x="'+L+'" y="'+y1.toFixed(1)+'" width="'+(W-L-R)+'" height="'+(y2-y1).toFixed(1)+'"/>'
+   +'<line class="q-limit" x1="'+L+'" x2="'+(W-R)+'" y1="'+y1.toFixed(1)+'" y2="'+y1.toFixed(1)+'"/><line class="q-limit" x1="'+L+'" x2="'+(W-R)+'" y1="'+y2.toFixed(1)+'" y2="'+y2.toFixed(1)+'"/>'
+   +'<text class="q-limlab" x="'+(W-R-6)+'" y="'+(y1-7).toFixed(1)+'" text-anchor="end">기준 '+esc(qFmt(ind.max))+' 이하</text>'
+   +'<text class="q-limlab" x="'+(W-R-6)+'" y="'+(y2+16).toFixed(1)+'" text-anchor="end">기준 '+esc(qFmt(ind.min))+' 이상</text>'
+ }else if(showLimit&&ind.type==='max'){
+  const yl=Y(ind.max)
+  svg+='<line class="q-limit" x1="'+L+'" x2="'+(W-R)+'" y1="'+yl.toFixed(1)+'" y2="'+yl.toFixed(1)+'"/><text class="q-limlab" x="'+(W-R-6)+'" y="'+(yl-7).toFixed(1)+'" text-anchor="end">기준 '+esc(qFmt(ind.max)+(ind.unit?' '+ind.unit:'')+' 이하')+'</text>'
+ }
+ let d='',seg=[]
+ vals.forEach((v,i)=>{if(v===null){if(seg.length>1)d+=seg.join(' ')+' ';seg=[];return}seg.push((seg.length?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1))})
+ if(seg.length>1)d+=seg.join(' ')
+ svg+='<path class="q-line" d="'+d+'"/>'
+ let dots='',hits=''
+ rows.forEach((r,i)=>{const v=vals[i];if(v===null)return;const st=qEval(ind,v),lbl=qYm(r.ym)+' · '+qFmt(v)+(ind.unit?' '+ind.unit:'')+' · '+st.t+(r.date?' · 채수일 '+r.date:'')
+  dots+='<circle class="q-dot '+st.k+'" cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(narrow?5.5:4.5)+'" tabindex="0" role="img" aria-label="'+esc(lbl)+'" data-i="'+i+'"><title>'+esc(lbl)+'</title></circle>'
+  hits+='<circle class="q-hit" cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(narrow?16:13)+'" data-i="'+i+'"></circle>'})
+ svg+=dots+hits
+ return {svg:'<svg'+(narrow?' class="q-svg--sm"':'')+' viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(ind.short)+' 2025년 월별 추이" preserveAspectRatio="xMidYMid meet">'+svg+'</svg>',note:showLimit||!lims.length?'':'세로축은 측정값 범위에 맞춰 확대했어요. 기준 '+esc(ind.criterion)+' 선은 그래프 범위 밖이라 표시하지 않았어요.'}
+}
+function qualityPage(){
+ page(title('수질 확인',link('search',place(),'soft'),bdg('regional','지역 참고자료'))+'<div class="panel"><p>정수장 수질 자료를 불러오는 중이에요.</p></div>')
+ loadQualityPlants().then(d=>{if(route==='quality')qualityView(d)}).catch(e=>{console.error('[quality]',e);if(route==='quality')page(title('수질 확인',link('search',place(),'soft'),bdg('unknown','추가 확인 필요'))+'<div class="panel stack"><h2>수질 자료를 불러오지 못했어요</h2><p>정수장 수질 데이터 파일(data/water_quality_plants.json)을 읽지 못했어요. 잠시 후 다시 불러오거나 <a class="blue" href="#/sources">자료 출처</a>를 확인해 주세요.</p></div>')})
+}
+function qualityView(d){
+ const inds=d.indicators,plants=d.plants,byName=new globalThis.Map(plants.map(p=>[p.name,p])),a=aptOf(state.place)
+ const qc=state.qc=Object.assign({plant:'',mode:'latest',metric:'tb'},state.qc||{})
+ let plant=byName.get(qc.plant),region=plant?d.regions.find(r=>r.plants.includes(plant.name)):null
+ if(!plant){region=(a&&d.regions.find(r=>r.name===a.sido))||d.regions[0];plant=byName.get(region.plants[0])}
+ if(!region)region={name:plant.region||'지역 미분류',plants:[plant.name]}
+ const numeric=inds.filter(i=>i.type==='max'||i.type==='range')
+ const metric=numeric.find(i=>i.key===qc.metric)||numeric[0];qc.metric=metric.key
+ const mode=qc.mode==='avg'?'avg':'latest';qc.mode=mode
+ const rows=plant.rows,aggs=new globalThis.Map(inds.map(i=>[i.key,qAgg(i,rows)])),core=inds.filter(i=>i.core),rest=inds.filter(i=>!i.core)
+ const ra=store.wq&&store.wq.bySido&&store.wq.bySido[region.name]
+ const regOpts=d.regions.map(r=>'<option value="'+esc(r.name)+'"'+(r.name===region.name?' selected':'')+'>'+esc(r.name)+' ('+r.plants.length+'곳)</option>').join('')
+ const plantOpts=region.plants.map(n=>'<option value="'+esc(n)+'"'+(n===plant.name?' selected':'')+'>'+esc(qName(n))+'</option>').join('')
+ const chips=region.plants.map(n=>'<button type="button" class="q-chip'+(n===plant.name?' selected':'')+'" data-plant="'+esc(n)+'" aria-pressed="'+(n===plant.name)+'">'+esc(n)+'</button>').join('')
+ const modeBtn=(m,t)=>'<button type="button" data-mode="'+m+'" class="'+(mode===m?'selected':'')+'" aria-pressed="'+(mode===m)+'">'+t+'</button>'
+ const basis=mode==='avg'?'2025년 1~12월 월별 검사값 평균 · 최신 검사값은 카드 아래 표시':'최신 검사값 · 최근 채수일 '+(plant.latestDate||'정보 없음')
+ const table='<details class="q-table"><summary>월별 검사값 표로 보기 ('+inds.length+'개 항목 × '+rows.length+'개월)</summary><div class="scroll"><table><thead><tr><th scope="col">항목</th>'+rows.map(r=>'<th scope="col">'+Number(r.ym.slice(5))+'월</th>').join('')+'</tr></thead><tbody>'+inds.map(i=>'<tr><th scope="row">'+esc(i.short)+(i.unit?' <small>('+esc(i.unit)+')</small>':'')+'</th>'+rows.map(r=>{const v=r[i.key];return '<td>'+(v===null||v===undefined||v===''?'<span class="q-none">측정 정보 없음</span>':esc(v))+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div><p class="sub">각 칸은 해당 월 채수일의 검사값이에요. 빈 칸은 측정 정보 없음으로 표시했어요.</p></details>'
+ const ch=qChart(metric,rows)
+ const chart='<section class="panel q-chart"><div class="q-head"><h2>월별 수질 변화</h2><span class="q-head__sub">'+esc(qName(plant.name))+' · 2025년 1~12월</span></div><div class="q-metrics" role="group" aria-label="그래프로 볼 지표">'+numeric.map(i=>'<button type="button" data-metric="'+i.key+'" class="'+(i.key===metric.key?'selected':'')+'" aria-pressed="'+(i.key===metric.key)+'">'+esc(i.short)+'</button>').join('')+'</div><p class="q-read" id="qRead" aria-live="polite"></p><div class="q-chart__box">'+ch.svg+'</div>'+(ch.note?'<p class="q-chart__note q-chart__note--limit">'+ch.note+'</p>':'')+'<p class="sub q-chart__note">점에 마우스를 올리거나 키보드로 선택하면 그 달의 검사값을 볼 수 있어요. 주황색 점선은 먹는물 수질기준이에요. 숫자로 기록되는 항목은 그래프로, ‘불검출·적합’으로 기록되는 항목은 아래 표에서 확인할 수 있어요.</p>'+table+'</section>'
+ page(title('수질 확인',link('search',place(),'soft'),bdg('regional','지역 참고자료'))
+ +'<section class="q-hero"><div class="q-hero__ico">'+ico('droplets')+'</div><div><h2>정수장 수질은 가정의 수도꼭지 수질과 달라요</h2><p>이 화면은 K-water 정수장에서 매월 채수해 검사한 <b>법정수질검사 결과</b>예요. 아파트 저수조와 집 안 배관 상태에 따라 수도꼭지 수질은 달라질 수 있어요.</p></div></section>'
+ +'<section class="panel q-pick"><div class="q-pick__row"><label>지역 (시·도)<select id="qRegion">'+regOpts+'</select></label><label>정수장<select id="qPlant">'+plantOpts+'</select></label><div class="q-mode"><span class="q-mode__label">카드 표시 기준</span><div class="seg q-seg" role="group" aria-label="카드 표시 기준">'+modeBtn('latest','최신 검사값')+modeBtn('avg','연간 평균')+'</div></div></div>'
+ +'<div class="q-plantbar"><b>'+esc(qName(plant.name))+'</b><p class="sub">'+(plant.loc?esc(plant.loc):esc(region.name)+' (소재지 정보 없음)')+' · 수원(원수) '+esc(plant.src||'정보 없음')+' · 시설용량 '+(plant.cap?Number(plant.cap).toLocaleString()+'㎥/일':'정보 없음')+' · 2025년 '+plant.months+'회 검사 (최근 채수 '+esc(plant.latestDate||'정보 없음')+')</p></div>'
+ +'<div class="q-chips" aria-label="'+esc(region.name)+' 정수장 목록">'+chips+'</div>'
+ +'<p class="q-aptnote">'+(a?'선택한 단지 <b>'+esc(a.name)+'</b>('+esc(a.sido)+' '+esc(a.sigg)+')가 속한 '+esc(a.sido)+'의 정수장을 먼저 보여드려요. 단지에 실제로 공급되는 정수장은 공개 자료로 확인되지 않아 다를 수 있어요.':'단지를 선택하면 그 단지가 속한 시·도의 정수장을 먼저 보여드려요. 지금은 '+esc(region.name)+' 정수장을 보여드려요.')+'</p>'
+ +(ra&&ra.avg?'<p class="q-regionavg"><b>'+esc(region.name)+' 정수장 '+ra.plants+'곳 평균(2025년)</b> · 탁도 '+qFmt(ra.avg.tb)+' NTU · 잔류염소 '+qFmt(ra.avg.cl)+' mg/L · pH '+qFmt(ra.avg.ph)+' · 일반세균 '+qFmt(ra.avg.gb)+' CFU/mL — 정수장별 값은 위에서 골라 볼 수 있어요.</p>':'')
+ +'</section>'
+ +'<section class="q-section"><div class="q-head"><h2>주요 수질 지표</h2><span class="q-head__sub">'+esc(basis)+'</span></div><div class="q-cards q-cards--core">'+core.map(i=>qCard(i,aggs.get(i.key),mode)).join('')+'</div></section>'
+ +chart
+ +'<section class="q-section"><div class="q-head"><h2>전체 수질 항목</h2><span class="q-head__sub">공식 기준 충족 여부와 쉬운 설명 · '+esc(basis)+'</span></div><div class="q-cards q-cards--all">'+rest.map(i=>qCard(i,aggs.get(i.key),mode)).join('')+'</div></section>'
+ +'<section class="panel q-source"><h2>자료 출처와 측정 기준</h2><ul class="q-srclist"><li><b>검사 자료</b> '+esc(d.meta.source)+' · 수도사업자 한국수자원공사 '+d.meta.plantCount+'개 정수장 '+d.meta.recordCount+'건 · <a class="blue" href="'+esc(d.meta.sourceUrl)+'" target="_blank" rel="noopener">공공데이터포털 원본 보기</a></li><li><b>수질 기준</b> '+esc(d.meta.standardsSource)+' — 항목별 근거는 카드의 ? 설명에 표시했어요.</li><li><b>측정 시점</b> 검사연월 '+esc(d.meta.period)+' (각 검사는 채수일자 기준) · 이 정수장 최근 채수일 '+esc(plant.latestDate||'정보 없음')+(plant.src?' · 수원(원수) '+esc(plant.src):'')+'</li></ul>'
+ +'<p class="q-warn">일부 항목의 측정값만으로 전체 수질의 안전성을 단정할 수 없어요. 이 화면은 정수장(지역 참고자료)의 법정검사 결과이며, 가정의 수도꼭지 수질을 보장하지 않아요. 집에서 나오는 물이 궁금하면 수도사업자나 지자체에 수질검사를 신청해 확인해 주세요.</p>'
+ +'<div class="row">'+link('facility','배관과 저수조 확인','primary')+'<a class="soft" target="_blank" rel="noopener" href="https://www.ilovewater.or.kr/">물사랑누리집 · 수질검사 신청 안내</a>'+link('sources','자료 출처와 계산 기준','soft')+'</div></section>')
+ icons()
+ all('.q-tip').forEach(el=>{const place=()=>{el.classList.remove('q-tip--left','q-tip--right');if(window.innerWidth<=800)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2;if(cx<170)el.classList.add('q-tip--left');else if(window.innerWidth-cx<170)el.classList.add('q-tip--right')};['mouseenter','focus','click'].forEach(ev=>el.addEventListener(ev,place))})
+ const repaint=sel=>{qualityView(d);const el=sel&&$(sel);if(el)el.focus()}
+ $('#qRegion').onchange=e=>{const r=d.regions.find(x=>x.name===e.target.value);if(r&&r.plants.length){qc.plant=r.plants[0];save();repaint('#qRegion')}}
+ $('#qPlant').onchange=e=>{if(byName.has(e.target.value)){qc.plant=e.target.value;save();repaint('#qPlant')}}
+ all('.q-chip').forEach(b=>b.onclick=()=>{qc.plant=b.dataset.plant;save();repaint()})
+ all('.q-seg button').forEach(b=>b.onclick=()=>{qc.mode=b.dataset.mode;save();repaint('.q-seg button[data-mode="'+qc.mode+'"]')})
+ all('.q-metrics button').forEach(b=>b.onclick=()=>{qc.metric=b.dataset.metric;save();repaint('.q-metrics button[data-metric="'+qc.metric+'"]')})
+ const read=$('#qRead')
+ if(read){
+  const show=i=>{const r=rows[i],v=r[metric.key],st=qEval(metric,v);read.innerHTML='<b>'+esc(qYm(r.ym))+'</b> · '+(v===null||v===undefined||v===''?'측정 정보 없음':esc(metric.short)+' '+esc(qFmt(qNum(v)))+(metric.unit?' '+esc(metric.unit):''))+' · '+esc(st.t)+' · 기준 '+esc(metric.criterion)+(r.date?' · 채수일 '+esc(r.date):'')}
+  let def=-1;rows.forEach((r,i)=>{if(qNum(r[metric.key])!==null)def=i})
+  if(def>=0)show(def);else read.textContent='측정 정보 없음 — 2025년 검사값이 없어요.'
+  all('.q-hit,.q-dot').forEach(el=>{const i=+el.dataset.i;el.addEventListener('mouseenter',()=>show(i));el.addEventListener('focus',()=>show(i));el.addEventListener('click',()=>show(i))})
+ }
+}
 function render(){
  cleanup();cleanup=()=>{};dialog.close();route=location.hash.slice(2);if(route.startsWith('apartment/')){state.place=decodeURIComponent(route.slice(10));route='apartment'}
  $('header').innerHTML=link('','<svg viewBox="0 0 42 48"><path fill="#076bff" d="M21 0C15 10 2 21 2 30a19 18 0 0038 0C40 21 26 8 21 0Z"/><path fill="white" d="M10 42V28h6V16h11v10h5v16h-9v-8h-4v8Z"/><path stroke="#076bff" stroke-width="3" d="M20 20v4m4-4v4m-4 3v4m4-4v4m-11 0v4m16-4v4"/></svg>Water Living Check','logo')+'<nav>'+Object.entries(menu).map(([k,v])=>link(k,v,route.startsWith(k)?'active':'')).join('')+'</nav><div class="row"><a href="#/favorites" aria-label="관심 단지">'+ico('heart')+'</a><a href="#/recent" aria-label="최근 검색">'+ico('clock-3')+'</a></div>'
  $('footer').innerHTML='Water Living Check · 가상 체험 및 내 측정 기록'+link('sources','자료 출처와 계산 기준')+''
- ;({search,map:search,recent:search,favorites:search,apartment,measure,compare,experience,'experience/simultaneous':experience,analysis:info,quality:info,facility:info,sources:info}[route]||home)()
+ ;({search,map:search,recent:search,favorites:search,apartment,measure,compare,experience,'experience/simultaneous':experience,analysis:info,quality:qualityPage,facility:info,sources:info}[route]||home)()
  icons();scrollTo(0,0)}
 window.onhashchange=render;render()
 initData().then(info=>{if(info.apartments||info.rules||info.wq)render()}).catch(()=>{})

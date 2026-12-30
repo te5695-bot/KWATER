@@ -41,7 +41,7 @@ async function main() {
     const dash = await get("/dashboard.html");
     check("GET /dashboard.html → 기존 대시보드 보존", dash.status === 200 && dash.text.length > 1000, "bytes=" + dash.text.length);
     // 3) 정적 자산
-    const assets = ["/app.js", "/app.css", "/site/store.js", "/data/apartments_index.json", "/data/water_quality.json", "/data/inference_rules.json", "/data/coverage.json", "/data/measurements.json", "/data/water_supply.json", "/data/map_kr.js", "/vendor/three.min.js", "/home.png"];
+    const assets = ["/app.js", "/app.css", "/site/store.js", "/data/apartments_index.json", "/data/water_quality.json", "/data/water_quality_plants.json", "/data/inference_rules.json", "/data/coverage.json", "/data/measurements.json", "/data/water_supply.json", "/data/map_kr.js", "/vendor/three.min.js", "/home.png"];
     for (const a of assets) {
       const x = await get(a);
       check("자산 " + a, x.status === 200 && x.text.length > 100, x.status + " / " + x.text.length + " bytes");
@@ -72,6 +72,14 @@ async function main() {
     const sq = await get("/api/site/quality?sido=" + encodeURIComponent("경기도"));
     let sqj = {}; try { sqj = JSON.parse(sq.text); } catch (e) { }
     check("GET /api/site/quality?sido=경기도", sq.status === 200 && sqj.regional && sqj.regional.avg && sqj.regional.avg.tb > 0, "탁도=" + (sqj.regional && sqj.regional.avg && sqj.regional.avg.tb));
+    // 4-3) 수질 확인 페이지용 정수장 월별 상세 데이터(실제 CSV에서 생성)
+    const qd = await get("/data/water_quality_plants.json");
+    let qdj = {}; try { qdj = JSON.parse(qd.text); } catch (e) { }
+    check("정수장 월별 수질 상세(39곳·12개월·15지표)", qd.status === 200 && Array.isArray(qdj.plants) && qdj.plants.length === 39 && Array.isArray(qdj.indicators) && qdj.indicators.length === 15 && qdj.plants.every(p => p.rows.length === 12), "정수장=" + (qdj.plants && qdj.plants.length) + " 행=" + (qdj.plants ? qdj.plants.reduce((n, p) => n + p.rows.length, 0) : 0));
+    const qI = (qdj.indicators || []).find(i => i.key === "tb") || {};
+    const qP = (qdj.plants || []).find(p => p.name === "수지");
+    const qR = qP && qP.rows.find(r => r.ym === "2025-01");
+    check("수질 상세 값이 원본과 일치(수지 2025-01 탁도 0.04)", !!qR && qR.tb === 0.04 && qI.max === 0.5 && /별표1/.test(qI.legality || ""), "탁도=" + (qR && qR.tb) + " 기준=" + qI.criterion);
     const sr = await get("/api/site/rules");
     let srj = {}; try { srj = JSON.parse(sr.text); } catch (e) { }
     check("GET /api/site/rules", sr.status === 200 && srj.rules && srj.rules.length === 6 && srj.rules.every(r => r.source_url), "규칙=" + (srj.rules && srj.rules.length));
