@@ -34,6 +34,10 @@ npm start                 # = node app/server.js, 기본 포트 8080
 - `PORT=3000 npm start` — 포트 변경
 - 주소는 사람이 읽기 쉬운 경로입니다: `/`, `/search`, `/map`, `/apartment/:code`, `/experience`, `/experience/simultaneous`, `/compare`, `/quality`, `/facility`, `/measure`, `/analysis`, `/favorites`, `/sources` (서버가 모두 `app/index.html` 로 연결하고 브라우저 라우터가 그립니다). `/dashboard.html` 은 기존 대시보드 보존본입니다.
 - 데이터 API: `GET /api/health`, `GET /api/stats`, `GET /api/search?q=래미안&sido=서울특별시&limit=20&offset=0`(SQLite FTS5), `GET /api/apartment/<kaptCode>`, `GET /api/coverage`.
+- **백엔드 읽기 API v1** (Fastify 5, 새 코드): `npm run start:api` (= `node server/src/main.js`, 같은 8080 포트에서 `app/` 정적 + `/api/v1/*` 함께 서빙) · 계약 테스트 `npm run test:api`(18건).
+  - `GET /api/v1/health` · `/apartments?q=&sido=&sigg=&limit=&offset=` · `/apartments/:code` · `/apartments/:code/measurements?scope=public` · `/quality/regions/:sido` · `/rules` · `/coverage` · `/sources`
+  - 응답 봉투 `{ data, meta:{ dataVersion, storage:"db"|"json" } }`, 공개 조회 ETag+`max-age=300`(304), 결측은 `null`+`status:"UNKNOWN"`. DB(`db/water_living_check.sqlite`, git 미추적)가 없으면 `app/data/*.json` 폴백. 설계·현황: [`docs/백엔드_설계_가이드.md`](docs/백엔드_설계_가이드.md)
+  - 소비자 화면은 아직 `/api/v1/*`를 호출하지 않고 정적 JSON(`data/*.json`)을 그대로 사용합니다.
 
 ### 방법 B — 파일을 그냥 연다 (오프라인 단일 폴더, 선택)
 `app/index.html` 을 더블클릭해도 동작합니다(해시 라우팅 `#/search` 자동 전환). 데이터·3D·폰트 대체까지 모두 로컬 파일이라 네트워크 없이 그대로 동작합니다.

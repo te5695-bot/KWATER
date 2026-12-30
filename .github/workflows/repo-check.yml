@@ -32,6 +32,12 @@ jobs:
             [ -f "$f" ] && node --check "$f"
           done
 
+      - name: API 서버 문법 검사
+        run: |
+          for f in water-living-check-national/server/src/*.js water-living-check-national/server/src/*/*.js water-living-check-national/test/*.js; do
+            node --check "$f"
+          done
+
       - name: JSON 파싱 검사
         run: |
           node -e "JSON.parse(require('fs').readFileSync('water-living-check-national/data/refined/domestic_cases.json','utf8')); console.log('domestic_cases.json OK')"
