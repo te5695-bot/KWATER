@@ -1610,7 +1610,8 @@
     state.ruleSel = "R1";
     if (opts.indexOf("preset") >= 0) applyPreset1();
     if (opts.indexOf("dry") >= 0) { state.model.mode = "direct"; state.model.floors = 15; state.model.floor = 15; }
-    state.tab = (tab && SUBTABS.indexOf(tab) >= 0) ? tab : "build";
+    var wantTab = (tab && SUBTABS.indexOf(tab) >= 0) ? tab : "";
+    state.tab = wantTab || "build";
     if (state.tab === "compare") {
       // 딥링크 옵션 with=CODE,CODE → 함께 비교할 단지(최대 3개)
       var withs = [];
@@ -1626,7 +1627,15 @@
     // 상단 '단지탐색' 페이지에서 sim3d 페이지로 전환
     var nav = document.querySelector('#nav button[data-pg="sim3d"]');
     if (nav) nav.click();
-    if (opts.indexOf("zoom") >= 0) applyZoomToSelected();
+    if (wantTab) {
+      // 상세 분석 탭을 명시한 딥링크(#sim3d/<코드>/compare 등)는 기존 상세 화면을 펼쳐 보여준다.
+      revealLegacy(wantTab);
+      if (opts.indexOf("zoom") >= 0) applyZoomToSelected();
+    } else {
+      // 새 3D 체험 기본 화면에서 해당 단지 선택
+      collapseLegacy();
+      if (window.WLC_EXP3D && window.WLC_EXP3D.pick) { try { window.WLC_EXP3D.pick(code); } catch (e) {} }
+    }
   }
   function init() {
     var page = document.getElementById("pg-sim3d");
@@ -1645,6 +1654,7 @@
   function loop(t) {
     requestAnimationFrame(loop);
     if (!pageActive()) { lastT = t; return; }
+    if (!legacyOpen()) { lastT = t; return; } // 상세 분석이 접혀 있으면 렌더하지 않음(새 3D 체험이 화면을 사용)
     var dt = Math.min(0.06, Math.max(0.001, (t - lastT) / 1000 || 0.016)); lastT = t;
     for (var k in VIEWS) {
       var v = VIEWS[k]; if (!v || !v.ready || !v.active) continue;
@@ -1654,14 +1664,44 @@
     }
   }
 
+  function legacyOpen() { var d = document.getElementById("s3legacy"); return !!(d && d.open); }
+  // 새 3D 체험(기본 화면)을 접고 기존 상세 분석(2D 도식·관측 조건·사례·검증·비교함)을 펼친다.
+  function revealLegacy(tab) {
+    var d = document.getElementById("s3legacy"); if (d) d.open = true;
+    if (window.WLC_EXP3D && window.WLC_EXP3D.setHidden) { try { window.WLC_EXP3D.setHidden(true); } catch (e) {} }
+    var head = $("#s3head"); if (head && !head.children.length) { try { init(); } catch (e) {} }
+    showTab(tab || "infer");
+    if (d && d.scrollIntoView) { try { d.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+  }
+  function collapseLegacy() {
+    var d = document.getElementById("s3legacy"); if (d) d.open = false;
+    if (window.WLC_EXP3D && window.WLC_EXP3D.setHidden) { try { window.WLC_EXP3D.setHidden(false); } catch (e) {} }
+  }
   window.WLC3D = {
     init: init,
     open: open,
+    revealLegacy: revealLegacy,
+    collapseLegacy: collapseLegacy,
     onShow: function () {
+      if (window.WLC_EXP3D && window.WLC_EXP3D.onShow) { try { window.WLC_EXP3D.onShow(); } catch (e) {} }
+      if (!legacyOpen()) return; // 기본은 새 3D 체험 화면 — 상세 분석은 펼쳤을 때만 렌더
       var head = $("#s3head");
       if (head && !head.children.length) init();
-      showTab(state.tab || "build");
+      if (window.WLC_EXP3D) showTab(state.tab && state.tab !== "build" ? state.tab : "infer");
+      else showTab(state.tab || "build");
     },
     showTab: showTab
   };
+  document.addEventListener("DOMContentLoaded", function () {
+    var d = document.getElementById("s3legacy"); if (!d) return;
+    d.addEventListener("toggle", function () {
+      if (d.open) {
+        if (window.WLC_EXP3D && window.WLC_EXP3D.setHidden) { try { window.WLC_EXP3D.setHidden(true); } catch (e) {} }
+        var head = $("#s3head"); if (head && !head.children.length) init();
+        if (window.WLC_EXP3D) showTab(state.tab && state.tab !== "build" ? state.tab : "infer");
+      } else if (window.WLC_EXP3D && window.WLC_EXP3D.setHidden) {
+        try { window.WLC_EXP3D.setHidden(false); } catch (e) {}
+      }
+    });
+  });
 })();

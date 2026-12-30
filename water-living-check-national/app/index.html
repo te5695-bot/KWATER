@@ -414,6 +414,158 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
 .s3d2v{font-weight:800;font-size:13px;color:var(--navy)}
 .s3d2v.inf{border-color:#FDBA74;background:#FFFBF5;color:#9A3412}
 .s3d2v.sim{color:#334155}
+
+/* ================= Premium Water Digital Twin — 새 3D 체험 (기본 화면) ================= */
+#exp3d{margin-bottom:6px}
+.x3{background:#F2F6FA;border:1px solid #DCE6F0;border-radius:18px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(11,37,69,.06)}
+.x3-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin-bottom:8px}
+.x3-title{flex:1 1 260px;min-width:240px}
+.x3-title h1{font-size:23px;margin:0 0 2px;letter-spacing:-.5px}
+.x3-title p{margin:0;font-size:12.5px;color:#64748B;line-height:1.5}
+.x3-title p b{color:#0B2545}
+.x3-pick{position:relative;display:flex;gap:6px;flex:0 1 440px}
+.x3-pick input{flex:1;min-width:0;border:1px solid #D5E1EC;border-radius:10px;padding:9px 12px;font-size:13.5px;background:#fff;color:#0B2545;outline:0}
+.x3-pick input:focus{border-color:#008CFF;box-shadow:0 0 0 3px rgba(0,140,255,.12)}
+.x3-res{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:60;background:#fff;border:1px solid #DCE6F0;border-radius:12px;box-shadow:0 16px 34px rgba(11,37,69,.16);max-height:320px;overflow:auto}
+.x3-res:empty{display:none}
+.x3-res button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;font-size:13px;font-weight:700;color:#0B2545;cursor:pointer}
+.x3-res button:hover{background:#EAF5FF}
+.x3-res button small{font-weight:600;color:#64748B;font-size:11.5px}
+.x3-res .x3-note{padding:8px 12px;margin:0}
+.x3-opts{display:flex;gap:6px;align-items:center}
+.x3-opts select{border:1px solid #D5E1EC;border-radius:9px;padding:7px 8px;font-size:12.5px;font-weight:700;color:#0B2545;background:#fff}
+.x3-quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:#64748B;font-weight:700;margin-bottom:10px}
+.x3-quick button{border:1px solid #CFE2F3;background:#fff;color:#0B5FA5;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.x3-quick button:hover{background:#EAF5FF;border-color:#9CCBF0}
+.x3-muted{font-weight:600;color:#64748B}
+.x3-muted b{color:#6D28D9}
+.x3-summary{display:grid;grid-template-columns:minmax(330px,1.05fr) minmax(250px,.72fr) minmax(320px,1.15fr);gap:10px;margin-bottom:10px}
+.x3-me,.x3-vd,.x3-strip{background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:11px 13px;min-width:0;box-shadow:0 1px 2px rgba(16,40,70,.04)}
+.x3-k{font-size:11px;font-weight:800;color:#64748B;letter-spacing:.02em;margin-bottom:4px}
+.x3-apt b{display:block;font-size:16px;color:#0B2545;line-height:1.3;letter-spacing:-.2px}
+.x3-apt small{display:block;font-size:11.5px;color:#64748B;margin-bottom:6px}
+.x3-facgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-bottom:8px}
+.x3-facgrid div{min-width:0}
+.x3-facgrid span{display:block;font-size:10px;color:#94A3B8;font-weight:700}
+.x3-facgrid b{display:block;font-size:11.5px;color:#172B4D;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x3-facgrid b.x3-virt,.x3-virt{color:#6D28D9}
+.x3-row{margin:6px 0}
+.x3-row label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;font-weight:700;color:#334155;margin-bottom:2px}
+.x3-row label b{font-size:13px;color:#0B2545;font-weight:900}
+.x3-row input[type=range]{width:100%;accent-color:#008CFF;margin:0;cursor:pointer}
+.x3-adv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
+.x3-adv label{display:flex;flex-direction:column;gap:2px;font-size:10px;font-weight:700;color:#64748B}
+.x3-adv select{width:100%;border:1px solid #D5E1EC;border-radius:8px;padding:4px 4px;font-size:11px;font-weight:700;color:#0B2545;background:#fff}
+.x3-vd{border-left:4px solid #94A3B8}
+.x3-vd.good{border-left-color:#14B8A6;background:linear-gradient(180deg,#F3FBF8,#fff 70%)}
+.x3-vd.mid{border-left-color:#0EA5E9;background:linear-gradient(180deg,#F1F9FE,#fff 70%)}
+.x3-vd.low{border-left-color:#F59E0B;background:linear-gradient(180deg,#FFF9EF,#fff 70%)}
+.x3-vd.bad{border-left-color:#EF4444;background:linear-gradient(180deg,#FFF4F2,#fff 70%)}
+.x3-vw{font-size:25px;font-weight:900;letter-spacing:-.6px;line-height:1.2;color:#0B2545;margin:2px 0 4px}
+.x3-vd.good .x3-vw{color:#0F766E}
+.x3-vd.mid .x3-vw{color:#0369A1}
+.x3-vd.low .x3-vw{color:#B45309}
+.x3-vd.bad .x3-vw{color:#B42318}
+.x3-vp{font-size:11.5px;color:#64748B;line-height:1.45}
+.x3-vp b{font-size:15px;color:#0B2545}
+.x3-bar{height:8px;border-radius:999px;background:#E2E8F0;overflow:hidden;margin:6px 0 6px}
+.x3-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#35D6FF,#008CFF);transition:width .25s}
+.x3-bar.good i{background:linear-gradient(90deg,#5EEAD4,#14B8A6)}
+.x3-bar.mid i{background:linear-gradient(90deg,#7DD3FC,#0EA5E9)}
+.x3-bar.low i{background:linear-gradient(90deg,#FCD34D,#F59E0B)}
+.x3-bar.bad i{background:linear-gradient(90deg,#FCA5A5,#EF4444)}
+.x3-vn{font-size:11px;color:#64748B;line-height:1.45}
+.x3-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.x3-st{min-width:0;padding:2px 8px;border-left:2px solid #DCE6F0}
+.x3-st:first-child{border-left:0;padding-left:2px}
+.x3-st span{display:block;font-size:10.5px;font-weight:800;color:#64748B}
+.x3-st b{display:block;font-size:17px;font-weight:900;color:#0B2545;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.x3-st small{display:block;font-size:10px;color:#94A3B8;font-weight:600}
+.x3-tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.x3-tabs button{border:1px solid #D5E1EC;background:#fff;color:#334155;font-weight:800;font-size:12.5px;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.x3-tabs button:hover{border-color:#9CCBF0;background:#F5FBFF}
+.x3-tabs button.on{background:#0B2545;border-color:#0B2545;color:#fff}
+.x3-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:10px;align-items:stretch}
+.x3-stage{position:relative;height:clamp(440px,calc(100vh - 420px),700px);min-height:440px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff 0%,#F2F6FA 55%,#DCE7F1 100%);border:1px solid #DCE6F0}
+.x3-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+.x3-hud{position:absolute;left:10px;top:10px;max-width:calc(100% - 170px);background:rgba(255,255,255,.9);backdrop-filter:blur(6px);border:1px solid rgba(220,230,240,.9);border-radius:10px;padding:6px 10px;font-size:12px;color:#334155;line-height:1.45;pointer-events:none;box-shadow:0 4px 14px rgba(11,37,69,.08)}
+.x3-hud b{color:#0B2545}
+.x3-tools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.x3-tools .btn{box-shadow:0 2px 8px rgba(11,37,69,.1)}
+.x3-tools .btn.on{background:#0B2545;border-color:#0B2545;color:#fff}
+.x3-legend{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 20px);background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border:1px solid rgba(220,230,240,.9);border-radius:10px;padding:5px 9px;font-size:11px;color:#475569;font-weight:700;pointer-events:none}
+.x3-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.x3sw{display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid rgba(11,37,69,.15)}
+.x3-toast{position:absolute;left:50%;bottom:54px;transform:translate(-50%,8px);background:#0B2545;color:#fff;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90%;text-align:center}
+.x3-toast.on{opacity:1;transform:translate(-50%,0)}
+.x3-err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;font-size:14px;font-weight:700;color:#0B2545;line-height:1.6}
+.x3-err small{font-weight:500;color:#64748B}
+.x3-side{max-height:clamp(440px,calc(100vh - 420px),700px);min-height:440px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.x3-card{background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:11px 12px;box-shadow:0 1px 2px rgba(16,40,70,.04)}
+.x3-ct{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;font-weight:900;color:#0B2545;letter-spacing:-.1px;margin-bottom:6px}
+.x3-note{font-size:11.5px;color:#64748B;line-height:1.5;margin-top:6px}
+.x3-note b{color:#334155}
+.x3-acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.x3-acts .btn.on{background:#0B2545;border-color:#0B2545;color:#fff}
+.x3-acts .btn.primary{background:#008CFF;border-color:#008CFF;color:#fff}
+.x3-row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
+.x3-row2 label{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;color:#64748B}
+.x3-row2 input{width:100%;border:1px solid #D5E1EC;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:700;color:#0B2545;outline:0}
+.x3-row2 input:focus{border-color:#008CFF}
+.x3-chk{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.x3-chk label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#334155;cursor:pointer}
+.x3-chk input{accent-color:#008CFF;width:15px;height:15px}
+.x3-mini{display:flex;flex-direction:column;gap:2px}
+.x3-mini>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px dashed #E2E8F0;font-size:12px}
+.x3-mini>div:last-child{border-bottom:0}
+.x3-mini span{color:#64748B;font-weight:700}
+.x3-mini b{color:#0B2545;font-weight:800;text-align:right}
+.x3-kv{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-top:4px;color:#64748B;font-weight:700}
+.x3-kv b{font-size:15px;color:#0B2545;font-weight:900}
+.x3-tbar{height:8px;border-radius:999px;background:#E2E8F0;overflow:hidden;margin:6px 0 4px}
+.x3-tbar.big{height:14px;margin:8px 0 4px}
+.x3-tbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#35D6FF,#008CFF);transition:width .12s linear}
+.x3-tanks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.x3-tanks>div{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:4px 6px}
+.x3-tanks span{font-size:12px;font-weight:900;color:#0B2545}
+.x3-tanks .x3-tbar{margin:0}
+.x3-tanks small{grid-column:1 / span 2;font-size:11px;font-weight:700;color:#64748B}
+.x3-ul{margin:2px 0 8px;padding-left:18px;font-size:12px;color:#334155;line-height:1.55}
+.x3-ul li{margin-bottom:2px}
+.x3-foot{margin-top:10px}
+.x3-disc{font-size:11.5px;color:#64748B;line-height:1.55;background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:9px 12px}
+.x3-disc b{color:#0B2545}
+.x3-legacybar{margin-top:8px;text-align:center}
+/* 기존 상세 분석은 접어서 펼치는 영역으로 이동 */
+.x3-legacy{margin-top:12px;background:#fff;border:1px solid #DCE6F0;border-radius:14px;padding:0 12px}
+.x3-legacy>summary{cursor:pointer;font-weight:800;font-size:13px;color:#0B2545;padding:12px 2px;list-style:none;display:flex;align-items:center;gap:8px}
+.x3-legacy>summary::-webkit-details-marker{display:none}
+.x3-legacy>summary::before{content:"▸";color:#008CFF;font-size:14px;transition:transform .15s}
+.x3-legacy[open]>summary::before{transform:rotate(90deg)}
+.x3-legacy[open]>summary{border-bottom:1px solid #E2E8F0;margin-bottom:10px}
+#s3legacyBody{padding-bottom:12px}
+.x3:fullscreen{overflow:auto;border-radius:0;padding:16px 20px;height:100vh}
+.x3:fullscreen .x3-grid{grid-template-columns:minmax(0,1fr) 380px}
+.x3:fullscreen .x3-stage{height:calc(100vh - 440px);min-height:380px}
+.x3:fullscreen .x3-side{max-height:calc(100vh - 440px)}
+@media (max-width:1500px){
+  .x3-summary{grid-template-columns:minmax(300px,1fr) minmax(240px,.8fr)}
+  .x3-strip{grid-column:1 / -1}
+  .x3-grid{grid-template-columns:minmax(0,1fr) 330px}
+}
+@media (max-width:1200px){
+  .x3-summary{grid-template-columns:1fr}
+  .x3-grid{grid-template-columns:1fr}
+  .x3-stage{height:520px}
+  .x3-side{max-height:none;min-height:0}
+}
+@media (max-width:760px){
+  .x3-facgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .x3-adv{grid-template-columns:1fr}
+  .x3-strip{grid-template-columns:1fr 1fr}
+  .x3-pick{flex-basis:100%}
+  .x3-stage{height:420px;min-height:420px}
+}
 @media (max-width:1200px){
   .s3grid{grid-template-columns:1fr}
   .s3cw{height:520px;min-height:520px}
@@ -655,14 +807,20 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
 
 <!-- ============ PAGE 6 : AI 추론 · 3D 시뮬레이션 ============ -->
 <section class="page" id="pg-sim3d">
-  <div id="s3head"></div>
-  <div class="s3tabs" id="s3tabs"></div>
-  <div class="s3view active" id="sv-build"></div>
-  <div class="s3view" id="sv-infer"></div>
-  <div class="s3view" id="sv-shower"></div>
-  <div class="s3view" id="sv-quality"></div>
-  <div class="s3view" id="sv-compare"></div>
-  <div class="s3view" id="sv-case"></div>
+  <div id="exp3d"></div>
+  <details id="s3legacy" class="x3-legacy">
+    <summary>상세 분석 · 검증 펼치기 (기존 2D 수압 추론 도식 · 급수 구조 · 관측 조건 · 수질 · 사례 원문 · 비교함)</summary>
+    <div id="s3legacyBody">
+      <div id="s3head"></div>
+      <div class="s3tabs" id="s3tabs"></div>
+      <div class="s3view active" id="sv-build"></div>
+      <div class="s3view" id="sv-infer"></div>
+      <div class="s3view" id="sv-shower"></div>
+      <div class="s3view" id="sv-quality"></div>
+      <div class="s3view" id="sv-compare"></div>
+      <div class="s3view" id="sv-case"></div>
+    </div>
+  </details>
 </section>
 </main>
 
@@ -684,7 +842,20 @@ footer .inner{max-width:1920px;margin:0 auto;display:flex;gap:14px;flex-wrap:wra
 <script src="data/meta.js"></script>
 <script src="data/cases.js"></script>
 <script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/BufferGeometryUtils.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/RoomEnvironment.js"></script>
+<script src="vendor/gsap.min.js"></script>
 <script src="sim3d.js"></script>
+<script src="exp/hydraulicModel.js"></script>
+<script src="exp/pressureEngine.js"></script>
+<script src="exp/dataIntegration.js"></script>
+<script src="exp/materials.js"></script>
+<script src="exp/waterParticles.js"></script>
+<script src="exp/bathroomScene.js"></script>
+<script src="exp/apartmentScene.js"></script>
+<script src="exp/main.js"></script>
 <script>
 (function(){
 "use strict";
@@ -779,6 +950,7 @@ function gotoPage(pg){
   if(pg === "policy") renderPolicy();
   if(pg === "source") renderSource();
   if(pg === "sim3d" && window.WLC3D){ try{ window.WLC3D.onShow(); }catch(e){ if(window.console) console.error(e); } }
+  if(pg === "sim3d" && window.WLC_EXP3D && !(window.WLC3D && window.WLC3D.revealLegacy && document.getElementById("s3legacy") && document.getElementById("s3legacy").open)){ try{ window.WLC_EXP3D.onShow(); }catch(e){ if(window.console) console.error(e); } }
   window.scrollTo({top:0});
   try{ if(!(pg === "sim3d" && location.hash.indexOf("#sim3d/") === 0)) history.replaceState(null, "", "#" + pg); }catch(e){}
 }
@@ -1580,6 +1752,7 @@ function init(){
   applyView();
   // AI 추론 · 3D 모듈 초기화 (실패해도 2D 대시보드는 그대로 동작)
   if(window.WLC3D){ try{ window.WLC3D.init(); }catch(e){ if(window.console) console.error("WLC3D init:", e); } }
+  if(window.WLC_EXP3D){ try{ window.WLC_EXP3D.init(); }catch(e){ if(window.console) console.error("WLC_EXP3D init:", e); } }
   // 딥링크: #apt/<kaptCode>(단지 상세 열기), #compare/<code>,<code>,<code>(비교 페이지), #sim3d/<code>(3D 추론)
   var dh = (location.hash || "").replace(/^#/, "");
   if(dh.indexOf("apt/") === 0){

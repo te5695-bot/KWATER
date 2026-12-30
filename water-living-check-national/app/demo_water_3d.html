@@ -39,12 +39,58 @@
 <div class="wrap">
   <header>
     <h1>水ZIP — 물줄기 3D 미리보기</h1>
-    <p>수정한 화면으로 바로 이동하는 안내 페이지입니다. <b>단지를 선택하고 우리 집 층수만 고르면</b> <b>각 층 수도꼭지로 물이 나오는 모습(3D)</b>과
-       <b>물이 잘 나오는지(상대)</b>를 바로 보여주고, 단지 비교(최대 3개)도 3D로 나란히 보여줍니다. 관측 조건 입력은 선택 항목이며, 원인 추론은 <b>2D 도식</b>입니다. 모든 링크는 인터넷 없이 <code>app/index.html</code>만으로 동작합니다.</p>
+    <p><b>AI 추론·3D</b> 탭의 기본 화면은 <b>Premium Water Digital Twin 실시간 3D 6장면</b>(샤워기·아파트 급수구조·물줄기 비교·투명 물통·배관 절개·국내 사례)입니다.
+       기존 화면(단지 선택 + 층수 → 물이 잘 나오는지 3D, 2D 추론 도식, 수질 경로, 단지 비교 3D)은 기본 화면 아래 <b>"기존 상세 분석 펼치기"</b>에 그대로 있습니다.
+       모든 링크는 인터넷 없이 <code>app/index.html</code>만으로 동작합니다.</p>
     <div class="tags">
       <span class="tag real">실제 측정</span><span class="tag off">공식 자료</span><span class="tag inf">근거 기반 추론</span><span class="tag sim">가상 시뮬레이션</span>
     </div>
   </header>
+
+  <h2>★ 새 기본 화면 — Premium Water Digital Twin (실시간 3D 체험 6장면)</h2>
+  <div class="grid">
+    <a class="card" href="index.html?x3=shower#sim3d">
+      <span class="num">1</span>
+      <div class="t">욕실 샤워기 체험</div>
+      <div class="d">레인샤워 물줄기(중력 포물선·바닥 튀김·물보라). 공급 조건(가상 수압 → 유량, 또는 직접 측정)을 바꾸면 물줄기가 즉시 변하고, <b>물 공급 중단</b> 시 잔수만 낙하합니다.</div>
+      <div class="go">열기 →</div>
+    </a>
+    <a class="card" href="index.html?x3=apartment&apt=A36784101#sim3d">
+      <span class="num">2</span>
+      <div class="t">아파트 급수구조 디지털 트윈</div>
+      <div class="d">외벽·창문·베란다·옥상 물탱크·지하 저수조·펌프·입상관·분기관·계량기·감압밸브. 회전·줌·<b>층 선택</b>·외벽 투명도·<b>실시간 단면</b>·시설 클릭 설명. 최고층·급수방식은 가상 설정입니다.</div>
+      <div class="go">열기 →</div>
+    </a>
+    <a class="card" href="index.html?x3=compare#sim3d">
+      <span class="num">3</span>
+      <div class="t">물줄기 비교 — A 12 vs B 6 L/min (가상 예시)</div>
+      <div class="d">두 욕실을 좌우 동시 재생, 슬로모션 ×0.35, 10L 물통 충전 막대로 차이 체감. 유량 차이·충전 시간 자동 계산.</div>
+      <div class="go">열기 →</div>
+    </a>
+    <a class="card" href="index.html?x3=tank#sim3d">
+      <span class="num">4</span>
+      <div class="t">투명 물통 — 실제 경과시간으로 채우기</div>
+      <div class="d">2L·10L 물통. 필요 시간 = 용량 ÷ 유량 × 60, 수위 = 유량 × 실제 경과초 ÷ 60. 유량 0이면 충전 불가.</div>
+      <div class="go">열기 →</div>
+    </a>
+    <a class="card" href="index.html?x3=pipe#sim3d">
+      <span class="num">5</span>
+      <div class="t">배관 절개 — 3상태 + Darcy–Weisbach</div>
+      <div class="d">정상 통수 / 침전물(유효 관경 65%) / 교체·세척 후. 동일 유량·동일 공급압력 조건에서 유속·마찰손실·공급 가능 유량 변화.</div>
+      <div class="go">열기 →</div>
+    </a>
+    <a class="card" href="index.html?x3=cases#sim3d">
+      <span class="num">6</span>
+      <div class="t">국내 사례 3D — CASE01·02·03</div>
+      <div class="d">울산 남구(옥상 물탱크 철거 후 직결)·서울 강서구(급수펌프 고장)·인천 서구(외부 공사 진동 → 침전물). 원문에서 확인된 내용·수치·추정 원인.</div>
+      <div class="go">열기 →</div>
+    </a>
+  </div>
+  <div class="note">
+    아래 ①~⑤ 카드는 새 기본 화면 아래 <b>"기존 상세 분석 펼치기"</b> 안에 그대로 남아 있는 기존 화면입니다(링크를 누르면 레거시 영역이 자동으로 펼쳐집니다).
+    새 3D는 <code>?x3=shower|apartment|compare|tank|pipe|cases&amp;apt=&lt;kaptCode&gt;#sim3d</code> 형식으로도 열 수 있습니다.
+    Blender GLB(<code>app/models/*.glb</code>)는 아직 없으며(Blender 미실행), 모든 장면은 절차적 Three.js 모델로 동작합니다.
+  </div>
 
   <h2>① 물 나오는 모습 3D — 단지 선택 + 우리 집 층수 → 물 잘 나오는지</h2>
   <div class="grid">

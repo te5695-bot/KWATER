@@ -9,7 +9,7 @@
 3. (선택) 로컬 서버 + 검색 API: `cd water-living-check-national && node app/server.js` → http://localhost:8080 (Node 22.5+, `db/*.sqlite` 는 저장소에 없으므로 `node collector/05_build_dataset.js` 로 재빌드)
 4. (선택) 오프라인 배포 zip: `powershell -ExecutionPolicy Bypass -File scripts/make_offline_zip.ps1` → `dist/water-living-check-national-offline.zip`
 
-> `AI 추론·3D` 탭: ① **단지 선택 → 우리 집 층수 → 물이 잘 나오는지(상대) 3D**(관측 조건 입력 불필요) · ② 수압 추론 도식(2D·선택) · ③ 샤워기 체험 · ④ 수질 경로 3D · ⑤ **단지 비교 3D**(최대 3개) · ⑥ 사례·검증 — 현황과 다음 할 일은 [`진행상황.md`](진행상황.md) 참고.
+> `AI 추론·3D` 탭: 기본 화면은 **「Premium Water Digital Twin」 실시간 3D 체험 6장면** — 1. 욕실 샤워기 체험(중력 포물선·바닥 튀김·공급 중단 잔수) · 2. 아파트 급수구조(외벽·옥상 물탱크·지하 저수조·펌프·입상관·분기관·계량기·감압밸브, 회전·줌·층 선택·투명도·단면·시설 클릭) · 3. 물줄기 비교(A 12 / B 6 L/min 가상 예시, 좌우 동시·슬로모션·물통) · 4. 투명 물통(유량 × 실제 경과초 ÷ 60, 유량 0 → 충전 불가) · 5. 배관 절개 3상태 + Darcy–Weisbach · 6. 국내 사례 CASE01~03 3D 설명 도식. 바로 열기: `app/index.html?x3=apartment&apt=A36784101#sim3d` (장면 `shower|apartment|compare|tank|pipe|cases`). 기존 ①~⑥ 상세 분석(물 나오는 모습 3D · 2D 수압 추론 도식 · 수질 경로 · 단지 비교 · 사례·검증)은 화면 아래 **"기존 상세 분석 펼치기"** 를 펼치면 그대로 나옵니다. (3D 모델은 Blender GLB 없이 절차적 Three.js로 동작하며, Blender 생성 스크립트 `blender/generate_models.py`는 **작성만·미실행**입니다.) — 현황과 다음 할 일은 [`진행상황.md`](진행상황.md), 상세는 [`water-living-check-national/docs/AI_추론_3D_시뮬레이션.md`](water-living-check-national/docs/AI_추론_3D_시뮬레이션.md) 참고.
 
 ## 문서
 
@@ -40,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File scripts/checkpoint.ps1 -Team C -Message
 ## 폴더 안내
 
 ```
-water-living-check-national/   전국 대시보드 프로젝트 (app/, collector/, data/, docs/, python/, db/)
+water-living-check-national/   전국 대시보드 프로젝트 (app/, app/exp/(새 3D), app/shaders/, app/models/(GLB 없음·README만), blender/, collector/, data/, docs/, python/, db/)
 Water_Living_Check_*.md|html   이전 단계 기획·기안·발표 자료
 tools/, water-trust/, freeze-guard/, dashboard-materials/, 자료/   이전 산출물·수집 자료
 scripts/                       팀 협업 스크립트 (sync / checkpoint / setup_repo / make_offline_zip)

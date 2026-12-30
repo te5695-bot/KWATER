@@ -13,7 +13,8 @@
     "collect:maint": "node collector/03_collect_kapt_maintenance.js",
     "build:geo": "node collector/04_build_geo.js",
     "build:dataset": "node collector/05_build_dataset.js",
-    "build": "node collector/05_build_dataset.js"
+    "build": "node collector/05_build_dataset.js",
+    "models": "blender --background --python blender/generate_models.py"
   },
   "dependencies": {
     "proj4": "^2.23.1",

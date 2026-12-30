@@ -40,13 +40,18 @@ node app/server.js            # Node 22.5 이상 (node:sqlite 내장). 기본 �
 - ♥ 관심단지, `비교함 담기`(최대 3개) → **단지비교**에서 항목별 비교·인쇄(PDF 저장).
 - **정책지원**: 예산·단지당 비용 슬라이더로 점검 가능 단지 수 시뮬레이션(가정 기반 계산임을 화면에 명시) + 규칙 기반 우선 점검 후보.
 - **출처·확보율**: 단지 수, 상세·주소·좌표·급수방식 확보율, 공개기록 보유 단지, 미매칭 수, 시도별 현황, 정수장 수질, 출처 목록·미확보 목록.
-- **AI 추론·3D**(키보드 `6`): **단지를 선택하고 우리 집 층수만 고르면 → 물이 잘 나오는지(상대)** 를 바로 보여줍니다(관측 조건 입력 불필요).
-  - **① 물 나오는 모습 3D**: 각 층 수도꼭지로 물이 나오는 모습(물줄기 굵기·물방울 = √(H층/H1층) 상대 세기, 가상 시각화) + "내 단지 · 우리 집 층 물 나오는지 확인" 카드(결과 배지·상대 세기 %·적용한 가상 조건·거칠기 ε, 연식 반영(가상) 토글). 최고층·급수방식·관경·동시사용·펌프 등은 `고급: 가상 조건 직접 바꾸기`로 접어 둠.
-  - **② 수압 추론 도식(2D·선택)**: 국내 조사사례 CASE01~06의 IF/THEN 규칙(R1~R6)으로 원인 후보 추론. 관측 조건 입력은 **선택 항목**이며 미확인은 자동 "판단 보류".
-  - **③ 샤워기 물줄기 체험**, **④ 수질 경로(7구간) 3D**, **⑤ 단지 비교 3D**(최대 3개 단지 나란히 — 물줄기(가상) + 시도 정수장 평균 수질(공식) + K-apt 공개 기록), **⑥ 사례·검증** 대시보드.
-  - 급수방식·최고층은 공개 DB에 없으므로 **보라색 "가상 설정"** 이 기본이고, 공급압력을 "실측 입력"한 경우에만 절대 수압을 표시합니다. 단지별 수질 측정값은 **미확보**이며 수질 비교는 시도 정수장 평균만 가능합니다. 독립 검증은 수행하지 않아 검증 지표는 **"미산출"** 입니다.
-- 딥링크: `index.html?q=래미안`, `index.html?layer=wq`, `index.html#region`, `index.html#apt/A13593908`, `index.html#compare/A10027446,A10020645,A10025094`, `index.html#sim3d/A36784101` (`#sim3d/<kaptCode>/<탭>` — 탭 `build|infer|shower|quality|compare|case`, 뒤에 옵션 `/preset`(울산 프리셋 가상) `/dry`(직결 15층 공급 불가) `/zoom`(선택 층 확대) `/with=코드,코드`(compare에서 함께 비교할 단지) 예: `#sim3d/A36784101/build/preset/zoom`, `#sim3d/A46377908/compare/with=A36784101,A50013011`)
-- **미리보기 런처**: `app/demo_water_3d.html` — 수정한 화면(① 물 나오는 모습 3D + 물 잘 나오는지 확인, ② 2D 추론 도식, ⑤ 단지 비교 3D 등)으로 바로 이동하는 링크 모음(안내용)
+- **AI 추론·3D**(키보드 `6`): 기본 화면은 **「Premium Water Digital Twin」 실시간 3D 체험 6장면**입니다. 화면 위 탭 또는 오른쪽 패널에서 조작하고, **기존 상세 분석(물 나오는 모습 3D·2D 수압 추론 도식·수질 경로·단지 비교·사례·검증)은 맨 아래 "기존 상세 분석 펼치기"** 를 펼치면 그대로 나옵니다.
+  1. **욕실 샤워기 체험** — 레인샤워 물줄기가 중력 포물선으로 낙하·바닥에서 튀김·물보라(GLSL 입자). 공급 조건(가상 수압 → 유량 `q ∝ √P`, 또는 직접 측정) → 유량·물줄기 변화, **물 공급 중단** 시 잔수만 낙하, 전체화면.
+  2. **아파트 급수구조** — 외벽·창문·베란다·옥상 물탱크·지하 저수조·부스터펌프·입상관·층별 분기관·계량기·감압밸브·선택 세대. 회전·줌·층 선택·급수방식(가상)·외벽 투명도·실시간 단면·물 흐름 입자·시설 클릭 설명. 공개자료는 동수·복도유형·사용승인만 반영, 최고층·급수방식은 **가상 설정**.
+  3. **물줄기 비교** — A 12 L/min vs B 6 L/min(가상 예시) 좌우 동시 재생, 슬로모션 ×0.35, 10L 물통 충전 막대, 유량 차이 자동 계산.
+  4. **투명 물통** — `필요 시간 = 용량 ÷ 유량 × 60`, `수위 = min(용량, 유량 × 실제 경과초 ÷ 60)`. 유량 0이면 충전 불가.
+  5. **배관 절개** — 정상 통수 / 침전물(유효 관경 65%) / 교체·세척 후 3상태, 동일 유량·동일 공급압력 조건 전환, Darcy–Weisbach 계산(모두 가정 조건).
+  6. **국내 사례** — CASE01 울산 남구 · CASE02 서울 강서구 · CASE03 인천 서구 3D 설명 도식 + 원문에서 확인된 내용·수치·추정 원인.
+  - 급수방식·최고층은 공개 DB에 없으므로 **보라색 "가상 설정"** 이 기본이고, 공급압력을 "실측 입력"한 경우에만 절대 수압을 표시합니다. 단지별 수질 측정값은 **미확보**이며 수질 비교는 시도 정수장 평균만 가능합니다. 독립 검증은 수행하지 않아 검증 지표는 **"미산출"** 입니다. 연식만으로 녹물·부식·수압 저하를 단정하지 않습니다.
+  - 3D 모델은 **절차적 Three.js 모델**로 동작합니다. Blender GLB(`app/models/*.glb`)는 아직 없고(Blender 미설치 → `blender/generate_models.py`는 작성만·실행 미검증), 아파트 장면의 `[Blender GLB 보기]` 버튼은 GLB가 있을 때만 교체합니다.
+  - **접힌 기존 상세 분석**: ① 물 나오는 모습 3D(층별 물줄기·"내 단지 · 우리 집 층 물 나오는지 확인" 카드·연식 반영(가상)) · ② 수압 추론 도식(2D·R1~R6) · ③ 샤워기 체험 · ④ 수질 경로 7구간 · ⑤ 단지 비교 3D(최대 3개) · ⑥ 사례·검증.
+- 딥링크: `index.html?q=래미안`, `index.html?layer=wq`, `index.html#region`, `index.html#apt/A13593908`, `index.html#compare/A10027446,A10020645,A10025094`, **새 3D 장면** `index.html?x3=shower|apartment|compare|tank|pipe|cases&apt=A36784101#sim3d` (예: `index.html?x3=apartment&apt=A36784101#sim3d`), **레거시** `index.html#sim3d/A36784101` (`#sim3d/<kaptCode>/<탭>` — 탭 `build|infer|shower|quality|compare|case`, 뒤에 옵션 `/preset`(울산 프리셋 가상) `/dry`(직결 15층 공급 불가) `/zoom`(선택 층 확대) `/with=코드,코드`(compare에서 함께 비교할 단지) 예: `#sim3d/A36784101/build/preset/zoom`, `#sim3d/A46377908/compare/with=A36784101,A50013011` — 레거시 딥링크는 접힌 상세 분석을 자동으로 펼칩니다)
+- **미리보기 런처**: `app/demo_water_3d.html` — 새 6장면 및 기존 화면으로 바로 이동하는 링크 모음(안내용)
 - `발표 모드`(전체 화면), 인쇄용 CSS 포함.
 
 ---
@@ -56,9 +61,13 @@ node app/server.js            # Node 22.5 이상 (node:sqlite 내장). 기본 �
 ```
 water-living-check-national/
 ├─ app/
-│  ├─ index.html            대시보드 (단일 HTML + app/data/*.js, 6탭)
-│  ├─ sim3d.js              AI 추론 규칙 엔진(R1~R6) + Three.js 3D 뷰 4개(build·shower·quality·compare) + 2D 추론 도식
-│  ├─ vendor/three.min.js   Three.js r149 UMD (오프라인용, 전역 THREE)
+│  ├─ index.html            대시보드 (단일 HTML + app/data/*.js, 6탭). `AI 추론·3D` 안에 `#exp3d`(새 3D) + `<details id="s3legacy">`(기존 상세 분석)
+│  ├─ exp/                  새 3D 기본 화면(Premium Water Digital Twin 6장면): main.js, apartmentScene.js, bathroomScene.js, waterParticles.js, materials.js, hydraulicModel.js, pressureEngine.js, dataIntegration.js
+│  ├─ shaders/              GLSL 셰이더(water.vert/frag, waterSurface.vert/frag)
+│  ├─ models/               Blender GLB 보관 폴더 — 현재 README만(Blender 미실행, 앱은 절차 모델 동작)
+│  ├─ sim3d.js              [레거시·접힘 영역] AI 추론 규칙 엔진(R1~R6) + Three.js 3D 뷰 4개(build·shower·quality·compare) + 2D 추론 도식
+│  ├─ vendor/three.min.js   Three.js r149 UMD (오프라인용, 전역 THREE) + OrbitControls·BufferGeometryUtils·GLTFLoader·RoomEnvironment(r149 클래식 변환)·gsap.min.js
+│  ├─ demo_water_3d.html    미리보기 런처(링크 모음)
 │  ├─ server.js             (선택) 로컬 정적 서버 + SQLite 검색 API
 │  └─ data/                 대시보드용 데이터 (file:// 실행용 전역 변수)
 │     ├─ apartments.js  history.js  water_quality.js  meta.js  map_kr.js
@@ -78,6 +87,8 @@ water-living-check-national/
 │                           coverage.json, data_sources.json, water_quality_plants_2025.json,
 │                           domestic_cases.json(국내 사례·원문 대조 메모)
 ├─ blender/build_water_model.py   Blender(bpy) 파라메트릭 모델 스크립트 (실행 미검증)
+├─ blender/generate_models.py     새 6장면용 모델 생성 스크립트(.blend 4 + .glb 6, `npm run models`) — 작성만, 실행·문법 미검증
+├─ scripts/vendor_three_extras.js Three.js r149 예제(jsm) → 클래식 스크립트 변환 도구
 ├─ db/water_living_check.sqlite    통합 DB (약 58MB)
 ├─ python/                  인증키 필요 데이터용 OpenAPI 수집·외부파일(CSV/XLSX/JSON) 적재 코드
 ├─ docs/                    보고서·사전·출처·API 연동 설명서, AI_추론_3D_시뮬레이션.md (+ 스크린샷)
@@ -136,15 +147,15 @@ node collector/05_build_dataset.js
 - 단지 상세 패널, 규칙 기반 입주 전 체크리스트, 관심단지·비교함(localStorage), 최대 3개 비교표·인쇄
 - 지역별 분석(시도/시군구), 정책 시뮬레이션(가정 기반), 출처·확보율 대시보드
 - 수집 코드 6단계(재개·재시도·세션 갱신), 로컬 서버 + FTS5 검색 API
-- AI 추론·3D 탭: 국내 사례 CASE01~06 기반 규칙 엔진(3값 논리), 결과 8항목, Three.js 3D 4종(급수구조·추론 도식·샤워기·수질 경로), 샤워기 실측/가상 모드, 검증 대시보드(미산출 표기), 데이터 4분류 색상 배지
+- AI 추론·3D 탭: **Premium Water Digital Twin 실시간 3D 6장면**(욕실 샤워기·아파트 급수구조·물줄기 비교·투명 물통·배관 절개 Darcy–Weisbach·국내 사례 3D 도식, GLSL 입자 셰이더·PBR·OrbitControls), 기존 상세 분석(규칙 엔진 R1~R6·결과 8항목·층별 물줄기 3D·2D 추론 도식·수질 경로·단지 비교 3D·검증 대시보드)은 접힘 영역에서 동일 동작, 데이터 4분류 색상 배지
 
 **미구현 / 제한**
 - 급수방식, 지역 단수·동파, 기상, KOSIS, LH/SH/GH, 건축HUB, 급수과정·수도꼭지 수질 → **인증키·로그인 필요(미확보)**
 - 대시보드 내 CSV/XLSX/JSON 직접 가져오기 UI → Python 도구(`python/import_external.py`)로만 제공(미검증)
 - 단지별 수질(세대·수도꼭지) → 확보하지 못함(정수장 수질만)
 - 2026년 신설 시군구 12개 코드(1,128단지)는 지도 경계 미반영(채색 누락, 통계에는 포함)
-- Python 코드 미실행, Blender 스크립트(`blender/build_water_model.py`) 미실행
-- AI 추론 **독립 검증 0건** → 판단가능률·원인구간 일치율·판단 보류율·오판율은 "미산출"(수치 임의 생성 안 함). 3D는 headless Chrome(SwiftShader) 정적 스크린샷으로만 검증(실제 GPU·모바일 터치·사람 클릭 흐름 미검증)
+- Python 코드 미실행, Blender 스크립트(`blender/build_water_model.py`, `blender/generate_models.py`) 미실행(**실행·문법 미검증**) → `app/models/*.glb` 없음, 앱은 절차적 Three.js 모델로 동작, `[Blender GLB 보기]`의 GLB 로딩 성공 경로 미검증
+- AI 추론 **독립 검증 0건** → 판단가능률·원인구간 일치율·판단 보류율·오판율은 "미산출"(수치 임의 생성 안 함). 3D는 headless Chrome(SwiftShader) 스크린샷 + 앱 내 브라우저(실제 GPU) 상호작용으로 검증(실제 GPU 프레임률 수치·모바일 터치·사람 클릭 전체 흐름은 미검증)
 
 ---
 
@@ -168,4 +179,5 @@ node collector/05_build_dataset.js
 | [`docs/API_연동_설명서.md`](docs/API_연동_설명서.md) | K-apt 공개 요청 절차, 인증키 발급, OpenAPI·파일 반입, 재수집, 서버 API |
 | [`docs/AI_추론_3D_시뮬레이션.md`](docs/AI_추론_3D_시뮬레이션.md) | AI 추론 규칙(R1~R6)·국내 사례 원본 대조·데이터 4분류·수리식·3D 뷰·검증 대시보드·한계 |
 | [`python/README.md`](python/README.md) | Python 수집·적재 도구 사용법(미검증 안내) |
-| `docs/screenshots/` | 대시보드 화면 캡처 (`08~17_sim3d_*.png` = AI 추론·3D 탭, 16 = 물 잘 나오는지 확인 카드, 17 = 단지 비교 3D) |
+| `docs/screenshots/` | 대시보드 화면 캡처 (`08~17_sim3d_*.png` = 기존 AI 추론·3D 탭, 16 = 물 잘 나오는지 확인 카드, 17 = 단지 비교 3D / `18~23_x3_*.png` = 새 Premium Water Digital Twin 6장면: 샤워기·아파트·비교·물통·배관·사례) |
+| [`app/models/README.md`](app/models/README.md) | Blender GLB 폴더 안내 — 현재 GLB 없음(절차 모델 동작), 생성 명령 `npm run models` |
