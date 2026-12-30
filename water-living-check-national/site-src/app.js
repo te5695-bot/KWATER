@@ -36,8 +36,30 @@ const samples=['청주 가상단지 · 솔빛마을','청주 가상단지 · 무
 const norm=s=>String(s||'').replaceAll(' ','').toLowerCase()
 function choose(id){if(!id)return;state.place=id;state.recent=[id,...state.recent.filter(v=>v!==id)].slice(0,15);save();go('apartment/'+encodeURIComponent(id))}
 function list(el,items,add=''){
+  el.classList.remove('all')
   el.innerHTML=items.map(id=>'<button type="button" class="item">'+esc(pName(id))+'<small>'+esc(pSub(id))+'</small></button>').join('')+(add?'<button class="item blue" type="button">‘'+esc(add)+'’ 직접 등록</button>':'')
   el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>choose(items[i]||add))
+}
+/* 전체 단지 목록(가나다 오름차순) — 검색창을 클릭하면 '지도에서 찾기'에 등록된 모든 단지를 보여 준다 */
+let allSortedIds=null,allSortedLen=0
+function sortedIds(){
+  if(!store.idx.length) return []   /* 단지 목록을 아직 못 불러왔으면 빈 목록(캐시하지 않음) */
+  if(!allSortedIds||allSortedLen!==store.idx.length){
+    allSortedIds=[...store.idx].sort((a,b)=>a.name.localeCompare(b.name,'ko')||a.id.localeCompare(b.id)).map(a=>a.id)
+    allSortedLen=store.idx.length
+  }
+  return allSortedIds
+}
+const ALL_BATCH=150
+function renderAll(el,ids){
+  el.innerHTML=''; el.scrollTop=0; el.classList.add('all'); el.onclick=null; el.onscroll=null
+  let n=0
+  const more=()=>{ if(n>=ids.length) return; const end=Math.min(ids.length,n+ALL_BATCH); let h=''
+    for(let i=n;i<end;i++){ const id=ids[i], a=store.idxByCode.get(id); h+='<button type="button" class="item" data-id="'+esc(id)+'">'+esc(pName(id))+'<small>'+esc(a?[a.sido,a.sigg].filter(Boolean).join(' '):pSub(id))+'</small></button>' }
+    el.insertAdjacentHTML('beforeend',h); n=end }
+  el.onscroll=()=>{ if(el.scrollTop+el.clientHeight>=el.scrollHeight-400) more() }
+  el.onclick=e=>{ const b=e.target.closest('button.item'); if(b&&b.dataset.id) choose(b.dataset.id) }
+  more()
 }
 function searchHits(val,limit=7){
   const nv=norm(val),ids=[],seen=new Set()
@@ -50,8 +72,15 @@ function searchHits(val,limit=7){
   return ids.slice(0,limit)
 }
 function wireSearch(){let form=$('.search'),input=form.querySelector('input'),out=$('.results')
- function show(){let val=input.value.trim(),arr=searchHits(val);list(out,arr,arr.some(id=>pName(id)===val)?'':val)}
- input.onfocus=input.oninput=show;form.onsubmit=e=>{e.preventDefault();show();out.querySelector('button')?.click()};form.onfocusout=()=>setTimeout(()=>{if(!form.contains(document.activeElement))out.innerHTML=''},160)}
+ function show(){let val=input.value.trim()
+  if(!val){ const ids=sortedIds(); if(ids.length){ renderAll(out,ids); return } }   /* 빈 검색창: 전체 단지(가나다순) */
+  out.onclick=null; out.onscroll=null
+  let arr=searchHits(val);list(out,arr,arr.some(id=>pName(id)===val)?'':val)}
+ input.onfocus=input.oninput=show
+ /* 검색창(form)의 빈 여백을 클릭해도 입력창에 포커스가 가서 전체 단지 목록이 뜨게 한다. 결과 목록 클릭은 제외 */
+ form.onclick=e=>{if(e.target.closest('.results'))return;if(e.target!==input)input.focus()}
+ form.onsubmit=e=>{e.preventDefault();if(!input.value.trim()){show();return}show();out.querySelector('button')?.click()}
+ form.addEventListener('focusout',()=>setTimeout(()=>{if(!form.contains(document.activeElement)){out.innerHTML='';out.classList.remove('all')}},160))}
 function search(){let map=route==='map'
  page(title(map?'지도에서 찾기':menu[route]||(route==='favorites'?'관심 단지':route==='search'?'아파트 찾기':'최근 검색'))+(map?'<form id="map" class="row"><input placeholder="지역명 또는 아파트명" required maxlength="60"><button class="primary">네이버 지도에서 검색</button></form><p class="sub">지도에서 찾은 이름이나 주소를 아래에 입력해 등록하세요.</p>':'')+searchbar()+'<p class="sub">K-apt 공개데이터'+(store.idx.length?' '+store.idx.length.toLocaleString()+'단지':'')+'에서 단지명·지역·도로명주소로 검색합니다. 동·호수는 입력하지 마세요. 가상 예시(가상 단지)와 직접 등록한 이름은 실제 단지와 구분해 표시합니다.</p><div class="grid"><div class="panel"><h2>최근 검색</h2><div id="recent"></div></div><div class="panel"><h2>관심 단지</h2><div id="fav"></div></div></div><div class="panel spaced"><h2>가상 단지 둘러보기</h2><div id="samples"></div></div>')
  wireSearch();for(let [id,items] of [['recent',state.recent],['fav',state.fav],['samples',samples]]){list($('#'+id),items);if(!items.length)$('#'+id).innerHTML='<p>아직 기록이 없어요.</p>'}

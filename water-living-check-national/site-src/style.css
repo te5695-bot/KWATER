@@ -12,3 +12,5 @@
 @keyframes mascotSlide{0%{opacity:0;transform:translateX(-96%) rotate(-16deg) scale(.82)}45%{opacity:1}72%{transform:translateX(5%) rotate(3deg) scale(1.03)}100%{opacity:1;transform:none}}
 @keyframes mascotBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-.07em) rotate(1.6deg)}}
 @media(prefers-reduced-motion:reduce){.copy h1 .mascot,.copy h1 .mascot img{animation:none}}
+/* 검색창을 클릭했을 때 뜨는 전체 단지 목록(가나다순) — 화면 안에서 스크롤하며 전체를 볼 수 있게 높이를 제한한다 */
+.results.all{max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
