@@ -1497,8 +1497,8 @@ function _drawMarkers(){
         h += '<g class="mk" data-code="' + esc(a1[I.CODE]) + '">' + (sel ? '<circle class="halo" cx="' + p1[0] + '" cy="' + p1[1] + '" r="' + (7 * svgPerPx / s) + '"/>' : '')
           + '<circle class="dot' + (sel ? " sel" : "") + '" cx="' + p1[0] + '" cy="' + p1[1] + '" r="' + ((sel ? 5.2 : 3.6) * svgPerPx / s) + '"/></g>';
       } else {
-        // 셀 중심 좌표에 그려 인접 클러스터와 겹치지 않게 함(반지름 ≤ 셀의 0.46배)
-        var cx = (cc.gx + 0.5) * cell, cy = (cc.gy + 0.5) * cell;
+        // 묶인 단지들의 실제 평균 위치(아파트 위치)에 그려 셀 중심과 어긋나지 않게 함
+        var cx = cc.sx / cc.n, cy = cc.sy / cc.n;
         var maxR = cell * 0.46;
         var rad = Math.min(maxR, (5 + Math.log(cc.n + 1) * 2.6) * svgPerPx / s);
         rad = Math.max(rad, Math.min(maxR, 8 * svgPerPx / s));
@@ -1507,8 +1507,8 @@ function _drawMarkers(){
         // 툴팁에는 이 묶음에서 가장 많은 '시도 + 시/군' 한 곳만 표시한다
         var rgTop = topKeys(cc.rg, 1)[0].split("|");
         clusterInfo[keys[k]] = {n: cc.n, sido: rgTop[0], sgg: rgTop[1]};
-        // 전국 보기 기본 상태(배율 1 = 확대·이동 전)에서는 묶음 원 안의 단지 수 숫자를 표시하지 않는다
-        var numTxt = (s <= 1) ? '' : '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" font-size="' + fs + '">' + (cc.n > 999 ? (Math.round(cc.n/100)/10) + "k" : cc.n) + '</text>';
+        // 전국 보기 기본 상태(확대·이동 전, 필터 없음)에서는 묶음 원 안의 단지 수 숫자를 표시하지 않는다
+        var numTxt = (s <= 1 && !narrowed) ? '' : '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" font-size="' + fs + '">' + (cc.n > 999 ? (Math.round(cc.n/100)/10) + "k" : cc.n) + '</text>';
         h += '<g class="cl mk-cluster' + (state.clusterKey === keys[k] ? ' on' : '') + '" data-key="' + keys[k] + '" data-cx="' + cx + '" data-cy="' + cy + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '"/>' + numTxt + '</g>';
       }
     }
