@@ -11,6 +11,8 @@
     "dev": "node --watch app/server.js",
     "serve": "node app/server.js",
     "test": "node scripts/smoke_test.js",
+    "data": "node scripts/refresh_data.js",
+    "build:site": "node site-src/node_modules/esbuild/bin/esbuild site-src/app.js --bundle --external:*.png --minify --outfile=app/app.js --loader:.woff2=file --asset-names=fonts/[name]",
     "collect:list": "node collector/01_collect_kapt_list.js",
     "collect:detail": "node collector/02_collect_kapt_detail.js",
     "collect:maint": "node collector/03_collect_kapt_maintenance.js",

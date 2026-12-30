@@ -14,6 +14,8 @@ if ($tar) {
   & tar.exe -a -c -f $out `
     --exclude "water-living-check-national/data/raw" `
     --exclude "water-living-check-national/node_modules" `
+    --exclude "water-living-check-national/site-src/node_modules" `
+    --exclude "water-living-check-national/site-src/dist" `
     --exclude "water-living-check-national/data/raw/kapt/maintenance_raw.jsonl" `
     water-living-check-national
   if ($LASTEXITCODE -ne 0) { Write-Host "tar 실패"; exit 1 }
@@ -24,6 +26,8 @@ if ($tar) {
   Copy-Item "water-living-check-national" (Join-Path $tmp "water-living-check-national") -Recurse
   Remove-Item (Join-Path $tmp "water-living-check-national\data\raw") -Recurse -Force -ErrorAction SilentlyContinue
   Remove-Item (Join-Path $tmp "water-living-check-national\node_modules") -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item (Join-Path $tmp "water-living-check-national\site-src\node_modules") -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item (Join-Path $tmp "water-living-check-national\site-src\dist") -Recurse -Force -ErrorAction SilentlyContinue
   Compress-Archive -Path (Join-Path $tmp "water-living-check-national") -DestinationPath $out -Force
   Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }

@@ -28,7 +28,8 @@ npm start                 # = node app/server.js, 기본 포트 8080
 # 브라우저에서 http://localhost:8080
 ```
 - `npm run dev` — 파일 변경 시 자동 재시작(`node --watch`)
-- `npm test` — Node 서버를 임시 포트로 띄워 13개 SPA 라우트·정적 자산·API·SQLite 데이터를 확인하는 스모크 테스트(30개 검사)
+- `npm run data` — **데이터 갱신 한 번에** (`scripts/refresh_data.js`): 기존 공개데이터 + `data/incoming/` 새 자료 → `app/data/*.json` + `data/review/` 검증 리포트. 상세는 [`docs/데이터_연결_명세서.md`](docs/데이터_연결_명세서.md)
+- `npm test` — Node 서버를 임시 포트로 띄워 라우트·정적 자산·GLB·데이터 API·SQLite 데이터를 확인하는 스모크 테스트(39개 검사)
 - `PORT=3000 npm start` — 포트 변경
 - 주소는 사람이 읽기 쉬운 경로입니다: `/`, `/search`, `/map`, `/apartment/:code`, `/experience`, `/experience/simultaneous`, `/compare`, `/quality`, `/facility`, `/measure`, `/analysis`, `/favorites`, `/sources` (서버가 모두 `app/index.html` 로 연결하고 브라우저 라우터가 그립니다). `/dashboard.html` 은 기존 대시보드 보존본입니다.
 - 데이터 API: `GET /api/health`, `GET /api/stats`, `GET /api/search?q=래미안&sido=서울특별시&limit=20&offset=0`(SQLite FTS5), `GET /api/apartment/<kaptCode>`, `GET /api/coverage`.
@@ -51,6 +52,16 @@ npm start                 # = node app/server.js, 기본 포트 8080
 - **분석·출처 `#/analysis`·`#/sources`**, **관심 단지 `#/favorites`·최근 검색 `#/recent`**
 - 3D는 `dist`의 GLB 모델 + Three.js r170(번들), WebGL 미지원 시 실시간 Canvas 대체(`fallback.js`)
 - 검증: `node site-src/tests.mjs` → 10 checks passed / 헤드리스 Chrome 비교 시뮬레이션 6초 0.6L·1L, 20초 2L·2L 확인
+
+### 데이터 연결 (S-Code 보유 공개데이터만 연결 · 디자인 그대로)
+- **아파트 기본정보 22,671단지**(K-apt 공개, 2026-12-30) — 홈 검색 자동완성(단지명·지역·도로명주소)·`#/search`·`#/apartment/<코드>` 공개정보 표
+- **정수장 수질 39곳 / 8개 시도**(K-water 2025년) — `#/quality` 시도 정수장 평균(지역 참고자료 배지, 세대 수질 아님)
+- **공개 관리기록 98,372건 / 16,296단지**(계약 98,306 · 입찰공고 66) — `#/facility` 급수시설 관련 기록 최근 8건(입찰공고는 교체 완료 아님 표시)
+- **국내 사례 추론규칙 R1~R6** — `#/analysis` 규칙별 확인된 사실·원인·한계·원문 출처
+- **미확보** — 급수방식, 단지·세대 실측 유량, 저수조·세대 수도꼭지 수질검사, 저수조 청소일·펌프 점검일 → `추가 확인 필요` 배지. 단지 선택 시 "해당 단지의 실제 세대 유량 측정자료가 확보되지 않았습니다." 안내 + 직접 측정하기 / 측정값 입력하기 / 가상 조건으로 체험하기
+- 서버 API: `/api/site/apartments`, `/api/site/apartment/:code`, `/api/site/quality?sido=`, `/api/site/rules`, `/api/site/coverage` (`services/*.js`)
+- 새 자료는 `data/incoming/` 에 넣고 `npm run data` → 컬럼 자동 인식·표준 매핑·검증·반영(`data/review/` 리포트)
+- 소스: `site-src/app.js`·`data.js`·`data-badges.css` (빌드: `site-src` 에서 `npm ci && npm run build` 후 `dist/app.js`·`app.css`·`fonts/`를 `app/` 로 복사)
 
 > 참고: 이전 단계에서 만든 React 없는 정적 SPA(`app/site/*`)는 더 이상 `index.html`에서 불리지 않습니다(파일만 보존).
 

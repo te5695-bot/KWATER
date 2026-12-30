@@ -35,16 +35,20 @@ async function main() {
     const routes = ["/", "/search", "/map", "/apartment/A13003404", "/experience", "/experience/simultaneous", "/compare", "/quality", "/facility", "/measure", "/analysis", "/favorites", "/sources"];
     for (const r of routes) {
       const x = await get(r);
-      check("GET " + r + " → SPA 셸", x.status === 200 && x.type.includes("text/html") && x.text.includes('id="view"'), "status=" + x.status);
+      check("GET " + r + " → 웹서비스 셸(index.html)", x.status === 200 && x.type.includes("text/html") && x.text.includes("<main") && x.text.includes("app.js"), "status=" + x.status);
     }
     // 2) 기존 대시보드 보존
     const dash = await get("/dashboard.html");
     check("GET /dashboard.html → 기존 대시보드 보존", dash.status === 200 && dash.text.length > 1000, "bytes=" + dash.text.length);
     // 3) 정적 자산
-    const assets = ["/site/store.js", "/site/app.js", "/site/site.css", "/site/site-mock.css", "/data/apartments.js", "/data/water_quality.js", "/data/cases.js", "/data/map_kr.js", "/vendor/three.min.js", "/exp/pressureEngine.js"];
+    const assets = ["/app.js", "/app.css", "/site/store.js", "/data/apartments_index.json", "/data/water_quality.json", "/data/inference_rules.json", "/data/coverage.json", "/data/measurements.json", "/data/water_supply.json", "/data/map_kr.js", "/vendor/three.min.js", "/home.png"];
     for (const a of assets) {
       const x = await get(a);
-      check("자산 " + a, x.status === 200 && x.text.length > 200, x.status + " / " + x.text.length + " bytes");
+      check("자산 " + a, x.status === 200 && x.text.length > 100, x.status + " / " + x.text.length + " bytes");
+    }
+    for (const g of ["/shower.glb", "/room.glb", "/building.glb"]) {
+      const r = await fetch(BASE + g); const b = await r.arrayBuffer();
+      check("GLB " + g, r.status === 200 && b.byteLength > 10000, r.status + " / " + b.byteLength + " bytes");
     }
     // 4) API
     const h = await get("/api/health");
@@ -58,6 +62,19 @@ async function main() {
     check("GET /api/apartment/A13003404", a.status === 200 && aj.apartment && aj.apartment.kapt_name, "name=" + (aj.apartment && aj.apartment.kapt_name) + " / hist=" + (aj.maintenance ? aj.maintenance.length : 0));
     const nf = await get("/api/nope");
     check("없는 API 경로는 404(HTML 폴백 아님)", nf.status === 404 || !nf.type.includes("text/html"), "status=" + nf.status);
+    // 4-2) 소비자 데이터 API (services/*.js → app/data/*.json)
+    const sa = await get("/api/site/apartments?q=" + encodeURIComponent("답십리우성") + "&limit=3");
+    let saj = {}; try { saj = JSON.parse(sa.text); } catch (e) { }
+    check("GET /api/site/apartments?q=답십리우성", sa.status === 200 && saj.total >= 1 && saj.items && saj.items[0].id === "A13003404", "total=" + saj.total);
+    const sd = await get("/api/site/apartment/A13003404");
+    let sdj = {}; try { sdj = JSON.parse(sd.text); } catch (e) { }
+    check("GET /api/site/apartment/A13003404", sd.status === 200 && sdj.apartment && sdj.apartment.name && sdj.maintenance && sdj.maintenance.total > 0 && sdj.quality && sdj.comparison, "기록=" + (sdj.maintenance && sdj.maintenance.total) + " 실측=" + (sdj.comparison && sdj.comparison.available));
+    const sq = await get("/api/site/quality?sido=" + encodeURIComponent("경기도"));
+    let sqj = {}; try { sqj = JSON.parse(sq.text); } catch (e) { }
+    check("GET /api/site/quality?sido=경기도", sq.status === 200 && sqj.regional && sqj.regional.avg && sqj.regional.avg.tb > 0, "탁도=" + (sqj.regional && sqj.regional.avg && sqj.regional.avg.tb));
+    const sr = await get("/api/site/rules");
+    let srj = {}; try { srj = JSON.parse(sr.text); } catch (e) { }
+    check("GET /api/site/rules", sr.status === 200 && srj.rules && srj.rules.length === 6 && srj.rules.every(r => r.source_url), "규칙=" + (srj.rules && srj.rules.length));
     // 5) 데이터 파일 무결성(공개 데이터)
     const aptFile = fs.readFileSync(path.join(ROOT, "app", "data", "apartments.js"), "utf8");
     const nApt = (aptFile.match(/\["/g) || []).length;

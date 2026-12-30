@@ -92,6 +92,35 @@ function apiApartment(code, res) {
   json(res, 200, { apartment: a, maintenance: hist });
 }
 
+/* ---------- 소비자 웹서비스 데이터 API (services/*.js → app/data/*.json, npm run data 로 갱신) ---------- */
+const siteSvc = {};
+function svc(name) {
+  if (!(name in siteSvc)) { try { siteSvc[name] = require(path.resolve(__dirname, "..", "services", name + ".js")); } catch (e) { console.error("[svc] " + name + ": " + e.message); siteSvc[name] = null; } }
+  return siteSvc[name];
+}
+function apiSite(pn, url, res) {
+  const sp = url.searchParams;
+  if (pn === "/api/site/apartments") {
+    const s = svc("apartmentService"); if (!s) return json(res, 503, { error: "데이터가 없습니다. npm run data 를 먼저 실행하세요." });
+    return json(res, 200, s.search(sp.get("q") || "", { sido: sp.get("sido") || "", sigg: sp.get("sigg") || "", limit: +(sp.get("limit") || 20), offset: +(sp.get("offset") || 0) }));
+  }
+  if (pn.startsWith("/api/site/apartment/")) {
+    const code = decodeURIComponent(pn.split("/").pop());
+    const a = svc("apartmentService") && svc("apartmentService").byCode(code);
+    if (!a) return json(res, 404, { error: "단지를 찾을 수 없습니다." });
+    const wq = svc("waterQualityService").bySido(a.sido);
+    return json(res, 200, {
+      apartment: a, supply: svc("waterSupplyService").byCode(code),
+      quality: { sido: wq.sido, regional: wq.regional, status: wq.status, note: wq.note, incoming: (wq.records || []).filter(r => r.apartment_id === code).length },
+      maintenance: svc("maintenanceService").byCode(code), comparison: svc("comparisonService").sourcesFor(code)
+    });
+  }
+  if (pn === "/api/site/quality") return json(res, 200, svc("waterQualityService").bySido(sp.get("sido") || ""));
+  if (pn === "/api/site/rules") return json(res, 200, { summary: svc("inferenceService").summary(), rules: svc("inferenceService").rules() });
+  if (pn === "/api/site/coverage") { const f = path.join(APP, "data", "coverage.json"); if (!fs.existsSync(f)) return json(res, 404, { error: "coverage 없음" }); res.writeHead(200, { "Content-Type": MIME[".json"], "Cache-Control": "no-store" }); return res.end(fs.readFileSync(f)); }
+  return json(res, 404, { error: "알 수 없는 API 경로입니다." });
+}
+
 function apiHealth(res) {
   json(res, 200, { ok: true, name: "water-living-check", node: process.version, db: !!db, uptime: Math.round(process.uptime()), time: new Date().toISOString() });
 }
@@ -109,6 +138,7 @@ const server = http.createServer((req, res) => {
   try {
     if (pn === "/api/health") return apiHealth(res);
     if (pn === "/api/stats") return apiStats(res);
+    if (pn.startsWith("/api/site/")) return apiSite(pn, url, res);
     if (pn === "/api/search") return apiSearch(q(url.searchParams), res);
     if (pn.startsWith("/api/apartment/")) return apiApartment(pn.split("/").pop(), res);
     if (pn === "/api/coverage") {
