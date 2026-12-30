@@ -8,6 +8,8 @@ const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],ma
 const ico=n=>'<i data-lucide="'+n+'"></i>',icons=()=>createIcons({icons:{Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw}})
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const fmt=n=>+n.toFixed(2),link=(path,text,cls='')=>'<a class="'+cls+'" href="#/'+path+'">'+text+'</a>',btn=(id,text,cls='soft')=>'<button id="'+id+'" class="'+cls+'">'+text+'</button>'
+/* '지도에서 찾기'는 기존 대시보드(dashboard.html)의 단지 탐색 페이지만 따로 열어 준다 (?only=explore) */
+const dashLink=(text,cls='blue')=>'<a class="'+cls+'" href="dashboard.html?only=explore#explore">'+text+'</a>'
 const bdg=(type,text)=>'<span class="badge b-'+type+'">'+text+'</span>'
 let state=JSON.parse(localStorage.getItem('wlc3')||'null')||{cap:2,rate:1,slots:[{q:6},{q:10}],recent:[],fav:[],logs:[],place:'',flow:8}
 const save=()=>localStorage.setItem('wlc3',JSON.stringify(state)),go=p=>location.hash='/'+p
@@ -26,7 +28,7 @@ const latest=()=>state.logs.find(l=>l.tap==='욕실 샤워기'&&((state.place&&l
 const aptMeas=id=>store.measurements.filter(m=>m.apartment_id===id&&m.flow_lpm>0)
 const searchbar=()=>'<form class="search">'+ico('map-pin')+'<input aria-label="아파트 검색" maxlength="60" placeholder="아파트 이름이나 주소를 입력해 주세요" autocomplete="off"><button aria-label="검색">'+ico('search')+'</button><div class="results"></div></form>'
 
-function home(){main.innerHTML=`<section class="hero"><div class="copy"><h1>이사하기 전,<span class="mascot" aria-hidden="true"><img src="mascot.png" alt=""></span><br>우리 집 <span class="blue">물</span>부터 확인하세요.</h1><p>아파트 수질과 물 사용 환경을 한곳에서 확인하세요.</p>${searchbar()}<div class="row">${link('compare','우리 집과 비교하기 '+ico('arrow-right'),'primary')}${link('map',ico('map')+'지도에서 찾기','blue')}</div></div><a class="tower" href="#/facility" aria-label="아파트 급수시설 3D 보기"></a></section>
+function home(){main.innerHTML=`<section class="hero"><div class="copy"><h1>이사하기 전,<span class="mascot" aria-hidden="true"><img src="mascot.png" alt=""></span><br>우리 집 <span class="blue">물</span>부터 확인하세요.</h1><p>아파트 수질과 물 사용 환경을 한곳에서 확인하세요.</p>${searchbar()}<div class="row">${link('compare','우리 집과 비교하기 '+ico('arrow-right'),'primary')}${dashLink(ico('map')+'지도에서 찾기')}</div></div><a class="tower" href="#/facility" aria-label="아파트 급수시설 3D 보기"></a></section>
 <section class="services"><h2>어떤 것이 궁금하세요?</h2><div class="grid">${[['experience','물이 잘 나올까요?','3D 물줄기 체험하기'],['compare','지금 집보다 좋을까요?','우리 집과 비교하기']].map(([p,h,a])=>link(p,'<span class="art"></span><b>'+h+'</b><span class="row">'+a+ico('arrow-right')+'</span>','feature')).join('')}</div><div class="grid tri">${[['quality','droplets','수질과 녹물 확인'],['measure','timer','현장에서 직접 측정'],['facility','building-2','배관과 저수조 관리']].map(([p,i,t])=>link(p,ico(i)+t,'tile')).join('')}</div></section>`;wireSearch()}
 
 /* 가상 예시 단지(가상 단지로 표시) — 실제 공개데이터(전국 22,671단지)와 구분한다. */

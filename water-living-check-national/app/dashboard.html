@@ -29,6 +29,8 @@ a{color:var(--blue);text-decoration:none}
 .nav button{border:0;background:transparent;color:var(--ink);font-size:14.5px;font-weight:700;padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
 .nav button:hover{background:var(--sky)}
 .nav button.on{background:var(--sky);color:var(--blue)}
+/* ?only=explore : 새 웹서비스의 '지도에서 찾기'에서 열 때 단지 탐색 페이지만 보여 준다(다른 탭 숨김) */
+body.only-explore .nav{display:none}
 .topright{margin-left:auto;display:flex;align-items:center;gap:8px}
 .datachip{font-size:11.5px;font-weight:700;color:var(--amber);background:#FEF6E7;border:1px solid #F6E2B8;border-radius:999px;padding:5px 10px;white-space:nowrap}
 .btn{border:1px solid var(--line);background:var(--white);color:var(--ink);font-weight:700;font-size:13px;border-radius:10px;padding:8px 12px;cursor:pointer;white-space:nowrap}
@@ -950,7 +952,11 @@ var findApt = (function(){
 
 /* ---------- 페이지 전환 ---------- */
 var pages = ["explore","region","compare","policy","source","sim3d"];
+// dashboard.html?only=explore : 단지 탐색 페이지만 보여 주는 모드(다른 탭·페이지로는 전환하지 않음)
+var onlyExplore = /[?&]only=explore(?:&|$)/.test(location.search);
+if(onlyExplore) document.body.classList.add("only-explore");
 function gotoPage(pg){
+  if(onlyExplore && pg !== "explore") return;
   $$(".page").forEach(function(p){ p.classList.toggle("active", p.id === "pg-" + pg); });
   $$("#nav button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-pg") === pg); });
   // 단지탐색 탭을 벗어나면 지도 점 위에 떠 있던 단지 정보 레이블(과 호버 툴팁)을 숨긴다
@@ -968,6 +974,7 @@ function gotoPage(pg){
 }
 // 딥링크: index.html#region / #compare / #policy / #source 로 바로 열기
 var _h = (location.hash || "").replace("#", "");
+if(onlyExplore) _h = "explore";
 if(pages.indexOf(_h) >= 0) setTimeout(function(){ gotoPage(_h); }, 0);
 $$("#nav button").forEach(function(b){ b.onclick = function(){ gotoPage(b.getAttribute("data-pg")); }; });
 
