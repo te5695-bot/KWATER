@@ -5,6 +5,8 @@
 const { ApiError } = require("./lib/errors");
 const { createApartmentsRepo } = require("./repo/apartmentsRepo");
 const { createMeasurementsRepo } = require("./repo/measurementsRepo");
+const { createMeCollectionsRepo } = require("./repo/meCollectionsRepo");
+const { createAdminRepo } = require("./repo/adminRepo");
 
 // context.js 는 server/src/ → 프로젝트 루트의 services/*.js (app/data/*.json 로더, 프로세스 내 캐시)
 function loadServices() {
@@ -52,6 +54,8 @@ function createContext({ cfg, db, appDb }) {
 
   const repo = createApartmentsRepo({ db, services, svc });
   repo.measurements = createMeasurementsRepo({ appDb }); // 쓰기 DB 없으면 null
+  repo.meCollections = createMeCollectionsRepo({ appDb }); // 관심 단지·최근 검색(B7)
+  repo.admin = createAdminRepo({ appDb }); // 관리자 발행 이력(B11)
 
   return {
     cfg,

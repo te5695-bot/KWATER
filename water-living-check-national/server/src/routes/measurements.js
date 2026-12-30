@@ -46,14 +46,15 @@ module.exports = async function measurementRoutes(fastify, opts) {
       useState: body.useState,
       containerL: body.containerL,
       seconds: body.seconds,
-      flowLpm
+      flowLpm,
+      samples: body.samples || []
     });
     return { data: { measurement }, statusCode: 201 };
   });
 
   meRoute(fastify, ctx, { method: "GET", url: "/me/measurements" }, ({ request, device }) => {
     const query = parse(meListQuerySchema, request.query);
-    const rows = ctx.repo.measurements.listMeasurements(device.id, { limit: query.limit + 1, cursor: query.cursor });
+    const rows = ctx.repo.measurements.listMeasurements(device.id, { limit: query.limit + 1, cursor: query.cursor, apartmentCode: query.apartmentCode });
     const hasMore = rows.length > query.limit;
     const items = hasMore ? rows.slice(0, query.limit) : rows;
     const nextCursor = hasMore && items.length ? items[items.length - 1].id : null;

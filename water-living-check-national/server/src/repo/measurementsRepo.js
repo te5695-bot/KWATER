@@ -4,6 +4,15 @@
  *  - appDb 가 없으면 null → 측정/인증 라우트는 503 DATA_UNAVAILABLE
  */
 function normalizeRow(r) {
+  let samples = [];
+  if (r.samples_json) {
+    try {
+      const parsed = JSON.parse(r.samples_json);
+      if (Array.isArray(parsed)) samples = parsed.map(Number).filter((n) => Number.isFinite(n));
+    } catch (e) {
+      samples = [];
+    }
+  }
   return {
     id: Number(r.id),
     apartmentCode: r.apartment_code || null,
@@ -14,6 +23,7 @@ function normalizeRow(r) {
     containerL: r.container_l,
     seconds: r.seconds,
     flowLpm: r.flow_lpm,
+    samples,
     sourceType: r.source_type,
     status: "MEASURED",
     createdAt: r.created_at
@@ -44,22 +54,33 @@ function createMeasurementsRepo({ appDb }) {
 
   function createMeasurement(deviceId, m) {
     const now = new Date().toISOString();
+    const samples = Array.isArray(m.samples) && m.samples.length ? JSON.stringify(m.samples) : null;
     const res = appDb
       .prepare(
-        "INSERT INTO measurements (device_id, apartment_code, tap, temp, open_state, use_state, container_l, seconds, flow_lpm, source_type, created_at) " +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'USER', ?)"
+        "INSERT INTO measurements (device_id, apartment_code, tap, temp, open_state, use_state, container_l, seconds, flow_lpm, source_type, created_at, samples_json) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'USER', ?, ?)"
       )
-      .run(deviceId, m.apartmentCode || null, m.tap, m.temp, m.openState, m.useState, m.containerL, m.seconds, m.flowLpm, now);
+      .run(deviceId, m.apartmentCode || null, m.tap, m.temp, m.openState, m.useState, m.containerL, m.seconds, m.flowLpm, now, samples);
     const row = appDb.prepare("SELECT * FROM measurements WHERE id = ?").get(Number(res.lastInsertRowid));
     return normalizeRow(row);
   }
 
-  function listMeasurements(deviceId, { limit, cursor }) {
-    const rows = cursor
-      ? appDb
-          .prepare("SELECT * FROM measurements WHERE device_id = ? AND id < ? ORDER BY id DESC LIMIT ?")
-          .all(deviceId, cursor, limit)
-      : appDb.prepare("SELECT * FROM measurements WHERE device_id = ? ORDER BY id DESC LIMIT ?").all(deviceId, limit);
+  // limit: 개수, cursor: 마지막 id, apartmentCode: 선택 필터(내 기록 중 특정 단지) — 항상 device_id 범위
+  function listMeasurements(deviceId, { limit, cursor, apartmentCode }) {
+    const where = ["device_id = ?"];
+    const args = [deviceId];
+    if (cursor) {
+      where.push("id < ?");
+      args.push(cursor);
+    }
+    if (apartmentCode) {
+      where.push("apartment_code = ?");
+      args.push(apartmentCode);
+    }
+    args.push(limit);
+    const rows = appDb
+      .prepare("SELECT * FROM measurements WHERE " + where.join(" AND ") + " ORDER BY id DESC LIMIT ?")
+      .all(...args);
     return rows.map(normalizeRow);
   }
 

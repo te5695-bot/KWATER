@@ -71,6 +71,17 @@ const measurementBodySchema = z.object({
     .number({ error: "유량(L/min)은 숫자여야 합니다." })
     .min(0.1, "유량은 0.1 L/min 이상이어야 합니다.")
     .max(100, "유량은 100 L/min 이하여야 합니다.")
+    .optional(),
+  // 3회 표본(선택): 각 표본은 0.1~100 L/min, 최대 3개. 대표 유량은 서버가 계산한 flowLpm 을 쓴다.
+  samples: z
+    .array(
+      z.coerce
+        .number({ error: "표본 유량은 숫자여야 합니다." })
+        .min(0.1, "표본 유량은 0.1 L/min 이상이어야 합니다.")
+        .max(100, "표본 유량은 100 L/min 이하여야 합니다."),
+      { error: "표본은 숫자 배열이어야 합니다." }
+    )
+    .max(3, "표본은 최대 3개까지 저장할 수 있습니다.")
     .optional()
 });
 
@@ -85,7 +96,28 @@ const meListQuerySchema = z.object({
     .number({ error: "cursor는 숫자여야 합니다." })
     .int("cursor는 정수여야 합니다.")
     .min(1, "cursor는 1 이상이어야 합니다.")
+    .optional(),
+  // 선택 필터(B8): 내 기록 중 특정 단지 코드만
+  apartmentCode: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,20}$/, "단지 코드는 영문·숫자·-·_ 조합 20자 이하여야 합니다.")
     .optional()
+});
+
+/* ---------- B7: 관심 단지·최근 검색 ---------- */
+const collectionListQuerySchema = z.object({
+  limit: z.coerce
+    .number({ error: "limit은 숫자여야 합니다." })
+    .int("limit은 정수여야 합니다.")
+    .min(1, "limit은 1 이상이어야 합니다.")
+    .max(200, "limit은 200 이하여야 합니다.")
+    .default(100)
+});
+
+/* ---------- B11: 관리자 발행(P3 최소) ---------- */
+const publishBodySchema = z.object({
+  version: z.string().trim().min(1, "version은 1자 이상이어야 합니다.").max(40, "version은 40자 이하여야 합니다.").optional(),
+  note: z.string().trim().max(200, "note는 200자 이하여야 합니다.").optional()
 });
 
 const measurementIdParamSchema = z.object({
@@ -100,5 +132,7 @@ module.exports = {
   measurementsQuerySchema,
   measurementBodySchema,
   meListQuerySchema,
+  collectionListQuerySchema,
+  publishBodySchema,
   measurementIdParamSchema
 };

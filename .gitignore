@@ -13,6 +13,7 @@ water-living-check-national/db/*.sqlite
 water-living-check-national/db/*.sqlite-journal
 water-living-check-national/db/*.sqlite-wal
 water-living-check-national/db/*.sqlite-shm
+water-living-check-national/db/backups/
 water-living-check-national/data/raw/kapt/maintenance_raw.jsonl
 water-living-check-national/data/raw/kapt/collect_*.log
 water-living-check-national/data/raw/kapt/*.tmp

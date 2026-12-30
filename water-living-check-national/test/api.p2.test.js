@@ -302,7 +302,10 @@ test("쓰기 DB — 마이그레이션 1회 적용·WAL·CHECK 제약(유량 0.1
   const dbFile = path.join(TMP_DIR, "schema-check.sqlite");
   const first = openAppDb(dbFile, MIGRATIONS_DIR);
   assert.ok(first.db);
-  assert.deepEqual(first.applied, ["001_init.sql"]);
+  // 현재 있는 마이그레이션 파일이 이름순으로 모두 적용된다(001_init + 이후 추가분)
+  const migrationFiles = fs.readdirSync(MIGRATIONS_DIR).filter((f) => /^\d+_.*\.sql$/i.test(f)).sort();
+  assert.deepEqual(first.applied, migrationFiles);
+  assert.ok(first.applied.includes("001_init.sql"));
   const db = first.db;
   try {
     assert.equal(db.prepare("PRAGMA journal_mode").get().journal_mode, "wal");

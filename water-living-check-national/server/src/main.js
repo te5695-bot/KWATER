@@ -32,6 +32,8 @@ const coverageRoutes = require("./routes/coverage");
 const sourcesRoutes = require("./routes/sources");
 const authRoutes = require("./routes/auth");
 const measurementRoutes = require("./routes/measurements");
+const meCollectionsRoutes = require("./routes/meCollections");
+const adminRoutes = require("./routes/admin");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -58,8 +60,9 @@ const MIME = {
   ".md": "text/markdown; charset=utf-8"
 };
 
-function registerStaticFallback(app, appDir) {
+function registerStaticFallback(app, appDir, cfg) {
   const indexFile = path.join(appDir, "index.html");
+  const cors = cfg && cfg.corsOrigin;
 
   app.setNotFoundHandler((request, reply) => {
     let pathname;
@@ -71,10 +74,10 @@ function registerStaticFallback(app, appDir) {
 
     // /api/* 미지원 경로 → 404 JSON 봉투 (정적 index.html 폴백 금지)
     if (pathname === "/api" || pathname.startsWith("/api/")) {
-      return sendError(reply, 404, "NOT_FOUND", "알 수 없는 API 경로입니다.");
+      return sendError(reply, 404, "NOT_FOUND", "알 수 없는 API 경로입니다.", undefined, cors);
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
-      return sendError(reply, 404, "NOT_FOUND", "요청한 경로를 찾을 수 없습니다.");
+      return sendError(reply, 404, "NOT_FOUND", "요청한 경로를 찾을 수 없습니다.", undefined, cors);
     }
 
     // 정적 파일 (app 디렉터리 밖으로 나가는 경로 차단)
@@ -142,24 +145,25 @@ async function buildApp(overrides) {
 
   // 오류 → { error: { code, message, details? } }
   app.setErrorHandler((err, request, reply) => {
+    const cors = cfg.corsOrigin;
     if (err instanceof ApiError) {
-      return sendError(reply, err.statusCode, err.code, err.message, err.details);
+      return sendError(reply, err.statusCode, err.code, err.message, err.details, cors);
     }
     const status = err && Number.isInteger(err.statusCode) ? err.statusCode : 500;
     if (status === 429 || (err && err.isRateLimit)) {
-      return sendError(reply, 429, "RATE_LIMITED", "요청이 너무 많습니다. 잠시 후 다시 시도하세요.");
+      return sendError(reply, 429, "RATE_LIMITED", "요청이 너무 많습니다. 잠시 후 다시 시도하세요.", undefined, cors);
     }
     if (status === 400 || status === 415) {
-      return sendError(reply, 400, "VALIDATION_ERROR", "요청이 올바르지 않습니다.");
+      return sendError(reply, 400, "VALIDATION_ERROR", "요청이 올바르지 않습니다.", undefined, cors);
     }
     if (status === 404) {
-      return sendError(reply, 404, "NOT_FOUND", "요청한 경로를 찾을 수 없습니다.");
+      return sendError(reply, 404, "NOT_FOUND", "요청한 경로를 찾을 수 없습니다.", undefined, cors);
     }
     if (status >= 400 && status < 500) {
-      return sendError(reply, status, "VALIDATION_ERROR", "요청이 올바르지 않습니다.");
+      return sendError(reply, status, "VALIDATION_ERROR", "요청이 올바르지 않습니다.", undefined, cors);
     }
     if (request && request.log && typeof request.log.error === "function") request.log.error(err);
-    return sendError(reply, 500, "INTERNAL_ERROR", "서버 내부 오류가 발생했습니다.");
+    return sendError(reply, 500, "INTERNAL_ERROR", "서버 내부 오류가 발생했습니다.", undefined, cors);
   });
 
   const routeOpts = { prefix: "/api/v1", ctx };
@@ -171,8 +175,10 @@ async function buildApp(overrides) {
   await app.register(sourcesRoutes, routeOpts);
   await app.register(authRoutes, routeOpts);
   await app.register(measurementRoutes, routeOpts);
+  await app.register(meCollectionsRoutes, routeOpts);
+  await app.register(adminRoutes, routeOpts);
 
-  registerStaticFallback(app, cfg.appDir);
+  registerStaticFallback(app, cfg.appDir, cfg);
 
   app.addHook("onClose", async () => {
     for (const handle of [db, appDb]) {
@@ -200,6 +206,8 @@ async function start() {
   console.log("  수질(시도) " + base + "/api/v1/quality/regions/" + encodeURIComponent("경기도"));
   console.log("  규칙/확보율/출처 " + base + "/api/v1/rules · /coverage · /sources");
   console.log("  내 측정   " + base + "/api/v1/me/measurements (POST /api/v1/auth/device → POST /api/v1/measurements)");
+  console.log("  내 컬렉션 " + base + "/api/v1/me/favorites · /api/v1/me/recent-searches (기기 토큰 필요)");
+  console.log("  관리자    " + base + "/api/v1/admin/publish (ADMIN_TOKEN " + (cfg.adminToken ? "설정됨" : "미설정 → 비활성"));
   console.log("  DB        " + (app.wlc.db ? cfg.dbPath : "없음 → JSON 폴백(services/*.js)"));
   console.log("  쓰기 DB   " + (app.wlc.appDb ? cfg.appDbPath : "사용 안 함(측정 저장 비활성)"));
   return app;

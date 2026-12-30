@@ -15,6 +15,8 @@
     "start:api": "node server/src/main.js",
     "dev:api": "node --watch server/src/main.js",
     "migrate": "node scripts/migrate.js",
+    "verify:measurements": "node scripts/verify_public_measurements.js",
+    "backup": "node scripts/backup_app_db.js",
     "data": "node scripts/refresh_data.js",
     "data:quality": "node scripts/build_water_quality_details.js",
     "build:site": "node site-src/node_modules/esbuild/bin/esbuild site-src/app.js --bundle --external:*.png --minify --outfile=app/app.js --loader:.woff2=file --asset-names=fonts/[name]",
