@@ -4,6 +4,8 @@
 
 - app.js / style.css: 메인 화면, 통합 검색, 물줄기 비교, 수질 확인의 원본
 - state.mjs: `localStorage['wlc3']` 상태 스키마 버전(v2)·기본값·구버전 마이그레이션·`wlc3.bak` 백업
+- ui.js: 화면 공통 헬퍼(`esc`·`fmt`·`bdg`·`BADGE` 6종·`MSG`·`kv`·`link`·`btn`)
+- data.js: 정적 JSON 로더 + 공통 API 계층(`api.request` 쿠키·타임아웃·401 자동 재발급 1회, `ensureDevice`, `loadOnce`)
 - math.mjs / tests.mjs: 계산 및 테스트(계산 10 + 상태 8 = 18 checks)
 - visual.js / fallback.js: 3D 및 WebGL 미지원 시 시각화
 - models.py / *.blend: 원본 모델 (재생성 시 기존 3D 파일 덮어쓰기 주의)

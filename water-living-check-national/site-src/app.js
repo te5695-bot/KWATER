@@ -5,13 +5,12 @@ import {display} from './visual.js'
 import {duration,fill,median,network} from './math.mjs'
 import {store,initData,loadApartment,loadMaintenance,sidoAvg,loadQualityPlants,api} from './data.js'
 import {loadState,isSynced,STATE_KEY} from './state.mjs'
+import {esc,fmt,link,btn,bdg,kv,MSG} from './ui.js'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],main=$('main'),dialog=$('dialog')
 const ico=n=>'<i data-lucide="'+n+'"></i>',icons=()=>createIcons({icons:{Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw}})
-const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
-const fmt=n=>+n.toFixed(2),link=(path,text,cls='')=>'<a class="'+cls+'" href="#/'+path+'">'+text+'</a>',btn=(id,text,cls='soft')=>'<button id="'+id+'" class="'+cls+'">'+text+'</button>'
+/* esc·fmt·link·btn·bdg·kv 는 ui.js 공통 헬퍼(공통 기반 A5) */
 /* '지도에서 찾기'는 기존 대시보드(dashboard.html)의 단지 탐색 페이지만 따로 열어 준다 (?only=explore) */
 const dashLink=(text,cls='blue')=>'<a class="'+cls+'" href="dashboard.html?only=explore#explore">'+text+'</a>'
-const bdg=(type,text)=>'<span class="badge b-'+type+'">'+text+'</span>'
 /* 상태(localStorage['wlc3'])는 state.js 가 스키마 버전(v)·기본값 병합·구버전 마이그레이션을 처리한다 */
 const stateStorage=(()=>{try{return localStorage}catch(e){return null}})()
 let state=loadState(stateStorage),save=()=>{try{stateStorage.setItem(STATE_KEY,JSON.stringify(state))}catch(e){}}
@@ -69,8 +68,7 @@ function search(){let map=route==='map'
  if(map)$('#map').onsubmit=e=>{e.preventDefault();window.open('https://map.naver.com/p/search/'+encodeURIComponent($('#map input').value),'_blank','noopener')}}
 
 const viewport=(i,label='',type='')=>'<div class="scene '+type+'" id="scene'+i+'"><canvas></canvas><span class="load">3D 준비 중</span>'+label+'</div>'
-const kv=(k,v)=>'<tr><th>'+k+'</th><td>'+esc(v==null||v===''?'미확인':v)+'</td></tr>'
-function ageText(d){if(!d)return '미확인';const y=new Date(d);if(isNaN(y))return d;const n=new Date();let a=n.getFullYear()-y.getFullYear();if(n.getMonth()<y.getMonth()||(n.getMonth()===y.getMonth()&&n.getDate()<y.getDate()))a--;return d+' ('+a+'년차)'}
+function ageText(d){if(!d)return MSG.unknown;const y=new Date(d);if(isNaN(y))return d;const n=new Date();let a=n.getFullYear()-y.getFullYear();if(n.getMonth()<y.getMonth()||(n.getMonth()===y.getMonth()&&n.getDate()<y.getDate()))a--;return d+' ('+a+'년차)'}
 function apartment(){let a=aptOf(state.place),full=store.fullByCode&&store.fullByCode.get(state.place),id=state.place,fav=state.fav.includes(id),l=latest(),pm=aptMeas(id)[0],isSample=samples.includes(id)
  const measQ=l?l.q:pm?pm.flow_lpm:null,measSrc=l?'기록':pm?'실측':''
  let sido=a?a.sido:'',avg=sidoAvg(sido)

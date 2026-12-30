@@ -77,8 +77,9 @@ water-living-check-national/
 │  ├─ app.js                  화면·라우터·데이터 연결 로직
 │  ├─ style.css               전체 스타일 (한 줄 압축형, 끝에 마스코트 규칙 추가됨)
 │  ├─ data-badges.css         상태 배지 6색 등
-│  ├─ data.js                 JSON 로더 (store, initData, loadApartment, loadMaintenance, sidoAvg) + API 스위치(api)
-│  ├─ state.mjs               ★ localStorage['wlc3'] 상태 스키마 v2·기본값·마이그레이션(loadState·migrateState·isSynced)
+│  ├─ data.js                 정적 JSON 로더(store, initData, loadApartment, loadMaintenance, sidoAvg) + 공통 API 계층(api.request·ensureDevice·loadOnce, 공통 기반 A1/A3)
+│  ├─ state.mjs               ★ localStorage['wlc3'] 상태 스키마 v2·기본값·마이그레이션(loadState·migrateState·isSynced) — 공통 기반 A2
+│  ├─ ui.js                   ★ UI 공통 헬퍼(esc·fmt·bdg·BADGE 6종·MSG·kv·link·btn) — 공통 기반 A5
 │  ├─ art-compare.svg         art-compare.png 의 원본 SVG
 │  ├─ tests.mjs               계산 10 + 상태 마이그레이션 8 = 18 checks
 │  └─ node_modules/           npm ci 완료(미추적)
@@ -90,13 +91,15 @@ water-living-check-national/
 ├─ server/src/                ★ 백엔드 API v1 (Fastify 5 + zod)
 │  ├─ main.js                 buildApp() export + listen(8080) · 정적 app/ 폴백 · 오류/보안 헤더
 │  ├─ config.js · db.js · appDb.js · context.js   env 설정 · 읽기 DB(readOnly) · 쓰기 DB(app.sqlite, WAL, 마이그레이션 자동 적용) · 공유 ctx
-│  ├─ lib/{http,validate,errors,rules,deviceAuth}.js  봉투·ETag 304 · zod 검증 · 오류 형식 · 익명 기기 토큰 쿠키
+│  ├─ lib/{http,validate,errors,rules,deviceAuth,meRoute}.js  봉투·ETag 304 · zod 검증 · 오류 형식 · 익명 기기 토큰 쿠키 · /me/* 공통 템플릿(meRoute: 인증·레이트리밋·no-store)
 │  ├─ repo/apartmentsRepo.js  FTS5+LIKE 검색·byCode·관리기록 요약(DB/JSON 동일 정규화)
 │  ├─ repo/measurementsRepo.js  devices·measurements 저장/조회/삭제(내 기기만)
 │  └─ routes/{health,apartments,quality,rules,coverage,sources,auth,measurements}.js
 ├─ db/migrations/001_init.sql 쓰기 DB 스키마(devices·measurements CHECK·data_versions) · scripts/migrate.js(npm run migrate)
+├─ test/helpers.js             API 테스트 공통 헬퍼(공통 기반 A4): buildTestApp·makeReq·newDevice·cookieFrom·VALID_BODY·tempDir
 ├─ test/api.v1.test.js · api.p2.test.js  npm run test:api (node --test, 18+8=26건)
-├─ docs/백엔드_설계_가이드.md  백엔드 설계 SSOT (§0에 구현 현황·엔드포인트·환경변수)
+├─ docs/백엔드_설계_가이드.md  백엔드 설계 SSOT (§0에 구현 현황·공통 기반 A1~A6·엔드포인트·환경변수)
+├─ docs/기능추가_체크리스트.md  ★ 새 기능(라우트·마이그레이션·상태·UI·검증·문서) 추가 절차(공통 기반 A6)
 ├─ db/water_living_check.sqlite  읽기 전용 SQLite(60MB, git 미추적 → 없으면 JSON 폴백)
 ├─ db/app.sqlite              쓰기 DB(사용자 측정 기록·기기 토큰, WAL, git 미추적 · 없으면 자동 생성 + 마이그레이션)
 ├─ data/incoming/README.md    새 자료 투입 규칙·컬럼 예시
@@ -164,7 +167,8 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 
 | 커밋 | 내용 |
 |---|---|
-| (이번 커밋) | (C) 공통 기반 A2: `wlc3` 상태 스키마 버전(v2)·기본값 병합·마이그레이션(`site-src/state.mjs`) + 백업(`wlc3.bak`) + 상태 테스트 8건(총 18) |
+| `edb9552` | (C) 공통 기반 A2: `wlc3` 상태 스키마 버전(v2)·기본값 병합·마이그레이션(`site-src/state.mjs`) + 백업(`wlc3.bak`) + 상태 테스트 8건(총 18) |
+| (이번 커밋) | (C) 공통 기반 A1·A3·A4·A5·A6: `api.request` 래퍼(타임아웃·401 자동 재발급 1회·in-flight 캐시)·`meRoute` `/me/*` 템플릿·`test/helpers.js`·`site-src/ui.js`·`docs/기능추가_체크리스트.md` |
 | `4dcf63e` | SuZIP-VSCode ZIP 반영: 건물 유형별(아파트·빌라·원룸·오피스텔·상가) 검색·property-map·브랜드 로고/폰트·추론 근거 비교 + 팀원 P2 API 변경 유지 |
 | `8684b61` | (C) P2 익명 기기 토큰 + 측정 기록 서버 저장(쓰기 DB·마이그레이션·API 4종·프론트 API 스위치) + 테스트 26건 |
 | `251ce13` | (C) `GET /api/v1/*` 읽기 API 골격(P0~P1) + 테스트 18건 + 문서 갱신 |
@@ -192,7 +196,8 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 - [ ] `<title>`·푸터 문구를 水ZIP으로 바꿀지 사용자 확인 대기
 - [ ] (B)가 개선한 수질 페이지 UI를 실제 브라우저로 한 번 더 훑어 회귀 확인 권장
 - [ ] 오프라인 ZIP(`water-living-check-national-offline.zip`)은 코드 변경 후 `scripts/make_offline_zip.ps1` 로 갱신 필요(현재 최신 빌드 반영 여부는 커밋 이력 확인)
-- [ ] 백엔드 P3~P4 미착수: 관리자 ingest/publish(지금은 CLI `npm run data`), 관심 단지·최근 검색 서버 동기화(선택), OAuth(선택), 호스팅·TLS·백업
+- [ ] 백엔드 P3~P4 미착수: 관리자 ingest/publish(지금은 CLI `npm run data`), OAuth(선택), 호스팅·TLS·백업
+- [x] 공통 기반 A1~A6 완료(2026-12-30): 프론트 API 래퍼(`api.request`·타임아웃·401 재발급 1회)·`wlc3` 상태 마이그레이션·`/me/*` 공통 템플릿(`meRoute`)·테스트 헬퍼(`test/helpers.js`)·UI 헬퍼(`site-src/ui.js`)·`docs/기능추가_체크리스트.md`. 다음 기능(관심 단지·최근 검색 서버 동기화 등)은 이 위에 추가
 - [ ] 화면의 단지·수질·규칙 읽기 데이터는 아직 정적 JSON(`data/*.json`) — v1 API로 전환하려면 22,671단지 색인 벌크·정수장 월별 상세 API를 먼저 만들어야 함
 
 ---
@@ -223,6 +228,7 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 - `water-living-check-national/README.md` — 실행·기능·데이터 연결 요약
 - `water-living-check-national/docs/데이터_연결_명세서.md` — 데이터 건수·연결 지점·신규 자료 투입 방법·검증 결과
 - `water-living-check-national/docs/소비자_웹서비스_가이드.md` — 화면별 사용 안내
+- `water-living-check-national/docs/기능추가_체크리스트.md` — 공통 기반(A1~A6) 위에 새 기능을 추가하는 절차·템플릿·회귀 체크리스트
 - `water-living-check-national/README.md` / `site-src/README.md`·`START_HERE.md` — S-Code 원본 구현 메모
 - `water-living-check-national/docs/데이터_사전.md`, `데이터_출처_목록.md`, `데이터_확보율_품질_보고서.md`, `API_연동_설명서.md`, `AI_추론_3D_시뮬레이션.md`
 - `진행상황.md` — 항목별 완료 이력(1~34), `인수인계.md` — 레거시(대시보드) 관련 인수인계

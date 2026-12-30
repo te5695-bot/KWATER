@@ -39,6 +39,7 @@ npm start                 # = node app/server.js, 기본 포트 8080
   - 응답 봉투 `{ data, meta:{ dataVersion, storage:"db"|"json" } }`, 공개 조회 ETag+`max-age=300`(304), 결측은 `null`+`status:"UNKNOWN"`. DB(`db/water_living_check.sqlite`, git 미추적)가 없으면 `app/data/*.json` 폴백. 설계·현황: [`docs/백엔드_설계_가이드.md`](docs/백엔드_설계_가이드.md)
   - **내 측정 기록(P2)**: `POST /api/v1/auth/device`(익명 기기 토큰 httpOnly 쿠키) → `POST /api/v1/measurements`(서버가 `60×용량(L)÷시간(초)` 재계산) · `GET /api/v1/me/measurements` · `DELETE /api/v1/me/measurements/:id`. 쓰기 DB `db/app.sqlite`(WAL, git 미추적, `npm run migrate` 또는 서버 시작 시 자동 마이그레이션), 테스트 `npm run test:api`(26건)
   - 소비자 화면은 `/api/v1/health`가 응답하는 서버(`npm run start:api`)에서만 내 측정 기록을 서버와 동기화하고, GitHub Pages·`file://`·기존 `npm start`에서는 기존 `localStorage` 폴백으로 동작합니다. 단지·수질·규칙 등 읽기 데이터는 정적 JSON(`data/*.json`) 그대로 사용합니다.
+  - **공통 기반(새 기능 추가 전)**: 상태 스키마·마이그레이션 `site-src/state.mjs`(`wlc3`, v2, `wlc3.bak` 백업) · 프론트 API 래퍼 `site-src/data.js`의 `api.request()`(타임아웃·401 시 기기 재발급 1회) · `/me/*` 공통 템플릿 `server/src/lib/meRoute.js` · 테스트 헬퍼 `test/helpers.js` · UI 헬퍼 `site-src/ui.js` · 절차 [`docs/기능추가_체크리스트.md`](docs/기능추가_체크리스트.md)
 
 ### 방법 B — 파일을 그냥 연다 (오프라인 단일 폴더, 선택)
 `app/index.html` 을 더블클릭해도 동작합니다(해시 라우팅 `#/search` 자동 전환). 데이터·3D·폰트 대체까지 모두 로컬 파일이라 네트워크 없이 그대로 동작합니다.
@@ -218,5 +219,6 @@ node collector/05_build_dataset.js
 | [`docs/API_연동_설명서.md`](docs/API_연동_설명서.md) | K-apt 공개 요청 절차, 인증키 발급, OpenAPI·파일 반입, 재수집, 서버 API |
 | [`docs/AI_추론_3D_시뮬레이션.md`](docs/AI_추론_3D_시뮬레이션.md) | AI 추론 규칙(R1~R6)·국내 사례 원본 대조·데이터 4분류·수리식·3D 뷰·검증 대시보드·한계 |
 | [`python/README.md`](python/README.md) | Python 수집·적재 도구 사용법(미검증 안내) |
+| [`docs/기능추가_체크리스트.md`](docs/기능추가_체크리스트.md) | 공통 기반(A1~A6) 위에 새 기능(라우트·마이그레이션·상태·UI) 추가하는 절차·템플릿·회귀 체크리스트 |
 | `docs/screenshots/` | 대시보드 화면 캡처 (`08~17_sim3d_*.png` = 기존 AI 추론·3D 탭, 16 = 물 잘 나오는지 확인 카드, 17 = 단지 비교 3D / `18~23_x3_*.png` = 새 Premium Water Digital Twin 6장면: 샤워기·아파트·비교·물통·배관·사례) |
 | [`app/models/README.md`](app/models/README.md) | Blender GLB 폴더 안내 — 현재 GLB 없음(절차 모델 동작), 생성 명령 `npm run models` |

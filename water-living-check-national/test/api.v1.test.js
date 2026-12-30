@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { buildApp } = require("../server/src/main.js");
+const { buildTestApp } = require("./helpers.js");
 
 const ROOT = path.resolve(__dirname, "..");
 const DB_PATH = path.join(ROOT, "db", "water_living_check.sqlite");
@@ -21,8 +21,8 @@ let jsonApp = null;
 
 before(async () => {
   // 읽기 API 계약 테스트: 쓰기 DB(db/app.sqlite)는 열지 않는다(측정 테스트는 api.p2.test.js)
-  app = await buildApp({ appDbPath: null, rateLimitMax: 10000, logger: false });
-  jsonApp = await buildApp({ dbPath: null, appDbPath: null, rateLimitMax: 10000, logger: false });
+  app = await buildTestApp({ appDbPath: null });
+  jsonApp = await buildTestApp({ dbPath: null, appDbPath: null });
 });
 
 after(async () => {
@@ -358,7 +358,7 @@ test("정적 서빙 — app/ 파일·SPA 폴백·경로 탈출 차단", async ()
 
 /* ---------- 11. 레이트리밋 ---------- */
 test("레이트리밋 — 초과 시 429 RATE_LIMITED 봉투, health 는 제외", async () => {
-  const limited = await buildApp({ appDbPath: null, rateLimitMax: 2, rateLimitWindow: "1 minute", logger: false });
+  const limited = await buildTestApp({ appDbPath: null, rateLimitMax: 2, rateLimitWindow: "1 minute" });
   try {
     const r1 = await get(limited, "/api/v1/rules");
     const r2 = await get(limited, "/api/v1/rules");

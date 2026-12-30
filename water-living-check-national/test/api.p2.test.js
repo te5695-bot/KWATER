@@ -8,73 +8,41 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 
-const { buildApp } = require("../server/src/main.js");
 const { openAppDb } = require("../server/src/appDb.js");
+const {
+  ROOT,
+  MIGRATIONS_DIR,
+  VALID_BODY,
+  tempDir,
+  tempAppDb,
+  removeDir,
+  buildTestApp,
+  cookieFrom,
+  makeReq,
+  newDevice: issueDevice
+} = require("./helpers.js");
 
-const ROOT = path.resolve(__dirname, "..");
-const MIGRATIONS_DIR = path.join(ROOT, "db", "migrations");
-const TMP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "wlc-p2-"));
-const APP_DB = path.join(TMP_DIR, "app.sqlite");
-
-const VALID_BODY = {
-  apartmentCode: "A13003404",
-  tap: "욕실 샤워기",
-  temp: "냉수",
-  openState: "완전 개방",
-  useState: "단독 사용",
-  containerL: 2,
-  seconds: 14.9 // 60×2÷14.9 = 8.053… → 8.05 L/min
-};
+const TMP_DIR = tempDir("wlc-p2-");
+const APP_DB = tempAppDb(TMP_DIR);
 
 let app = null;
+let req = null;
 let cookieA = null;
 let cookieB = null;
 
 before(async () => {
-  app = await buildApp({ appDbPath: APP_DB, rateLimitMax: 10000, logger: false });
+  app = await buildTestApp({ appDbPath: APP_DB });
+  req = makeReq(app);
 });
 
 after(async () => {
   if (app) await app.close();
-  fs.rmSync(TMP_DIR, { recursive: true, force: true });
+  removeDir(TMP_DIR);
 });
 
-function cookieFrom(res) {
-  const sc = res.headers["set-cookie"];
-  const list = Array.isArray(sc) ? sc : sc ? [sc] : [];
-  for (const raw of list) {
-    const m = /wlc_device=([^;]+)/.exec(raw);
-    if (m) return { raw, token: m[1], header: "wlc_device=" + m[1] };
-  }
-  return null;
-}
-
-async function req(method, url, { body, cookie, headers } = {}) {
-  const h = Object.assign({}, headers || {});
-  if (cookie) h.cookie = cookie;
-  const opts = { method, url, headers: h };
-  if (body !== undefined) opts.payload = body;
-  const res = await app.inject(opts);
-  let json = null;
-  try {
-    json = JSON.parse(res.body);
-  } catch (e) {
-    json = null;
-  }
-  return { res, json };
-}
-
-async function newDevice() {
-  const { res, json } = await req("POST", "/api/v1/auth/device");
-  assert.equal(res.statusCode, 201);
-  const c = cookieFrom(res);
-  assert.ok(c, "Set-Cookie wlc_device 필요");
-  assert.equal(json.data.created, true);
-  return { cookie: c.header, token: c.token, raw: c.raw, deviceId: json.data.deviceId };
-}
+const newDevice = () => issueDevice(req);
 
 async function createMeasurement(cookie, body) {
   return req("POST", "/api/v1/measurements", { body, cookie });
@@ -367,7 +335,7 @@ test("쓰기 DB — 마이그레이션 1회 적용·WAL·CHECK 제약(유량 0.1
 
 /* ---------- 6. 쓰기 DB 비활성 ---------- */
 test("쓰기 DB 없음(appDbPath:null) — 토큰·측정 API는 503 DATA_UNAVAILABLE", async () => {
-  const noWrite = await buildApp({ appDbPath: null, rateLimitMax: 10000, logger: false });
+  const noWrite = await buildTestApp({ appDbPath: null });
   try {
     const auth = await noWrite.inject({ method: "POST", url: "/api/v1/auth/device" });
     assert.equal(auth.statusCode, 503);

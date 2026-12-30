@@ -1,12 +1,12 @@
 /* 사용자 측정 기록(P2) — 모두 익명 기기 토큰 필요, Cache-Control: no-store
+ *  라우트 공통 처리(인증 requireDevice · 레이트리밋 · no-store 응답)는 lib/meRoute.js 템플릿을 쓴다(공통 기반 A3).
  *  POST   /api/v1/measurements          내 측정 저장(서버가 60×용량(L)÷시간(초) 로 유량 재계산)
  *  GET    /api/v1/me/measurements       내 기록 목록(cursor 페이지네이션, 내 기기 것만)
  *  DELETE /api/v1/me/measurements/:id   내 기록 삭제(남의 기록 id 는 404)
  *  사용자 측정은 source_type='USER' · status='MEASURED' 이며 단지 공개 통계와 섞지 않는다.
  */
 const { ApiError } = require("../lib/errors");
-const { sendData } = require("../lib/http");
-const { requireDevice } = require("../lib/deviceAuth");
+const { meRoute } = require("../lib/meRoute");
 const { parse, measurementBodySchema, meListQuerySchema, measurementIdParamSchema } = require("../lib/validate");
 
 const FLOW_MIN = 0.1;
@@ -16,8 +16,7 @@ const FLOW_TOLERANCE = 0.05; // 클라이언트가 보낸 flowLpm 과 서버 계
 module.exports = async function measurementRoutes(fastify, opts) {
   const { ctx } = opts;
 
-  fastify.post("/measurements", { config: { rateLimit: ctx.writeRateLimit() } }, async (request, reply) => {
-    const device = requireDevice(ctx, request);
+  meRoute(fastify, ctx, { method: "POST", url: "/measurements", write: true }, ({ request, device }) => {
     const body = parse(measurementBodySchema, request.body);
 
     // 서버 재계산(클라이언트 값을 신뢰하지 않는다)
@@ -49,24 +48,22 @@ module.exports = async function measurementRoutes(fastify, opts) {
       seconds: body.seconds,
       flowLpm
     });
-    return sendData(request, reply, { measurement }, ctx, { cache: "no-store", statusCode: 201 });
+    return { data: { measurement }, statusCode: 201 };
   });
 
-  fastify.get("/me/measurements", { config: { rateLimit: ctx.rateLimit() } }, async (request, reply) => {
-    const device = requireDevice(ctx, request);
+  meRoute(fastify, ctx, { method: "GET", url: "/me/measurements" }, ({ request, device }) => {
     const query = parse(meListQuerySchema, request.query);
     const rows = ctx.repo.measurements.listMeasurements(device.id, { limit: query.limit + 1, cursor: query.cursor });
     const hasMore = rows.length > query.limit;
     const items = hasMore ? rows.slice(0, query.limit) : rows;
     const nextCursor = hasMore && items.length ? items[items.length - 1].id : null;
-    return sendData(request, reply, { count: items.length, items, nextCursor }, ctx, { cache: "no-store" });
+    return { data: { count: items.length, items, nextCursor } };
   });
 
-  fastify.delete("/me/measurements/:id", { config: { rateLimit: ctx.writeRateLimit() } }, async (request, reply) => {
-    const device = requireDevice(ctx, request);
+  meRoute(fastify, ctx, { method: "DELETE", url: "/me/measurements/:id", write: true }, ({ request, device }) => {
     const { id } = parse(measurementIdParamSchema, request.params);
     const deleted = ctx.repo.measurements.deleteMeasurement(device.id, Number(id));
     if (!deleted) throw new ApiError(404, "NOT_FOUND", "측정 기록을 찾을 수 없습니다.");
-    return sendData(request, reply, { deleted: true, id: Number(id) }, ctx, { cache: "no-store" });
+    return { data: { deleted: true, id: Number(id) } };
   });
 };
