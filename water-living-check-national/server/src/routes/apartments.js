@@ -61,6 +61,13 @@ module.exports = async function apartmentRoutes(fastify, opts) {
     );
   });
 
+  // B9: 단지 색인 벌크 — 검색·자동완성용 22,671단지 경량 목록 { code, name, sido, sigg, road }
+  //  정적 경로 /apartments/index 가 /apartments/:code 보다 우선 매칭된다. ETag + public max-age=300.
+  fastify.get("/apartments/index", { config: { rateLimit: ctx.rateLimit() } }, async (request, reply) => {
+    const r = ctx.repo.index();
+    return sendData(request, reply, r, ctx);
+  });
+
   // 단지 종합(기본정보·지역수질·급수시설·관리기록 요약·실측 요약)
   fastify.get("/apartments/:code", { config: { rateLimit: ctx.rateLimit() } }, async (request, reply) => {
     const { code } = parse(codeParamSchema, request.params);
@@ -84,6 +91,16 @@ module.exports = async function apartmentRoutes(fastify, opts) {
       },
       ctx
     );
+  });
+
+  // B9: 단지 관리기록 요약·분류별 건수 — 급수환경 등급 근거(분류 건수)와 시설 확인 화면용.
+  //  정적 maintenance.json(12MB) 대신 단지별로 내려준다. 없는 단지 404.
+  fastify.get("/apartments/:code/maintenance", { config: { rateLimit: ctx.rateLimit() } }, async (request, reply) => {
+    const { code } = parse(codeParamSchema, request.params);
+    const apt = ctx.repo.byCode(code);
+    if (!apt) throw new ApiError(404, "NOT_FOUND", "단지를 찾을 수 없습니다.");
+    const m = ctx.repo.maintenanceSummary(code);
+    return sendData(request, reply, Object.assign({ apartmentId: code }, m), ctx);
   });
 
   // 공개 실측(검증 완료)만. 없으면 [] + status UNKNOWN

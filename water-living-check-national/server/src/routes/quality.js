@@ -9,6 +9,13 @@ const { parse, sidoParamSchema } = require("../lib/validate");
 module.exports = async function qualityRoutes(fastify, opts) {
   const { ctx } = opts;
 
+  // B9: 정수장 월별 법정수질검사 상세(app/data/water_quality_plants.json) — 수질 확인 화면용.
+  //  읽기 DB(water_quality)에는 일부 지표만 있어 아직 JSON 원본을 그대로 응답한다(DB 적재 후 교체 예정).
+  fastify.get("/quality/plants", { config: { rateLimit: ctx.rateLimit() } }, async (request, reply) => {
+    const plants = ctx.svc(() => ctx.services.apartment.load("water_quality_plants"));
+    return sendData(request, reply, plants, ctx);
+  });
+
   fastify.get("/quality/regions/:sido", { config: { rateLimit: ctx.rateLimit() } }, async (request, reply) => {
     const { sido } = parse(sidoParamSchema, request.params);
     const all = ctx.svc(() => ctx.services.waterQuality.all());

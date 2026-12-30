@@ -3,7 +3,8 @@
 // 모든 fetch 는 상대경로(문서 기준)이며 해시 라우팅과 충돌하지 않는다.
 //
 // 규칙(새 기능도 이 규칙을 따른다):
-//  - 공개 읽기 데이터(단지·수질·규칙 등) = 정적 JSON(data/*.json)을 그대로 사용한다.
+//  - 공개 읽기 데이터(단지 색인·상세·관리기록·규칙·커버리지·정수장 상세) = API 가 있으면 /api/v1(B9),
+//    없으면 정적 JSON(data/*.json) 폴백. 건물 유형 자료(data/properties/*.json)는 아직 정적 JSON 그대로.
 //  - 사용자 데이터(내 측정 기록·관심 단지·최근 검색 등) = /api/v1/me/* (기기 토큰 쿠키)로 저장하고,
 //    API 가 없거나 실패하면(GitHub Pages · file:// · 기존 npm start) 호출부가 localStorage 로 폴백한다.
 //    → api.available 로 분기, api.request() 가 쿠키·타임아웃·401 재발급을 공통 처리한다.
@@ -35,19 +36,45 @@ const loadOnce = (key, fn) => {
   return inflight.get(key);
 };
 
+/* B9 읽기 API 전환: API 가 있으면(npm run start:api) 무거운 읽기 데이터를 /api/v1 에서 받는다.
+ *  - 단지 색인(2.8MB 정적 JSON) → GET /apartments/index
+ *  - 단지 상세(11MB apartments.json) → GET /apartments/:code (loadApartment)
+ *  - 단지 관리기록(12MB maintenance.json) → GET /apartments/:code/maintenance (loadApartmentMaintenance)
+ *  - 정수장 월별 상세 → GET /quality/plants (loadQualityPlants)
+ *  - 규칙·커버리지 → GET /rules · /coverage (여기서 시도)
+ *  API 가 없거나 실패하면(GitHub Pages · file:// · 기존 npm start) 기존 정적 JSON 으로 폴백한다.
+ *  (건물 유형 자료(data/properties/villa-*.json)는 읽기 DB에 없어 아직 정적 JSON 그대로) */
 export async function initData() {
-  const info = { apartments: 0, wq: false, rules: 0, error: null };
-  try {
-    const j = await getJson('data/apartments_index.json');
-    store.idx = (j.rows || []).map(r => ({ id: r[0], name: r[1], sido: r[2], sigg: r[3], road: r[4] }));
-    store.idxByCode = new Map(store.idx.map(a => [a.id, a]));
-    info.apartments = store.idx.length;
-  } catch (e) { store.error = String(e.message || e); info.error = store.error; }
-  try { store.wq = await getJson('data/water_quality.json'); info.wq = true; } catch (e) { }
-  try { const j = await getJson('data/inference_rules.json'); store.rules = j.rules || []; info.rules = store.rules.length; } catch (e) { }
-  try { store.coverage = await getJson('data/coverage.json'); } catch (e) { }
-  try { const j = await getJson('data/measurements.json'); store.measurements = j.items || []; } catch (e) { store.measurements = []; }
+  const info = { apartments: 0, wq: false, rules: 0, error: null, api: false };
   try { info.api = await api.detect(); } catch (e) { info.api = false; }
+
+  // 단지 색인: API 우선, 실패/불가 시 정적 JSON 폴백
+  let idxRows = null;
+  if (info.api) { try { idxRows = await api.listApartmentIndex(); } catch (e) { idxRows = null; } }
+  if (!idxRows) {
+    try {
+      const j = await getJson('data/apartments_index.json');
+      idxRows = (j.rows || []).map(r => ({ code: r[0], name: r[1], sido: r[2], sigg: r[3], road: r[4] }));
+    } catch (e) { store.error = String(e.message || e); info.error = store.error; idxRows = []; }
+  }
+  store.idx = (idxRows || []).map(a => ({ id: a.code, name: a.name, sido: a.sido, sigg: a.sigg, road: a.road }));
+  store.idxByCode = new Map(store.idx.map(a => [a.id, a]));
+  info.apartments = store.idx.length;
+
+  try { store.wq = await getJson('data/water_quality.json'); info.wq = true; } catch (e) { }
+
+  try {
+    if (info.api) { try { store.rules = await api.getRules(); } catch (e) { store.rules = []; } }
+    if (!store.rules || !store.rules.length) { const j = await getJson('data/inference_rules.json'); store.rules = j.rules || []; }
+    info.rules = store.rules.length;
+  } catch (e) { }
+
+  try {
+    if (info.api) { try { store.coverage = await api.getCoverage(); } catch (e) { store.coverage = null; } }
+    if (!store.coverage) store.coverage = await getJson('data/coverage.json');
+  } catch (e) { }
+
+  try { const j = await getJson('data/measurements.json'); store.measurements = j.items || []; } catch (e) { store.measurements = []; }
   store.ready = true;
   return info;
 }
@@ -55,8 +82,8 @@ export async function initData() {
 /* ---------- API v1 (선택): 같은 서버에 /api/v1 이 있으면 사용자 데이터를 서버에 저장한다 ----------
  * - /api/v1/health 가 응답하는 서버(npm run start:api)에서만 available = true
  * - GitHub Pages · file:// · 기존 npm start(app/server.js) 에서는 자동으로 false → localStorage 폴백 유지
- * - 단지·수질·규칙 등 읽기 데이터는 기존 정적 JSON(data/*.json)을 그대로 사용한다
- *   (22,671단지 색인 벌크·정수장 월별 상세는 v1 읽기 API에 아직 없음)
+ * - B9 읽기 API 전환: 단지 색인·상세·관리기록·정수장 상세·규칙·커버리지는 API 우선,
+ *   실패/불가 시 정적 JSON(data/*.json) 폴백(initData·loadApartment·loadApartmentMaintenance·loadQualityPlants)
  *
  * 공통 규칙(A1·A3):
  *  - 모든 사용자 API 호출은 api.request() 를 거친다 → credentials:'same-origin'(httpOnly 쿠키 wlc_device),
@@ -208,10 +235,63 @@ export const api = {
     if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
     const env = await this.request('DELETE', '/me/recent-searches');
     return (env.data && env.data.cleared) || 0;
+  },
+
+  /* ---------- B9 공개 읽기 API(인증 불필요: auth:false) ----------
+   * 무거운 정적 데이터를 /api/v1 로 대체한다. 호출부는 실패 시 정적 JSON 으로 폴백한다. */
+  async listApartmentIndex() {
+    const env = await this.request('GET', '/apartments/index', { auth: false, timeout: 20000 });
+    return (env.data && env.data.items) || [];
+  },
+
+  async getApartment(code) {
+    const env = await this.request('GET', '/apartments/' + encodeURIComponent(code), { auth: false });
+    return env.data;
+  },
+
+  async getApartmentMaintenance(code) {
+    const env = await this.request('GET', '/apartments/' + encodeURIComponent(code) + '/maintenance', { auth: false });
+    return env.data;
+  },
+
+  async getQualityPlants() {
+    const env = await this.request('GET', '/quality/plants', { auth: false });
+    return env.data;
+  },
+
+  async getRules() {
+    const env = await this.request('GET', '/rules', { auth: false });
+    return (env.data && env.data.rules) || [];
+  },
+
+  async getCoverage() {
+    const env = await this.request('GET', '/coverage', { auth: false });
+    return env.data;
   }
 };
 
+// API 응답(apartments/:code)의 apartment → 화면이 쓰는 상세 항목(apartments.json item) 모양으로 변환
+const fullFromApi = a => ({
+  id: a.code, name: a.name, sido: a.sido, sigg: a.sigg, emd: a.emd, road: a.road, jibun: a.jibun,
+  approval: a.useDate, hh: a.households, dong: a.dongCount, heat: a.heatType, corr: a.corridorType,
+  mgmt: a.mgmtType, sale: a.saleType, cat: a.category, phone: a.phone, builder: a.builder,
+  rec: a.records, lat: a.lat, lon: a.lon
+});
+
 export async function loadApartment(code) {
+  // B9: API 가 있으면 단지별 상세만 받는다(11MB apartments.json 대체). 실패 시 정적 JSON 폴백.
+  if (api.available) {
+    if (!store.fullByCode) store.fullByCode = new Map();
+    if (store.fullByCode.has(code)) return store.fullByCode.get(code);
+    try {
+      const d = await api.getApartment(code);
+      if (d && d.apartment) {
+        const full = fullFromApi(d.apartment);
+        store.fullByCode.set(code, full);
+        return full;
+      }
+    } catch (e) { /* 폴백 */ }
+  }
   if (!store.full) {
     await loadOnce('apartments.json', async () => {
       if (store.full) return;
@@ -232,12 +312,37 @@ export async function loadMaintenance() {
   });
 }
 
+// B9: 단지 관리기록 요약(분류별 건수·최근 10건·급수 관련 최근 10건) — API 우선.
+//  반환: { total, waterRelated, categories:[이름], counts:[건수], rows:[[type,date,title,amount,vendor]], waterRows, recentRows, approx }
+//  API 없음/실패 시 null → 호출부가 정적 maintenance.json(loadMaintenance)으로 폴백한다.
+const maintRow = m => [m.type, m.date, m.title, m.amount == null ? null : m.amount, m.vendor || ''];
+export async function loadApartmentMaintenance(code) {
+  if (!api.available) return null;
+  try {
+    const d = await api.getApartmentMaintenance(code);
+    if (!d) return null;
+    const cats = Array.isArray(d.categories) ? d.categories : [];
+    return {
+      total: d.total || 0,
+      waterRelated: d.waterRelated || 0,
+      categories: cats.map(c => c.name),
+      counts: cats.map(c => c.count),
+      waterRows: (d.waterRecent || []).map(maintRow),
+      recentRows: (d.recent || []).map(maintRow),
+      approx: true
+    };
+  } catch (e) { return null; }
+}
+
 // 정수장별 월별 법정수질검사 상세 — scripts/build_water_quality_details.js 가 만든 JSON.
-// (npm run data 는 water_quality.json 만 다시 쓰므로 이 파일은 유지된다.)
+// (npm run data 는 water_quality.json 만 다시 쓰므로 이 파일은 유지된다.) B9: API 우선, 실패 시 정적 JSON.
 export async function loadQualityPlants() {
   if (store.wqPlants) return store.wqPlants;
-  return loadOnce('water_quality_plants.json', async () => {
+  return loadOnce('water_quality_plants', async () => {
     if (store.wqPlants) return store.wqPlants;
+    if (api.available) {
+      try { const d = await api.getQualityPlants(); if (d) { store.wqPlants = d; return store.wqPlants; } } catch (e) { }
+    }
     store.wqPlants = await getJson('data/water_quality_plants.json');
     return store.wqPlants;
   });

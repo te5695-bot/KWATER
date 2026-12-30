@@ -7,6 +7,9 @@ const { WATER_KEYWORDS } = require("../lib/rules"); // 관리기록 물 관련 �
 
 const NOTE_MAINT = "K-apt 공개 입찰·계약 자료입니다. 입찰공고만 있는 항목은 교체 완료가 아닙니다.";
 
+// 관리기록 분류 순서(app/data/maintenance.json 의 cats 와 동일) — 실적 산정(급수환경 등급 근거)이 이 순서의 건수 배열을 쓴다.
+const MAINT_CATEGORIES = ["저수조", "급수펌프", "계량기·동파", "보온", "누수", "수질·세척", "급수배관", "급수설비", "기타"];
+
 const WATER_TITLE_SQL = WATER_KEYWORDS.map((k) => "title LIKE '%" + k + "%'").join(" OR ");
 
 // apartments + apartment_locations + 관리기록 수(records)
@@ -174,10 +177,49 @@ function createApartmentsRepo({ db, services, svc }) {
     return item ? normalizeJsonItem(item) : null;
   }
 
+  // 경량 색인 벌크(B9 읽기 API) — 검색·자동완성용 22,671단지 { code, name, sido, sigg, road }.
+  // DB 있으면 DB, 없으면 app/data/apartments_index.json 폴백(정적 파일과 같은 순서: 시도·시군구·단지명).
+  // 정적 응답이라 앱 인스턴스당 한 번만 만들어 캐시한다.
+  let indexCache = null;
+  function index() {
+    if (indexCache) return indexCache;
+    let items;
+    if (db) {
+      items = db
+        .prepare(
+          "SELECT a.kapt_code, a.kapt_name, a.sido, a.sgg, l.addr_road FROM apartments a " +
+            "LEFT JOIN apartment_locations l ON l.kapt_code = a.kapt_code ORDER BY a.sido, a.sgg, a.kapt_name"
+        )
+        .all()
+        .map((r) => ({ code: nz(r.kapt_code), name: nz(r.kapt_name), sido: nz(r.sido), sigg: nz(r.sgg), road: nz(r.addr_road) }));
+    } else {
+      const j = svc(() => services.apartment.load("apartments_index"));
+      items = (j.rows || []).map((r) => ({ code: nz(r[0]), name: nz(r[1]), sido: nz(r[2]), sigg: nz(r[3]), road: nz(r[4]) }));
+    }
+    indexCache = { count: items.length, items };
+    return indexCache;
+  }
+
+  function maintCategoriesFromDb(code) {
+    const rows = db.prepare("SELECT category, COUNT(*) AS n FROM maintenance_history WHERE kapt_code = ? GROUP BY category").all(code);
+    const counts = new Map(rows.map((r) => [r.category, r.n]));
+    return MAINT_CATEGORIES.map((name) => ({ name, count: counts.get(name) || 0 }));
+  }
+
+  function maintCategoriesFromJson(m, code) {
+    const rec = (m.by || {})[code];
+    const cats = Array.isArray(m.cats) && m.cats.length ? m.cats : MAINT_CATEGORIES;
+    const counts = rec && Array.isArray(rec.c) ? rec.c : null;
+    return cats.map((name, i) => ({ name, count: counts ? Number(counts[i]) || 0 : 0 }));
+  }
+
   function maintenanceSummaryDb(code) {
     const total = db.prepare("SELECT COUNT(*) AS n FROM maintenance_history WHERE kapt_code = ?").get(code).n;
     if (!total) {
-      return { total: 0, waterRelated: 0, recent: [], waterRecent: [], status: "UNKNOWN", note: NOTE_MAINT };
+      return {
+        total: 0, waterRelated: 0, recent: [], waterRecent: [],
+        categories: maintCategoriesFromDb(code), status: "UNKNOWN", note: NOTE_MAINT
+      };
     }
     const cols = "record_type, main_date, title, amount, vendor, keywords, category";
     const recent = db
@@ -193,12 +235,13 @@ function createApartmentsRepo({ db, services, svc }) {
           .all(code, RECENT_LIMIT)
           .map(mapMaintRow)
       : [];
-    return { total, waterRelated, recent, waterRecent, status: "OFFICIAL", note: NOTE_MAINT };
+    return { total, waterRelated, recent, waterRecent, categories: maintCategoriesFromDb(code), status: "OFFICIAL", note: NOTE_MAINT };
   }
 
   function maintenanceSummary(code) {
     if (db) return maintenanceSummaryDb(code);
     const m = svc(() => services.maintenance.byCode(code));
+    const json = svc(() => services.apartment.load("maintenance"));
     const records = (m.records || []).map(mapJsonMaintRecord);
     const water = (m.water_records || []).map(mapJsonMaintRecord);
     return {
@@ -206,12 +249,13 @@ function createApartmentsRepo({ db, services, svc }) {
       waterRelated: m.water_related || 0,
       recent: records.slice(0, RECENT_LIMIT),
       waterRecent: water.slice(0, RECENT_LIMIT),
+      categories: maintCategoriesFromJson(json, code),
       status: m.status || (records.length ? "OFFICIAL" : "UNKNOWN"),
       note: m.note || NOTE_MAINT
     };
   }
 
-  return { search, byCode, maintenanceSummary };
+  return { search, byCode, index, maintenanceSummary };
 }
 
 module.exports = { createApartmentsRepo, ftsQuery };
