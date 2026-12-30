@@ -11,6 +11,7 @@ module.exports = async function healthRoutes(fastify, opts) {
       node: process.version,
       uptime: Math.round(process.uptime()),
       db: Boolean(ctx.db),
+      appDb: Boolean(ctx.appDb),
       storage: ctx.storage,
       dataVersion: ctx.getDataVersion()
     };

@@ -19,6 +19,7 @@ const rateLimit = require("@fastify/rate-limit");
 
 const { loadConfig } = require("./config");
 const { openReadDb } = require("./db");
+const { openAppDb } = require("./appDb");
 const { createContext } = require("./context");
 const { ApiError, errorBody } = require("./lib/errors");
 const { sendError } = require("./lib/http");
@@ -29,6 +30,8 @@ const qualityRoutes = require("./routes/quality");
 const rulesRoutes = require("./routes/rules");
 const coverageRoutes = require("./routes/coverage");
 const sourcesRoutes = require("./routes/sources");
+const authRoutes = require("./routes/auth");
+const measurementRoutes = require("./routes/measurements");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -106,14 +109,16 @@ function registerStaticFallback(app, appDir) {
 async function buildApp(overrides) {
   const cfg = loadConfig(overrides);
   const db = openReadDb(cfg.dbPath);
-  const ctx = createContext({ cfg, db });
+  const openedAppDb = openAppDb(cfg.appDbPath, cfg.migrationsDir);
+  const appDb = openedAppDb.db;
+  const ctx = createContext({ cfg, db, appDb });
 
   const app = Fastify({
     logger: cfg.logger,
     bodyLimit: 16 * 1024, // 요청 본문 16KB 제한(설계 §8)
     trustProxy: false
   });
-  app.decorate("wlc", { cfg, storage: ctx.storage, db: Boolean(db) });
+  app.decorate("wlc", { cfg, storage: ctx.storage, db: Boolean(db), appDb: Boolean(appDb), appliedMigrations: openedAppDb.applied });
 
   await app.register(cookie);
   await app.register(rateLimit, {
@@ -164,13 +169,16 @@ async function buildApp(overrides) {
   await app.register(rulesRoutes, routeOpts);
   await app.register(coverageRoutes, routeOpts);
   await app.register(sourcesRoutes, routeOpts);
+  await app.register(authRoutes, routeOpts);
+  await app.register(measurementRoutes, routeOpts);
 
   registerStaticFallback(app, cfg.appDir);
 
   app.addHook("onClose", async () => {
-    if (db) {
+    for (const handle of [db, appDb]) {
+      if (!handle) continue;
       try {
-        db.close();
+        handle.close();
       } catch (e) {
         /* 이미 닫힘 등 무시 */
       }
@@ -191,7 +199,9 @@ async function start() {
   console.log("  단지 종합 " + base + "/api/v1/apartments/A13003404");
   console.log("  수질(시도) " + base + "/api/v1/quality/regions/" + encodeURIComponent("경기도"));
   console.log("  규칙/확보율/출처 " + base + "/api/v1/rules · /coverage · /sources");
+  console.log("  내 측정   " + base + "/api/v1/me/measurements (POST /api/v1/auth/device → POST /api/v1/measurements)");
   console.log("  DB        " + (app.wlc.db ? cfg.dbPath : "없음 → JSON 폴백(services/*.js)"));
+  console.log("  쓰기 DB   " + (app.wlc.appDb ? cfg.appDbPath : "사용 안 함(측정 저장 비활성)"));
   return app;
 }
 

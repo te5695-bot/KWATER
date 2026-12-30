@@ -4,6 +4,7 @@
  */
 const { ApiError } = require("./lib/errors");
 const { createApartmentsRepo } = require("./repo/apartmentsRepo");
+const { createMeasurementsRepo } = require("./repo/measurementsRepo");
 
 // context.js 는 server/src/ → 프로젝트 루트의 services/*.js (app/data/*.json 로더, 프로세스 내 캐시)
 function loadServices() {
@@ -17,7 +18,7 @@ function loadServices() {
   };
 }
 
-function createContext({ cfg, db }) {
+function createContext({ cfg, db, appDb }) {
   const services = loadServices();
   const storage = db ? "db" : "json";
   let coverage = null;
@@ -50,10 +51,12 @@ function createContext({ cfg, db }) {
   }
 
   const repo = createApartmentsRepo({ db, services, svc });
+  repo.measurements = createMeasurementsRepo({ appDb }); // 쓰기 DB 없으면 null
 
   return {
     cfg,
     db,
+    appDb,
     services,
     storage,
     repo,
@@ -62,6 +65,10 @@ function createContext({ cfg, db }) {
     getDataVersion,
     rateLimit() {
       return { max: cfg.rateLimitMax, timeWindow: cfg.rateLimitWindow };
+    },
+    // 쓰기(저장·삭제·토큰 발급)는 읽기보다 엄격하게: 기본 RATE_LIMIT_MAX=60 → 분당 10회
+    writeRateLimit() {
+      return { max: Math.max(1, Math.floor(cfg.rateLimitMax / 6)), timeWindow: cfg.rateLimitWindow };
     }
   };
 }

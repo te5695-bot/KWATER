@@ -31,9 +31,65 @@ export async function initData() {
   try { const j = await getJson('data/inference_rules.json'); store.rules = j.rules || []; info.rules = store.rules.length; } catch (e) { }
   try { store.coverage = await getJson('data/coverage.json'); } catch (e) { }
   try { const j = await getJson('data/measurements.json'); store.measurements = j.items || []; } catch (e) { store.measurements = []; }
+  try { info.api = await api.detect(); } catch (e) { info.api = false; }
   store.ready = true;
   return info;
 }
+
+/* ---------- API v1 (선택): 같은 서버에 /api/v1 이 있으면 사용자 측정 기록을 서버에 저장한다 ----------
+ * - /api/v1/health 가 응답하는 서버(npm run start:api)에서만 available = true
+ * - GitHub Pages · file:// · 기존 npm start(app/server.js) 에서는 자동으로 false → localStorage 폴백 유지
+ * - 단지·수질·규칙 등 읽기 데이터는 기존 정적 JSON(data/*.json)을 그대로 사용한다
+ *   (22,671단지 색인 벌크·정수장 월별 상세는 v1 읽기 API에 아직 없음)
+ */
+export const api = {
+  base: '/api/v1',
+  available: false,
+  _device: null,
+  async detect() {
+    try {
+      if (location.protocol === 'file:') { this.available = false; return false; }
+      const r = await fetch(this.base + '/health', { headers: { accept: 'application/json' } });
+      const j = r.ok ? await r.json() : null;
+      this.available = !!(j && j.data && j.data.ok);
+    } catch (e) { this.available = false; }
+    return this.available;
+  },
+  ensureDevice() {
+    if (!this.available) return Promise.resolve(false);
+    if (!this._device) {
+      this._device = fetch(this.base + '/auth/device', { method: 'POST', credentials: 'same-origin' })
+        .then(r => r.ok)
+        .catch(() => { this._device = null; return false; });
+    }
+    return this._device;
+  },
+  async listMeasurements() {
+    if (!this.available) return [];
+    await this.ensureDevice();
+    const r = await fetch(this.base + '/me/measurements?limit=100', { credentials: 'same-origin' });
+    if (!r.ok) throw new Error('me/measurements ' + r.status);
+    const j = await r.json();
+    return (j && j.data && j.data.items) || [];
+  },
+  async createMeasurement(body) {
+    if (!this.available) throw new Error('api unavailable');
+    if (!(await this.ensureDevice())) throw new Error('device token');
+    const r = await fetch(this.base + '/measurements', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
+    });
+    if (!r.ok) throw new Error('measurements ' + r.status);
+    const j = await r.json();
+    return j.data.measurement;
+  },
+  async deleteMeasurement(id) {
+    if (!this.available) throw new Error('api unavailable');
+    const r = await fetch(this.base + '/me/measurements/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' });
+    if (r.ok || r.status === 404) return true;
+    throw new Error('delete ' + r.status);
+  }
+};
 
 export async function loadApartment(code) {
   if (!store.full) {

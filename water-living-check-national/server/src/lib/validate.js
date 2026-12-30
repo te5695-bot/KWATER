@@ -46,4 +46,59 @@ const measurementsQuerySchema = z.object({
   scope: z.enum(["public"], { error: "scope는 public만 지원합니다(공개 실측 자료만 제공)." }).default("public")
 });
 
-module.exports = { parse, codeParamSchema, sidoParamSchema, searchQuerySchema, measurementsQuerySchema };
+/* ---------- P2: 사용자 측정 기록 ---------- */
+// 프론트(#/measure) 입력 검증과 같은 기준: 용기 0.01~100L, 시간 0.1~3600초, 유량 0.1~100 L/min
+const measurementBodySchema = z.object({
+  apartmentCode: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,20}$/, "단지 코드는 영문·숫자·-·_ 조합 20자 이하여야 합니다.")
+    .nullable()
+    .optional()
+    .default(null),
+  tap: z.enum(["욕실 샤워기", "세면대", "주방 수도꼭지"], { error: "측정 위치는 욕실 샤워기·세면대·주방 수도꼭지 중 하나여야 합니다." }),
+  temp: z.enum(["냉수", "온수", "혼합수"], { error: "물 온도는 냉수·온수·혼합수 중 하나여야 합니다." }),
+  openState: z.enum(["완전 개방", "부분 개방"], { error: "개방 정도는 완전 개방·부분 개방 중 하나여야 합니다." }),
+  useState: z.enum(["단독 사용", "동시 사용"], { error: "사용 조건은 단독 사용·동시 사용 중 하나여야 합니다." }),
+  containerL: z.coerce
+    .number({ error: "용기 용량(L)은 숫자여야 합니다." })
+    .min(0.01, "용기 용량은 0.01L 이상이어야 합니다.")
+    .max(100, "용기 용량은 100L 이하여야 합니다."),
+  seconds: z.coerce
+    .number({ error: "충전 시간(초)은 숫자여야 합니다." })
+    .min(0.1, "충전 시간은 0.1초 이상이어야 합니다.")
+    .max(3600, "충전 시간은 3600초 이하여야 합니다."),
+  flowLpm: z.coerce
+    .number({ error: "유량(L/min)은 숫자여야 합니다." })
+    .min(0.1, "유량은 0.1 L/min 이상이어야 합니다.")
+    .max(100, "유량은 100 L/min 이하여야 합니다.")
+    .optional()
+});
+
+const meListQuerySchema = z.object({
+  limit: z.coerce
+    .number({ error: "limit은 숫자여야 합니다." })
+    .int("limit은 정수여야 합니다.")
+    .min(1, "limit은 1 이상이어야 합니다.")
+    .max(100, "limit은 100 이하여야 합니다.")
+    .default(20),
+  cursor: z.coerce
+    .number({ error: "cursor는 숫자여야 합니다." })
+    .int("cursor는 정수여야 합니다.")
+    .min(1, "cursor는 1 이상이어야 합니다.")
+    .optional()
+});
+
+const measurementIdParamSchema = z.object({
+  id: z.string().regex(/^[1-9]\d{0,15}$/, "측정 기록 id는 양의 정수여야 합니다.")
+});
+
+module.exports = {
+  parse,
+  codeParamSchema,
+  sidoParamSchema,
+  searchQuerySchema,
+  measurementsQuerySchema,
+  measurementBodySchema,
+  meListQuerySchema,
+  measurementIdParamSchema
+};

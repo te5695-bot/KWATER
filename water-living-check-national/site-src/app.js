@@ -3,7 +3,7 @@ import './data-badges.css'
 import {createIcons,Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw} from 'lucide'
 import {display} from './visual.js'
 import {duration,fill,median,network} from './math.mjs'
-import {store,initData,loadApartment,loadMaintenance,sidoAvg,loadQualityPlants} from './data.js'
+import {store,initData,loadApartment,loadMaintenance,sidoAvg,loadQualityPlants,api} from './data.js'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],main=$('main'),dialog=$('dialog')
 const ico=n=>'<i data-lucide="'+n+'"></i>',icons=()=>createIcons({icons:{Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw}})
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -122,6 +122,24 @@ function experience(){
  all('main input').forEach(r=>r.oninput=update);if(!multi)for(let x of [4,8,12])$('#preset'+x).onclick=()=>{$('#slider').value=x;update()}
  $('#apply').onclick=()=>{state.slots[1]={q,source:'가상'};save();go('compare')}
  $('#water').onclick=e=>{on=!on;e.currentTarget.textContent=on?'물 끄기':'물 켜기';update()};update();animate('room',()=>on?q:0)}
+/* ---------- 내 측정 기록: 서버(API v1) 저장 + localStorage 폴백 ----------
+ * 서버가 /api/v1 을 제공하면(state.logs 의 기록을 서버에 저장·조회·삭제) 실패 시 기존처럼 이 브라우저에만 저장한다. */
+const logPayload=l=>({apartmentCode:aptOf(l.apt)?l.apt:null,tap:l.tap,temp:l.temp,openState:l.open,useState:l.use,containerL:+l.lit,seconds:60*(+l.lit)/(+l.q),flowLpm:+l.q});
+const fromServer=m=>({id:m.id,server:true,name:m.apartmentCode?pName(m.apartmentCode):'내 측정',apt:m.apartmentCode||'',q:m.flowLpm,time:new Date(m.createdAt).toLocaleString('ko-KR'),lit:m.containerL,tap:m.tap,temp:m.temp,open:m.openState,use:m.useState});
+async function syncLogs(){
+ if(!api.available) return false;
+ let changed=false;
+ try{
+  await api.ensureDevice();
+  for(const l of state.logs){
+   if(l.id||!(l.lit>0)||!(l.q>0)||!l.tap||!l.temp||!l.open||!l.use) continue;
+   try{Object.assign(l,fromServer(await api.createMeasurement(logPayload(l))));changed=true}catch(e){}
+  }
+  const rows=await api.listMeasurements(),localOnly=state.logs.filter(l=>!l.id);
+  if(rows.length||changed){state.logs=[...rows.map(fromServer),...localOnly];save();changed=true}
+ }catch(e){}
+ return changed;
+}
 function measure(){
  let vals=[],start=0,interval,q,l
  const select=(id,label,opts)=>'<label>'+label+'<select id="'+id+'">'+opts.split('|').map(n=>'<option>'+n+'</option>').join('')+'</select></label>'
@@ -136,11 +154,12 @@ function measure(){
  timer.onclick=()=>{if(!lit.reportValidity())return;if(start){clearInterval(interval);let t=(performance.now()-start)/1000;start=0;timer.textContent='다시 측정';record(t)}else{start=performance.now();timer.textContent='측정 종료';interval=setInterval(()=>clock.textContent=((performance.now()-start)/1000).toFixed(2),32)}}
  $('#manual').onsubmit=e=>{e.preventDefault();if(!start)record(+$('#manual input').value)}
  cleanup=()=>clearInterval(interval)
- $('#store').onclick=()=>{if(!q||start)return;let l={name:state.place?pName(state.place):'내 측정',apt:state.place||'',q,time:new Date().toLocaleString('ko-KR'),samples:vals,lit:+lit.value}
+ $('#store').onclick=async()=>{if(!q||start)return;let l={name:state.place?pName(state.place):'내 측정',apt:state.place||'',q,time:new Date().toLocaleString('ko-KR'),samples:vals,lit:+lit.value}
  for(let k of ['tap','temp','open','use'])l[k]=$('#'+k).value
+ if(api.available){try{Object.assign(l,fromServer(await api.createMeasurement(logPayload(l))))}catch(e){}}
  state.logs.unshift(l);save();render();$('#logs').scrollIntoView()}
  $('#logs').innerHTML=state.logs.map((l,i)=>`<div class="spaced"><b>${esc(l.name)} · ${fmt(l.q)} L/min ${bdg('measured','실제 측정')}</b><p>${esc([l.time,l.tap,l.temp,l.open,l.use].join(' · '))}</p><div class="row">${btn('demo'+i,'3D 체험')}${l.tap==='욕실 샤워기'?btn('use'+i,'현재 집 적용')+btn('next'+i,'이사 예정지 적용'):''}${btn('del'+i,'삭제','')}</div></div>`).join('')||'<p>저장한 기록은 이 브라우저에서만 볼 수 있어요.</p>'
- state.logs.forEach((l,i)=>{$('#demo'+i).onclick=()=>{state.flow=l.q;save();go('experience')};['use','next'].forEach((id,j)=>{if($('#'+id+i))$('#'+id+i).onclick=()=>{state.slots[j]={name:l.name,apt:l.apt||'',q:l.q,source:'기록'};save();go('compare')}});$('#del'+i).onclick=()=>{state.logs.splice(i,1);save();render()}})}
+ state.logs.forEach((l,i)=>{$('#demo'+i).onclick=()=>{state.flow=l.q;save();go('experience')};['use','next'].forEach((id,j)=>{if($('#'+id+i))$('#'+id+i).onclick=()=>{state.slots[j]={name:l.name,apt:l.apt||'',q:l.q,source:'기록'};save();go('compare')}});$('#del'+i).onclick=async()=>{const l=state.logs[i];if(l&&l.id&&api.available){try{await api.deleteMeasurement(l.id)}catch(e){return}}state.logs.splice(i,1);save();render()}})}
 function info(){
  const quality=route==='quality',facility=route==='facility',analysis=route==='analysis'
  const a=aptOf(state.place),avg=a?sidoAvg(a.sido):null
@@ -319,4 +338,4 @@ function render(){
  ;({search,map:search,recent:search,favorites:search,apartment,measure,compare,experience,'experience/simultaneous':experience,analysis:info,quality:qualityPage,facility:info,sources:info}[route]||home)()
  icons();scrollTo(0,0)}
 window.onhashchange=render;render()
-initData().then(info=>{if(info.apartments||info.rules||info.wq)render()}).catch(()=>{})
+initData().then(info=>{if(info.apartments||info.rules||info.wq)render();return syncLogs()}).then(ch=>{if(ch)render()}).catch(()=>{})
