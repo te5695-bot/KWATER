@@ -11,7 +11,7 @@ const fmt=n=>+n.toFixed(2),link=(path,text,cls='')=>'<a class="'+cls+'" href="#/
 const bdg=(type,text)=>'<span class="badge b-'+type+'">'+text+'</span>'
 let state=JSON.parse(localStorage.getItem('wlc3')||'null')||{cap:2,rate:1,slots:[{q:6},{q:10}],recent:[],fav:[],logs:[],place:'',flow:8}
 const save=()=>localStorage.setItem('wlc3',JSON.stringify(state)),go=p=>location.hash='/'+p
-const names=['현재 집','이사 예정지','후보 단지'],menu={search:'아파트 찾기',experience:'3D 물줄기 체험',quality:'수질 확인',compare:'우리 집과 비교',measure:'직접 측정'}
+const names=['현재 집','이사 예정지','후보 단지'],menu={experience:'3D 물줄기 체험',quality:'수질 확인',compare:'우리 집과 비교'}
 let route,cleanup=()=>{},q0=''
 const title=(name,side='',tag='')=>'<div class="row top"><div class="row"><h1>'+name+'</h1>'+(tag||'')+'</div>'+side+'</div>'
 function page(html){main.innerHTML='<section class="page">'+html+'</section>'}
@@ -51,7 +51,7 @@ function wireSearch(){let form=$('.search'),input=form.querySelector('input'),ou
  function show(){let val=input.value.trim(),arr=searchHits(val);list(out,arr,arr.some(id=>pName(id)===val)?'':val)}
  input.onfocus=input.oninput=show;form.onsubmit=e=>{e.preventDefault();show();out.querySelector('button')?.click()};form.onfocusout=()=>setTimeout(()=>{if(!form.contains(document.activeElement))out.innerHTML=''},160)}
 function search(){let map=route==='map'
- page(title(map?'지도에서 찾기':menu[route]|| (route==='favorites'?'관심 단지':'최근 검색'))+(map?'<form id="map" class="row"><input placeholder="지역명 또는 아파트명" required maxlength="60"><button class="primary">네이버 지도에서 검색</button></form><p class="sub">지도에서 찾은 이름이나 주소를 아래에 입력해 등록하세요.</p>':'')+searchbar()+'<p class="sub">K-apt 공개데이터'+(store.idx.length?' '+store.idx.length.toLocaleString()+'단지':'')+'에서 단지명·지역·도로명주소로 검색합니다. 동·호수는 입력하지 마세요. 가상 예시(가상 단지)와 직접 등록한 이름은 실제 단지와 구분해 표시합니다.</p><div class="grid"><div class="panel"><h2>최근 검색</h2><div id="recent"></div></div><div class="panel"><h2>관심 단지</h2><div id="fav"></div></div></div><div class="panel spaced"><h2>가상 단지 둘러보기</h2><div id="samples"></div></div>')
+ page(title(map?'지도에서 찾기':menu[route]||(route==='favorites'?'관심 단지':route==='search'?'아파트 찾기':'최근 검색'))+(map?'<form id="map" class="row"><input placeholder="지역명 또는 아파트명" required maxlength="60"><button class="primary">네이버 지도에서 검색</button></form><p class="sub">지도에서 찾은 이름이나 주소를 아래에 입력해 등록하세요.</p>':'')+searchbar()+'<p class="sub">K-apt 공개데이터'+(store.idx.length?' '+store.idx.length.toLocaleString()+'단지':'')+'에서 단지명·지역·도로명주소로 검색합니다. 동·호수는 입력하지 마세요. 가상 예시(가상 단지)와 직접 등록한 이름은 실제 단지와 구분해 표시합니다.</p><div class="grid"><div class="panel"><h2>최근 검색</h2><div id="recent"></div></div><div class="panel"><h2>관심 단지</h2><div id="fav"></div></div></div><div class="panel spaced"><h2>가상 단지 둘러보기</h2><div id="samples"></div></div>')
  wireSearch();for(let [id,items] of [['recent',state.recent],['fav',state.fav],['samples',samples]]){list($('#'+id),items);if(!items.length)$('#'+id).innerHTML='<p>아직 기록이 없어요.</p>'}
  if(map)$('#map').onsubmit=e=>{e.preventDefault();window.open('https://map.naver.com/p/search/'+encodeURIComponent($('#map input').value),'_blank','noopener')}}
 
@@ -144,7 +144,7 @@ function info(){
  if(analysis)all('main input').forEach(el=>{let k=(state.place||'')+el.id;el.checked=!!state[k];el.onchange=()=>{state[k]=el.checked;save()}})}
 function render(){
  cleanup();cleanup=()=>{};dialog.close();route=location.hash.slice(2);if(route.startsWith('apartment/')){state.place=decodeURIComponent(route.slice(10));route='apartment'}
- $('header').innerHTML=link('','<svg viewBox="0 0 42 48"><path fill="#076bff" d="M21 0C15 10 2 21 2 30a19 18 0 0038 0C40 21 26 8 21 0Z"/><path fill="white" d="M10 42V28h6V16h11v10h5v16h-9v-8h-4v8Z"/><path stroke="#076bff" stroke-width="3" d="M20 20v4m4-4v4m-4 3v4m4-4v4m-11 0v4m16-4v4"/></svg>Water Living Check','logo')+'<nav>'+Object.entries(menu).map(([k,v])=>link(k,v,route.startsWith(k)?'active':'')).join('')+'</nav><div class="row"><a href="#/favorites" aria-label="관심 단지">'+ico('heart')+'</a><a href="#/recent" aria-label="최근 검색">'+ico('clock-3')+'</a></div>'
+ $('header').innerHTML=link('','<svg viewBox="0 0 42 48" aria-hidden="true"><path fill="#076bff" d="M21 1 0 20h6.5v26.5h29V20H42Z"/><path fill="#fff" d="M21 21c-3.6 5.4-7.6 9.2-7.6 12.9a7.6 7.6 0 0015.2 0c0-3.7-4-7.5-7.6-12.9Z"/></svg>水ZIP','logo')+'<nav>'+Object.entries(menu).map(([k,v])=>link(k,v,route.startsWith(k)?'active':'')).join('')+'</nav><div class="row"><a href="#/favorites" aria-label="관심 단지">'+ico('heart')+'</a><a href="#/recent" aria-label="최근 검색">'+ico('clock-3')+'</a></div>'
  $('footer').innerHTML='Water Living Check · 가상 체험 및 내 측정 기록'+link('sources','자료 출처와 계산 기준')+''
  ;({search,map:search,recent:search,favorites:search,apartment,measure,compare,experience,'experience/simultaneous':experience,analysis:info,quality:info,facility:info,sources:info}[route]||home)()
  icons();scrollTo(0,0)}
