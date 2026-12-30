@@ -209,7 +209,7 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 - [x] B 서버·데이터 계층(페이지 수정과 무관한 것) 완료(2026-12-30): B7 `/api/v1/me/favorites`·`/me/recent-searches` · B8 측정 `samples`·`?apartmentCode=` 필터 · B10 `npm run verify:measurements` · B11 `/api/v1/admin/data-versions`·`/publish`(`ADMIN_TOKEN`) · B12 `npm run backup`·`CORS_ORIGIN`·`docs/운영_배포_가이드.md`
 - [x] B8·B7 화면 연결 완료(2026-12-30): 측정 표본 `samples` 서버 왕복·기록 표시(`measureSamples` 정규화) · 관심 단지·최근 검색 서버 동기화(`data.js` `/me/favorites`·`/me/recent-searches` 메서드, `mergeFavorites`/`mergeRecent`, `syncCollections`, 아파트 코드만·best-effort)
 - [x] B9 읽기 API 전환 완료(2026-12-30): 서버 `GET /apartments/index`(22,671 색인 벌크) · `GET /apartments/:code/maintenance`(관리기록 요약+`categories`) · `GET /quality/plants` — 프론트 `initData`(색인·규칙·커버리지)·`loadApartment`(11MB `apartments.json` 대체)·`loadApartmentMaintenance`(`maintenanceFor`, 12MB `maintenance.json` 대체)·`loadQualityPlants` API 우선, 실패/불가 시 정적 JSON 폴백. 건물 유형 자료(`data/properties/*.json`)는 읽기 DB 미보유로 아직 정적 JSON
-- [ ] B 나머지: B13 신규 소비자 기능(기능 정의 필요)
+- [x] B 끝단 완료(B7·B8·B9·B10·B11·B12). ~~B13 신규 소비자 기능~~ — 기능 정의가 없어 제외(2026-12-30 결정). 새 소비자 기능이 필요하면 별도 항목으로 정의 후 `docs/기능추가_체크리스트.md` 절차로 진행
 - [ ] 화면의 단지·수질·규칙 읽기 데이터는 아직 정적 JSON(`data/*.json`) — v1 API로 전환하려면 22,671단지 색인 벌크·정수장 월별 상세 API를 먼저 만들어야 함
 
 ---
