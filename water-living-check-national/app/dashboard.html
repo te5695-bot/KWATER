@@ -1186,7 +1186,7 @@ function applyLayer(){
       + (layer === "wq" ? '(시도 단위 · 해당 시도 정수장 평균, 단지 공급 정수장 아님 · 회색=정수장 자료 없음)' : '(시군구 채색)') + '</span>';
     lg += '<div class="legend-scale">' + RAMP.map(function(c){return '<i style="background:' + c + '"></i>';}).join("") + '<span style="margin-left:4px">낮음 → 높음</span></div>';
   }
-  lg += '<div style="margin-top:4px">● 점 = 개별 단지(확대 시) · 원 = 묶음(전국 보기에서는 숫자 없음, 확대하면 단지 수 표시 · 클릭하면 그 구역 단지만 목록에 표시, 다시 클릭하면 해제) · 출처: K-apt · 시군구 경계: 공개 행정구역 경계(2026년 신설 시군구 코드는 경계 미반영)</div>';
+  lg += '<div style="margin-top:4px">● 점 = 개별 단지(확대 시) · 원 = 묶음(시군구 단위까지 확대하면 표시, 숫자 = 묶인 단지 수 · 클릭하면 그 구역 단지만 목록에 표시, 다시 클릭하면 해제) · 출처: K-apt · 시군구 경계: 공개 행정구역 경계(2026년 신설 시군구 코드는 경계 미반영)</div>';
   $("#legend").innerHTML = lg;
 }
 
@@ -1317,6 +1317,21 @@ function unitBoxes(){
   (MAP.sig || []).forEach(function(sg){ var b = ringBox(sg.d); if(b) _sigBox[String(sg.code)] = b; });
   (MAP.sido || []).forEach(function(sd){ var b = ringBox(sd.d); if(b) _sidoBox[String(sd.code)] = b; });
 }
+// '시군구 단위까지 확대' 기준 배율: 화면에 들어오는 범위가 가장 큰 시군구 하나 이하가 되는 배율.
+// 이 배율 이상 확대해야 지도에 묶음 원(단지 수)을 표시한다.
+var _sigMinZoom = 0;
+function sigLevelZoom(){
+  if(_sigMinZoom) return _sigMinZoom;
+  unitBoxes();
+  var m = Infinity;
+  for(var c in _sigBox){
+    var b = _sigBox[c], w = Math.max(1, b.x1 - b.x0), h = Math.max(1, b.y1 - b.y0);
+    var fs = Math.min(VW / w, VH / h) * 0.86;
+    if(fs < m) m = fs;
+  }
+  _sigMinZoom = (m === Infinity) ? 4 : m;
+  return _sigMinZoom;
+}
 function parseRings(d){
   return String(d || "").split("|").map(function(r){
     var out = [], ps = r.trim().split(/\s+/);
@@ -1438,6 +1453,14 @@ function _drawMarkers(){
   var items = filtered(true);
   clusterCodes = {};
   clusterInfo = {};
+  // 전국 보기 기본 상태처럼 '시군구 단위'까지 확대하지 않은 상태에서는 묶음 원(단지 수)을 그리지 않는다.
+  // 단, 검색어·필터로 결과가 좁혀진 상태라면 그 결과 위치는 바로 보여준다.
+  var narrowed = !!(state.q.trim() || state.sido || state.sgg || state.age || state.sale || state.favOnly);
+  if(s < sigLevelZoom() && !narrowed){
+    gMarkers.innerHTML = "";
+    if(labelsBox) labelsBox.innerHTML = "";
+    return;
+  }
   var inView = [];
   for(var i=0;i<items.length;i++){
     var a = items[i]; var lat = a[I.LAT], lon = a[I.LON];
