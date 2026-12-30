@@ -19,6 +19,8 @@
     "backup": "node scripts/backup_app_db.js",
     "data": "node scripts/refresh_data.js",
     "data:quality": "node scripts/build_water_quality_details.js",
+    "data:priority": "node scripts/build-supply-priority.cjs",
+    "test:supply": "node scripts/test-supply.cjs",
     "build:site": "node site-src/node_modules/esbuild/bin/esbuild site-src/app.js --bundle --external:*.png --minify --outfile=app/app.js --loader:.woff2=file --asset-names=fonts/[name]",
     "collect:list": "node collector/01_collect_kapt_list.js",
     "collect:detail": "node collector/02_collect_kapt_detail.js",

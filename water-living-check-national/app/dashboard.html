@@ -655,7 +655,8 @@ h1{font-size:clamp(26px,2.5vw,38px);font-weight:850;letter-spacing:-.062em}.sub{
 #mapComparisonFrame{width:100%;height:calc(100% - 62px);border:0;display:block}
 @media(max-width:900px){.top{flex-wrap:wrap;height:auto;padding:8px 3.1%;gap:5px}.main-property-nav{order:3;flex-basis:100%;overflow:auto;gap:20px;padding:8px 0}.topright{margin-left:auto}.map-compare-tray{flex-wrap:wrap}.map-compare-tray .btn{width:100%}.brand-image{height:52px;width:128px}.brand-image img{height:52px;width:249px;transform:translateX(-15px)}}
 </style>
-</head>
+<link rel="stylesheet" href="map-theme.css">
+<link rel="stylesheet" href="supply-grade.css"></head>
 <body>
 
 <header class="top">
@@ -710,7 +711,7 @@ h1{font-size:clamp(26px,2.5vw,38px);font-weight:850;letter-spacing:-.062em}.sub{
 
   <div class="grid" id="grid">
     <aside class="pane listpane">
-      <div class="listhead"><b>단지 목록</b><span id="listCount">-</span></div>
+      <div class="listhead"><b>단지 목록</b><span id="listCount">-</span></div><div class="supply-priority-note">등급 산정 가능 우선 · 자료 확보 순 <a href="index.html#/priority">유형별 10곳</a></div>
       <div class="gridsel hidden" id="gridSel"><span id="gridSelTxt"></span><button id="gridSelClear" title="지도에서 고른 구역 필터 해제">해제 ✕</button></div>
       <div class="list" id="list"></div>
       <div class="pager" id="pager"></div>
@@ -891,6 +892,8 @@ h1{font-size:clamp(26px,2.5vw,38px);font-weight:850;letter-spacing:-.062em}.sub{
 <div class="toast" id="toast"></div>
 
 <script src="data/map_kr.js"></script>
+<script src="data/inlet_pressure.js"></script>
+<script src="data/supply-priority.js"></script><script src="data/supply_assessments.js"></script><script src="supply-environment.js"></script>
 <script src="data/apartments.js"></script>
 <script src="data/history.js"></script>
 <script src="data/water_quality.js"></script>
@@ -1053,14 +1056,16 @@ $("#btnCmp").onclick = function(){ openMapComparison(); };
 
 /* ---------- 목록 ---------- */
 var PAGE_SIZE = 30;
+var aptPriority = new Map();
+window.SUZIPSupply.loadPriority("apartment").then(function(r){aptPriority=r;renderList();});
 function chip(txt, cls){ return '<span class="chip ' + cls + '">' + esc(txt) + '</span>'; }
 function renderList(){
-  var items = filtered();
+  var items = window.SUZIPSupply.prioritize(filtered(),aptPriority,"apartment",function(a){return a[I.CODE]});
   var total = items.length, pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if(state.page > pages) state.page = pages;
   var start = (state.page - 1) * PAGE_SIZE;
   var pageItems = items.slice(start, start + PAGE_SIZE);
-  $("#listCount").textContent = fmt(total) + "개 단지";
+  $("#listCount").textContent = fmt(total) + "개 단지 · 자료 확인 우선";
   var gs = $("#gridSel");
   if(state.cluster){
     gs.classList.remove("hidden");
@@ -1078,7 +1083,7 @@ function renderList(){
       + '<div class="kv"><span class="k">사용승인</span><span class="v">' + (a[I.USE] ? esc(a[I.USE]) : "미확인") + '</span>'
       + '<span class="k">세대수</span><span class="v">' + (a[I.HH] ? fmt(a[I.HH]) + "세대" : "미확인") + '</span>'
       + '<span class="k">분양형태</span><span class="v">' + esc(a[I.SALE] || "미확인") + '</span></div>'
-      + '<div class="chips">' + (a[I.REC] > 0 ? chip("공개기록 " + a[I.REC] + "건", "blue") : chip("공개기록 없음", "na")) + (hh && hh.last ? chip("최근 " + hh.last.slice(0, 7), "ok") : "") + '</div>'
+      + '<div class="chips">' + chip(window.SUZIPSupply.priorityLabel(code,aptPriority), "supply-list-grade") + (a[I.REC] > 0 ? chip("공개기록 " + a[I.REC] + "건", "blue") : chip("공개기록 없음", "na")) + (hh && hh.last ? chip("최근 " + hh.last.slice(0, 7), "ok") : "") + '</div>'
       + '<div class="acts"><button class="btn sm ' + (inc ? "on" : "") + '" data-cmp="' + esc(code) + '">' + (inc ? "비교함 ✓" : "비교함 담기") + '</button></div>'
       + '</article>';
   });
@@ -1106,7 +1111,7 @@ function propertyCmp(){return store.get("wlc3_property_cmp",[]).filter(function(
 function cmpTotal(){return state.cmp.length+propertyCmp().length;}
 function updateCounts(){ $("#favN").textContent = state.favs.length; $("#cmpN").textContent = cmpTotal(); drawMapCompareTray(); }
 function loadComparisonState(){var d=store.get("wlc3",null)||{};d.slots=Array.isArray(d.slots)?d.slots:[{},{}];d.logs=Array.isArray(d.logs)?d.logs:[];d.recent=Array.isArray(d.recent)?d.recent:[];d.fav=Array.isArray(d.fav)?d.fav:[];d.cap=d.cap||2;d.rate=d.rate||1;d.flow=d.flow||8;return d;}
-function aptSlot(code,d){var a=findApt(code),old=d.slots.find(function(x){return x.apt===code;});if(old)return Object.assign({},old);var l=d.logs.find(function(x){return x.apt===code&&x.tap==="욕실 샤워기"&&x.q>0});return {name:a[I.NAME],apt:code,kind:"apartment",address:a[I.ROAD]||a[I.JIBUN]||"",q:l?l.q:null,source:l?"기록":""};}
+function aptSlot(code,d){var a=findApt(code),h=HIST.by[code];if(!a)return {apt:code,kind:"apartment"};return {name:a[I.NAME],apt:code,kind:"apartment",address:a[I.ROAD]||a[I.JIBUN]||"",environmentInput:{id:code,apartment:true,district:a[I.SGG],region:a[I.SIDO]+' '+a[I.SGG],approval:a[I.USE],households:a[I.HH],records:h?h.c:[0,0,0,0,0,0,0,0,0],categories:HIST.cats},q:null,source:""};}
 function setMapHome(code){var d=loadComparisonState();d.slots[0]=aptSlot(code,d);d.place=code;store.set("wlc3",d);toast("현재 집으로 설정했습니다");drawMapCompareTray();if(state.sel)renderDetail(state.sel);}
 function drawMapCompareTray(){
  var el=$("#mapCompareTray");if(!el)return;var d=loadComparisonState(),home=d.slots[0]||{},props=propertyCmp();
@@ -1235,7 +1240,7 @@ function applyLayer(){
     var v = vals[code];
     var col;
     if(layer === "wq"){ col = (v === null || v === undefined) ? "#E7ECF1" : rampColor(v, max); }
-    else { col = v ? rampColor(v, max) : "#E1E9F1"; }
+    else { col = layer === "count" ? "#e3e8ed" : (v ? rampColor(v, max) : "#E1E9F1"); }
     // 검색·목록 선택으로 강조 중이면: 해당 단지가 속한 단위=하늘색, 같은 단위의 나머지 지역=회색
     if(unitHi){
       var on = (unitHi.level === "sig") ? (String(code) === unitHi.code) : (String(code).slice(0, 2) === unitHi.code);
@@ -1257,7 +1262,7 @@ function applyLayer(){
       + (layer === "wq" ? '(시도 단위 · 해당 시도 정수장 평균, 단지 공급 정수장 아님 · 회색=정수장 자료 없음)' : '(시군구 채색)') + '</span>';
     lg += '<div class="legend-scale">' + RAMP.map(function(c){return '<i style="background:' + c + '"></i>';}).join("") + '<span style="margin-left:4px">낮음 → 높음</span></div>';
   }
-  lg += '<div style="margin-top:4px">● 점 = 개별 단지(확대 시) · 원 = 묶음(시군구 단위까지 확대하면 표시, 숫자 = 묶인 단지 수 · 클릭하면 그 구역 단지만 목록에 표시, 다시 클릭하면 해제) · 출처: K-apt · 시군구 경계: 공개 행정구역 경계(2026년 신설 시군구 코드는 경계 미반영)</div>';
+  lg += '<div style="margin-top:4px">● 점 = 개별 단지(확대 시) · 원 = 묶음(숫자 = 묶인 단지 수 · 클릭하면 그 구역 단지만 목록에 표시, 다시 클릭하면 해제) · 출처: K-apt · 시군구 경계: 공개 행정구역 경계(2026년 신설 시군구 코드는 경계 미반영)</div>';
   $("#legend").innerHTML = lg;
 }
 
@@ -1524,14 +1529,7 @@ function _drawMarkers(){
   var items = filtered(true);
   clusterCodes = {};
   clusterInfo = {};
-  // 전국 보기 기본 상태처럼 '시군구 단위'까지 확대하지 않은 상태에서는 묶음 원(단지 수)을 그리지 않는다.
-  // 단, 검색어·필터로 결과가 좁혀진 상태라면 그 결과 위치는 바로 보여준다.
-  var narrowed = !!(state.q.trim() || state.sido || state.sgg || state.age || state.sale || state.favOnly);
-  if(s < sigLevelZoom() && !narrowed){
-    gMarkers.innerHTML = "";
-    if(labelsBox) labelsBox.innerHTML = "";
-    return;
-  }
+  // 전국 보기부터 숫자 클러스터를 보여 준다.
   var inView = [];
   for(var i=0;i<items.length;i++){
     var a = items[i]; var lat = a[I.LAT], lon = a[I.LON];
@@ -1578,8 +1576,8 @@ function _drawMarkers(){
         // 툴팁에는 이 묶음에서 가장 많은 '시도 + 시/군' 한 곳만 표시한다
         var rgTop = topKeys(cc.rg, 1)[0].split("|");
         clusterInfo[keys[k]] = {n: cc.n, sido: rgTop[0], sgg: rgTop[1]};
-        // 전국 보기 기본 상태(확대·이동 전, 필터 없음)에서는 묶음 원 안의 단지 수 숫자를 표시하지 않는다
-        var numTxt = (s <= 1 && !narrowed) ? '' : '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" font-size="' + fs + '">' + (cc.n > 999 ? (Math.round(cc.n/100)/10) + "k" : cc.n) + '</text>';
+        // 묶음 원에 실제 단지 수 표시
+        var numTxt = '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" font-size="' + fs + '">' + (cc.n > 999 ? (Math.round(cc.n/100)/10) + "k" : cc.n) + '</text>';
         h += '<g class="cl mk-cluster' + (state.clusterKey === keys[k] ? ' on' : '') + '" data-key="' + keys[k] + '" data-cx="' + cx + '" data-cy="' + cy + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '"/>' + numTxt + '</g>';
       }
     }
@@ -1716,6 +1714,7 @@ var detailCats=[
  ["records","수도시설 공개 기록","배관 · 펌프 · 저수조 관련 공사 기록","<rect x='5' y='3' width='14' height='18' rx='2'/><path d='M9 7h6M9 11h6M9 15h6'/>"],
  ["regional","지역 단위 참고 정보","지역 단수 · 동파 · 정수장 평균","<path d='M3 19h18M6 16v-5m6 5V5m6 11V8'/>"],
  ["checklist","입주 전 맞춤 확인사항","단지 특성 기반 점검 질문 · 확인 근거","<rect x='4' y='4' width='16' height='17' rx='2'/><path d='m7 10 2 2 3-4m2 3h3m-10 5 2 2 3-4m2 3h3'/>"],
+ ["environment","급수환경 확인","물 사용 수요 · 급수설비 기록 · 지역 통계","<path d='M4 17a8 8 0 1 1 16 0M12 14l4-4M4 19h16'/><circle cx='12' cy='14' r='1.3'/>"],
  ["quality","수질 확인","정수장 검사값 · 수질 기준 · 월별 변화","<path d='M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13Z'/><path d='M8 15a4 4 0 0 0 4 4'/>"]
 ];
 function aptUrl(code,category){return "dashboard.html?only=explore&apt="+encodeURIComponent(code)+(category?"&detail="+encodeURIComponent(category):"")+"#explore";}
@@ -1737,7 +1736,7 @@ function categoryDetail(el,code){
    document.body.classList.remove("detail-page");
    sections.forEach(function(n){n.hidden=true;});
    var cards=document.createElement("div");cards.className="dcategories";
-   cards.innerHTML='<h3 class="dcat-title">단지 정보</h3>'+detailCats.map(function(c){var url=c[0]==="quality"?"index.html?apt="+encodeURIComponent(code)+"#/quality":aptUrl(code,c[0]);return '<a class="dcategory" href="'+esc(url)+'"><span class="dc-icon" aria-hidden="true"><svg viewBox="0 0 24 24">'+c[3]+'</svg></span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></a>';}).join("");
+   cards.innerHTML='<h3 class="dcat-title">단지 정보</h3>'+detailCats.slice().sort(function(a,b){return Number(b[0]==='environment')-Number(a[0]==='environment');}).map(function(c){var url=c[0]==="quality"?"index.html?apt="+encodeURIComponent(code)+"#/quality":aptUrl(code,c[0]);return '<a class="dcategory '+(c[0]==='environment'?'supply-category':'')+'" href="'+esc(url)+'"><span class="dc-icon" aria-hidden="true"><svg viewBox="0 0 24 24">'+c[3]+'</svg></span><strong>'+esc(c[1])+'</strong><small>'+esc(c[2])+'</small></a>';}).join("");
    el.appendChild(cards);
  }
 }
@@ -1822,6 +1821,7 @@ function renderDetail(code){
   });
   h += '<div class="note">확인된 단지 특성과 공개 기록만으로 만든 질문 목록입니다. 실제 점검 결과나 결함 여부를 판단하지 않습니다.</div></div>';
 
+  if(new URLSearchParams(location.search).get("detail")==="environment") h += '<div class="dsec"><h4>급수환경 확인</h4>'+window.SUZIPSupply.render({id:code,apartment:true,district:a[I.SGG],region:a[I.SIDO]+' '+a[I.SGG],approval:a[I.USE],households:a[I.HH],records:d?d.c:[0,0,0,0,0,0,0,0,0],categories:HIST.cats})+'</div>';
   el.innerHTML = h;
   el.scrollTop = 0;
   $("#dCmp").onclick = function(){ toggleCmp(code); };

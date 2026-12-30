@@ -1,0 +1,20 @@
+process.chdir(require('path').join(__dirname,'..'));
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const ctx={window:{},Date,Number,Math,Map,Set};vm.createContext(ctx);
+for(const f of ['app/data/supply_assessments.js','app/data/supply-priority.js','app/supply-environment.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
+const S=ctx.window.SUZIPSupply;
+let x=S.assess({id:'test',apartment:true,region:'서울특별시',approval:'2000-01-01',households:4424,categories:['급수배관','급수펌프','저수조'],records:[4,4,1]});
+assert.equal(x.count,5);assert.equal(x.grade,null);assert.equal(x.assessed,0);assert.ok(Math.abs(x.estimate-1824.63456)<.1);
+assert.equal(S.coverageGrade(5),'A');assert.equal(S.coverageGrade(1),'E');assert.equal(S.coverageGrade(0),null);
+const verify={scope:'building',buildingId:'test',pass:true,criteria:'test-only criteria',sourceUrl:'https://example.test',date:'2026-01-01'};
+const verifiedChecks=Object.fromEntries(['peakSupply','pipes','equipment','continuity'].map(k=>[k,{...verify}]));
+assert.equal(S.assess({id:'test',verifiedChecks}).grade,'A');
+verifiedChecks.pipes.pass=false;assert.equal(S.assess({id:'test',verifiedChecks}).grade,'B');delete verifiedChecks.equipment;assert.equal(S.assess({id:'test',verifiedChecks}).grade,null);
+assert.equal(S.automaticFlow('test',[]).q,null);
+assert.equal(S.automaticFlow('test',[{apartment_id:'test',flow_lpm:8}]).q,null);
+assert.equal(S.automaticFlow('test',[{building_id:'test',flow_lpm:8,measurement_location:'욕실 샤워기',measurement_date:'2026-01-01',source:'test-only source'}]).q,8);
+assert.equal(S.automaticFlow('test',[{building_id:'test',mode:'fixture-inference',reference_flow_lpm:8,reference_dynamic_kpa:100,target_fixture_dynamic_kpa:25,same_non_compensating_fixture:true,measurement_location:'욕실 샤워기',measurement_date:'2026-01-01',source:'test-only source',reference_source:'test',target_pressure_source:'test'}]).q,4);
+const totals=ctx.window.SUZIP_PRIORITY.counts;
+assert.equal(totals.apartment.total,22671);assert.equal(totals.apartment.byCoverage[5],1463);
+for(const [kind,t] of Object.entries(totals)){assert.equal(t.graded,0);assert.equal(ctx.window.SUZIP_PRIORITY.top[kind].length,10);assert.equal(t.byCoverage.reduce((a,b)=>a+b,0),t.total);}
+console.log('Supply checks passed, including grade withholding, fixture-flow guards, and 50 priority candidates.');

@@ -1,14 +1,15 @@
 import './style.css'
 import './data-badges.css'
-import {createIcons,Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw} from 'lucide'
+import {createIcons,Heart,Clock3,MapPin,Map as MapIcon,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw} from 'lucide'
 import {display} from './visual.js'
 import {duration,fill,median,network} from './math.mjs'
 import {store,initData,loadApartment,loadMaintenance,sidoAvg,loadQualityPlants,api} from './data.js'
 import {loadState,isSynced,STATE_KEY} from './state.mjs'
 import {esc,fmt,link,btn,bdg,kv,MSG} from './ui.js'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],main=$('main'),dialog=$('dialog')
-const ico=n=>'<i data-lucide="'+n+'"></i>',icons=()=>createIcons({icons:{Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw}})
+const ico=n=>'<i data-lucide="'+n+'"></i>',icons=()=>createIcons({icons:{Heart,Clock3,MapPin,Map:MapIcon,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw}})
 /* esc·fmt·link·btn·bdg·kv 는 ui.js 공통 헬퍼(공통 기반 A5) */
+
 /* '지도에서 찾기'는 기존 대시보드(dashboard.html)의 단지 탐색 페이지만 따로 열어 준다 (?only=explore) */
 const dashLink=(text,cls='blue')=>'<a class="'+cls+'" href="dashboard.html?only=explore#explore">'+text+'</a>'
 /* 상태(localStorage['wlc3'])는 state.js 가 스키마 버전(v)·기본값 병합·구버전 마이그레이션을 처리한다 */
@@ -33,7 +34,7 @@ const aptMeas=id=>store.measurements.filter(m=>m.apartment_id===id&&m.flow_lpm>0
 const searchbar=()=>'<form class="search">'+ico('map-pin')+'<input aria-label="아파트 검색" maxlength="60" placeholder="아파트 이름이나 주소를 입력해 주세요" autocomplete="off"><button aria-label="검색">'+ico('search')+'</button><div class="results"></div></form>'
 
 function home(){main.innerHTML=`<section class="hero"><div class="copy"><h1>이사하기 전,<span class="mascot" aria-hidden="true"><img src="mascot.png" alt=""></span><br>우리 집 <span class="blue">물</span>부터 확인하세요.</h1><p>아파트 수질과 물 사용 환경을 한곳에서 확인하세요.</p>${searchbar()}<div class="row">${dashLink(ico('map')+'지도에서 찾기','primary')}</div></div><a class="tower" href="#/facility" aria-label="아파트 급수시설 3D 보기"></a></section>
-<section class="services"><h2>어떤 것이 궁금하세요?</h2><div class="grid"><a class="feature" href="dashboard.html?only=explore#explore"><span class="art"></span><b>물이 잘 나올까요?</b><span class="row">3D 물줄기 체험하기 ${ico('arrow-right')}</span></a><a class="feature" href="dashboard.html?only=explore#explore"><span class="art"></span><b>지금 집보다 좋을까요?</b><span class="row">우리 집과 비교하기 ${ico('arrow-right')}</span></a></div><div class="grid tiles2">${[['quality','droplets','수질과 녹물 확인'],['facility','building-2','배관과 저수조 관리']].map(([p,i,t])=>link(p,ico(i)+t,'tile')).join('')}</div></section>`;wireSearch()}
+<section class="services"><h2>어떤 것이 궁금하세요?</h2><div class="grid"><a class="feature" href="dashboard.html?only=explore#explore"><span class="art"></span><b>물이 잘 나올까요?</b><span class="row">3D 물줄기 체험하기 ${ico('arrow-right')}</span></a><a class="feature" href="dashboard.html?only=explore#explore"><span class="art"></span><b>지금 집보다 좋을까요?</b><span class="row">우리 집과 비교하기 ${ico('arrow-right')}</span></a></div></section>`;wireSearch()}
 
 /* 가상 예시 단지(가상 단지로 표시) — 실제 공개데이터(전국 22,671단지)와 구분한다. */
 const samples=['청주 가상단지 · 솔빛마을','청주 가상단지 · 무심천뷰','서울 가상단지 · 한강마을','세종 가상단지 · 나래마을','부산 가상단지 · 바다마을']
@@ -129,70 +130,90 @@ async function propertyDetail(kind,id){
  ['propCurrent','propFuture'].forEach((key,i)=>$('#'+key).onclick=()=>{const old=state.slots.find(x=>x.buildingId===r.id);const slot=old||{name:r.name,buildingId:r.id,kind,address:r.address,q:null,source:''};if(i===0){state.slots[0]=slot;save()}else{let items=JSON.parse(localStorage.getItem('wlc3_property_cmp')||'[]'),apts=JSON.parse(localStorage.getItem('wlc3_cmp')||'[]');if(!items.some(x=>x.buildingId===r.id)){if(items.length+apts.length>=3){alert('비교함에는 최대 3개 건물을 담을 수 있습니다.');return}items.push(slot);localStorage.setItem('wlc3_property_cmp',JSON.stringify(items))}}location.href='dashboard.html?only=explore#explore'});
  }catch(e){if(document.contains(target))target.textContent='건물 자료를 불러오지 못했습니다.'}
 }
-const inferenceFormula=(q,p,actual)=>q*Math.sqrt(actual/p);
-const flowLaw='https://www.law.go.kr/flDownload.do?bylClsCd=110201&flSeq=162694897&gubun=#page=1';
-const flowPhysics='https://www.usbr.gov/tsc/techreferences/mands/wmm/chap02_08.html';
-const flowCompensation='https://www.epa.gov/watersense/showerheads';
-function flowEvidence(s){
- if(s.source==='추론'&&s.evidence){const e=s.evidence;return '<b>조건부 추론 '+fmt(s.q)+' L/min</b><p>Q = '+esc(e.refQ)+' × √('+esc(e.pressure)+' / '+esc(e.refP)+') = '+fmt(s.q)+' L/min</p><p>입력 근거: '+esc(e.note)+'</p><small>동일 비압력보상형 샤워기·동일 개방 조건에서, 샤워기 직전 동수압을 사용한 오리피스 근사. 실제 측정값이 아닙니다.</small>';}
- if(s.source==='실측')return '<b>공개 실측 자료</b><p>연결된 공개 측정자료의 유량값을 그대로 사용합니다. 단지 전체 세대의 유량으로 일반화할 수 없습니다.</p>';
- if(s.source==='입력'&&s.evidence)return '<b>사용자 측정값 '+fmt(s.q)+' L/min</b><p>측정 근거: '+esc(s.evidence.note)+'</p>';
- if(s.source==='기록')return '<b>내 측정 기록</b><p>기기에 저장된 샤워기 실측 기록을 사용합니다.</p>';
- return '<b>산출 불가</b><p>세대 실측 유량, 샤워기 시험 유량과 기준 동수압, 실제 샤워기 직전 동수압이 확인되지 않았습니다.</p>';
-}
 
+// Both the maps and the comparison use the same public-data model.
+const Supply=window.SUZIPSupply;
+const regionByCode=new Map([...(window.WLC_MAP?.sido||[]),...(window.WLC_MAP?.sig||[])].map(x=>[x.code,x]));
+function propertyRegion(r){const g=regionByCode.get(r.regionCode);return g?[g.sidoName,g.name].filter(Boolean).join(' '):'';}
+function autoSlot(s){
+ const id=s.apt||s.buildingId;
+ return {id,kind:s.kind||'apartment',name:s.name||'',address:s.address||''};
+}
+async function environmentInput(s){
+ const id=s.apt||s.buildingId;if(!id)return {kind:s.kind||'',region:''};
+ // The map stores the exact data record already used for its detail page.
+ if(s.environmentInput?.id===id)return s.environmentInput;
+ if(s.apt){
+  const a=aptOf(id),[full,maint]=await Promise.all([loadApartment(id).catch(()=>null),loadMaintenance().catch(()=>null)]);
+  return {id,apartment:true,district:full?.sigg||a?.sigg,region:[full?.sido||a?.sido,full?.sigg||a?.sigg].filter(Boolean).join(' '),approval:full?.approval,households:full?.hh,records:maint?(maint.by?.[id]?.c||maint.cats.map(()=>0)):null,categories:maint?.cats||[]};
+ }
+ if(s.buildingId&&propertyTypes[s.kind]&&s.kind!=='apartment'){
+  await propertyRows(s.kind);
+  const r=propertyMap.get(id);if(r)return Supply.propertyInput(r,s.kind,propertyRegion(r));
+ }
+ return {id,kind:s.kind,region:s.address||''};
+}
 function edit(i){
- const s=state.slots[i],logs=state.logs.filter(l=>l.tap==='욕실 샤워기');
- let kind=s.kind||'apartment',selected=s.buildingId||s.apt||'',chosen=null,displayLimit=40,publicQ=null,ordered=[],token=0;
+ const s=state.slots[i]||{};
+ let kind=s.kind||'apartment',chosen=null,ordered=[],limit=40,token=0,priorityRank=new Map();
  dialog.innerHTML=`<form class="stack"><div class="row top"><h2>${names[i]} 설정</h2><button type="button" id="close">닫기</button></div>
  <label>건물 유형<select id="pKind">${Object.entries(propertyTypes).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>
- <label>건물 검색<input id="nm" maxlength="100" value="${esc(s.name||'')}" placeholder="건물명 또는 지역·도로명주소" autocomplete="off" aria-describedby="aptCount"></label>
+ <label>건물 검색<input id="nm" maxlength="100" value="" placeholder="건물명 또는 지역·도로명주소" autocomplete="off" aria-describedby="aptCount"></label>
  <div id="aptCount" class="apt-picker-count" aria-live="polite"></div><div id="aptChoices" class="apt-picker-list" aria-label="건물 검색 결과"></div><p id="aptPicked" class="apt-picker-picked" aria-live="polite"></p>
- <label>자료 구분<select id="src"><option value="">측정·추론 자료 없음</option><option value="입력">내 실측 유량 입력</option><option value="추론">수압·샤워기 규격으로 추론</option><option value="실측" hidden disabled>공개 실측 자료</option>${logs.map((l,j)=>'<option value="'+j+'">'+esc(l.name)+' · '+fmt(l.q)+' L/min · '+esc(l.temp+' '+l.open+' '+l.time)+'</option>').join('')}</select></label>
- <div id="inferBox" class="stack" hidden><p class="sub">비압력보상형 샤워기만 해당합니다. 제조사 시험값 또는 신뢰 가능한 기준 실측값과 샤워기 직전 실제 동수압을 입력해야 합니다.</p><label>기준 유량 (L/min)<input id="refQ" type="number" min=".01" max="100" step="any" placeholder="제품 시험값"></label><label>기준 동수압 (kPa)<input id="refP" type="number" min=".01" max="10000" step="any" placeholder="시험 조건"></label><label>대상 샤워기 직전 동수압 (kPa)<input id="targetP" type="number" min=".01" max="10000" step="any" placeholder="실측 또는 공식 확인값"></label><label class="row"><input id="fixed" type="checkbox">동일한 비압력보상형 샤워기·개방 조건임을 확인</label><div id="inferResult" class="sub" aria-live="polite"></div></div>
- <label>샤워기 유량 (L/min)<input id="val" type="number" min=".01" max="100" step="any"></label><label id="noteLabel" hidden>측정·추론 입력 근거<input id="evidenceNote" maxlength="200" placeholder="측정일·방법 또는 제품명·시험성적서·수압 자료"></label><small>임의 숫자는 사용하지 않습니다. 입력 근거가 없으면 비교를 보류합니다.</small><button class="primary">비교에 적용</button>${link('measure','직접 측정하기','blue')}</form>`;
- const src=$('#src'),v=$('#val'),n=$('#nm'),choices=$('#aptChoices'),count=$('#aptCount'),picked=$('#aptPicked'),selector=$('#pKind'),publicOption=src.querySelector('option[value="실측"]'),inferBox=$('#inferBox'),noteLabel=$('#noteLabel'),note=$('#evidenceNote'),refQ=$('#refQ'),refP=$('#refP'),targetP=$('#targetP'),fixed=$('#fixed'),inferResult=$('#inferResult');
+ <p class="sub">등급 산정 가능한 건물을 우선 표시하고, 그다음은 공개자료 확인 지표가 많은 순서입니다. 급수환경 등급과 공개자료는 건물을 선택하면 자동으로 연결됩니다. 유량에 필요한 실측 또는 추론 자료가 없는 경우 수치는 만들지 않습니다.</p><button id="applyBuilding" class="primary" disabled>건물 선택 적용</button></form>`;
+ const n=$('#nm'),choices=$('#aptChoices'),count=$('#aptCount'),picked=$('#aptPicked'),selector=$('#pKind'),apply=$('#applyBuilding');
  selector.value=kind;
- function updatePicked(){picked.textContent=chosen?'선택한 건물: '+chosen.name+' · '+chosen.address:n.value.trim()?'목록에서 선택하거나 별칭으로 직접 등록할 수 있어요.':'목록에서 건물을 선택하세요.';}
- function updatePublic(){publicQ=kind==='apartment'&&selected?aptMeas(selected)[0]?.flow_lpm:null;publicOption.hidden=publicOption.disabled=!publicQ;}
- function compute(){if(src.value!=='추론')return;const vals=[refQ,refP,targetP].map(a=>Number(a.value));if(!fixed.checked||vals.some(x=>!Number.isFinite(x)||x<=0)){v.value='';inferResult.textContent='세 입력값과 동일 조건 확인이 필요합니다.';return;}const q=inferenceFormula(...vals);if(!Number.isFinite(q)||q>100||q<.01){v.value='';inferResult.textContent='입력 조건을 확인하세요.';return;}v.value=String(q);inferResult.textContent='조건부 추론: '+fmt(q)+' L/min (실측 아님) · Q = Q기준 × √(P대상 / P기준)';}
- function applySource(reset=true){const l=logs[src.value],inferred=src.value==='추론',manual=src.value==='입력';inferBox.hidden=!inferred;noteLabel.hidden=!(manual||inferred);note.required=manual||inferred;v.disabled=!src.value;v.required=!!src.value;v.readOnly=!!l||src.value==='실측'||inferred;for(const a of [refQ,refP,targetP])a.required=inferred;fixed.required=inferred;if(reset)v.value=l?l.q:src.value==='실측'?(publicQ||''):'';if(l){n.value=l.name;if(l.apt){selected=l.apt;kind='apartment';selector.value=kind;chosen=ordered.find(r=>r.id===selected)||null;}else{selected='';chosen=null;}updatePublic();updatePicked();}if(inferred)compute();}
- function selectBuilding(r){selected=r.id;chosen=r;n.value=r.name;updatePublic();const j=kind==='apartment'?logs.findIndex(l=>l.apt===r.id):-1;src.value=j>=0?String(j):publicQ?'실측':'';note.value='';applySource();updatePicked();showChoices();}
- function showChoices(){if(!document.contains(choices))return;const q=propertyNorm(n.value),rows=q?ordered.filter(r=>propertyMatch(r,q)):ordered;count.textContent=(q?'검색 결과 ':'전체 검색 가능 ')+rows.length.toLocaleString()+'건'+(kind==='room'?' · 원룸 후보 / 방 수 미확인':'');choices.replaceChildren();if(!rows.length){choices.textContent='일치하는 확보 자료가 없습니다.';return;}for(const r of rows.slice(0,displayLimit)){const b=document.createElement('button');b.type='button';b.className='apt-picker-option';b.setAttribute('aria-pressed',String(r.id===selected));const t=document.createElement('b'),d=document.createElement('small');t.textContent=r.name;d.textContent=[r.address,r.road,r.use].filter(Boolean).join(' · ');b.append(t,d);b.onclick=()=>selectBuilding(r);choices.append(b);}if(rows.length>displayLimit){const more=document.createElement('button');more.type='button';more.className='apt-picker-more';more.textContent='더 보기 ('+displayLimit.toLocaleString()+' / '+rows.length.toLocaleString()+')';more.onclick=()=>{const y=choices.scrollTop;displayLimit+=40;showChoices();choices.scrollTop=y};choices.append(more);}}
- async function load(){const current=++token;choices.textContent='건물 목록을 불러오는 중…';count.textContent='';try{const list=await propertyRows(kind);if(current!==token||!document.contains(choices))return;ordered=kind==='apartment'?list.slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')):list;chosen=ordered.find(r=>r.id===selected)||null;updatePicked();showChoices();}catch(e){if(current===token)choices.textContent='자료를 불러오지 못했습니다.';}}
- selector.onchange=()=>{kind=selector.value;selected='';chosen=null;n.value='';displayLimit=40;src.value='';note.value='';updatePublic();applySource();updatePicked();load()};
- n.oninput=()=>{selected='';chosen=null;displayLimit=40;updatePublic();src.value='';note.value='';applySource();updatePicked();showChoices();choices.scrollTop=0};
+ function showPicked(){picked.textContent=chosen?'선택한 건물: '+chosen.name+' · '+chosen.address:'목록에서 건물을 선택하세요.';apply.disabled=!chosen;}
+ function showChoices(){
+  if(!document.contains(choices))return;const q=propertyNorm(n.value),rows=q?ordered.filter(r=>propertyMatch(r,q)):ordered;
+  count.textContent=(q?'검색 결과 ':'전체 검색 가능 ')+rows.length.toLocaleString()+'건 · 자료 확인 우선'+(kind==='room'?' · 원룸 후보 / 방 수 미확인':'');
+  choices.replaceChildren();if(!rows.length){choices.textContent='일치하는 확보 자료가 없습니다.';return;}
+  for(const r of rows.slice(0,limit)){const b=document.createElement('button');b.type='button';b.className='apt-picker-option';b.setAttribute('aria-pressed',String(r.id===chosen?.id));const t=document.createElement('b'),d=document.createElement('small');t.textContent=r.name;d.textContent=[r.address,r.use,Supply.priorityLabel(r.id,priorityRank)].filter(Boolean).join(' · ');b.append(t,d);b.onclick=()=>{chosen=r;n.value=r.name;showPicked();showChoices()};choices.append(b);}
+  if(rows.length>limit){const more=document.createElement('button');more.type='button';more.className='apt-picker-more';more.textContent='더 보기 ('+limit.toLocaleString()+' / '+rows.length.toLocaleString()+')';more.onclick=()=>{const y=choices.scrollTop;limit+=40;showChoices();choices.scrollTop=y};choices.append(more);}
+ }
+ async function load(preselect=''){const current=++token;choices.textContent='건물 목록을 불러오는 중…';count.textContent='';try{const [list,ranking]=await Promise.all([propertyRows(kind),Supply.loadPriority(kind)]);if(current!==token||!document.contains(choices))return;priorityRank=ranking;ordered=Supply.prioritize(list,ranking,kind);chosen=ordered.find(r=>r.id===preselect)||null;showPicked();showChoices()}catch(e){if(current===token)choices.textContent='자료를 불러오지 못했습니다.'}}
+ selector.onchange=()=>{kind=selector.value;n.value='';chosen=null;limit=40;ordered=[];showPicked();load()};
+ n.oninput=()=>{chosen=null;limit=40;showPicked();showChoices();choices.scrollTop=0};
  n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();choices.querySelector('.apt-picker-option')?.focus()}};
- src.onchange=()=>applySource();[refQ,refP,targetP,fixed].forEach(a=>a.oninput=compute);
- updatePublic();src.value=s.q&&s.source==='추론'?'추론':s.q&&s.source==='입력'&&s.evidence?'입력':s.q&&s.source==='실측'&&publicQ?'실측':s.q&&s.source==='기록'?'입력':'';
- if(s.evidence){note.value=s.evidence.note||'';refQ.value=s.evidence.refQ||'';refP.value=s.evidence.refP||'';targetP.value=s.evidence.pressure||'';fixed.checked=s.source==='추론';}if(s.source==='기록')note.value='기존 저장 실측 기록';applySource();if(s.q&&src.value&&src.value!=='추론')v.value=s.q;
  $('#close').onclick=()=>dialog.close();
- dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(src.value==='추론'){compute();if(!v.value){inferResult.textContent='근거가 충분하지 않아 추론할 수 없습니다.';return;}}const l=logs[src.value],source=l?'기록':src.value,q=v.disabled?null:Number(v.value),evidence=source==='추론'?{refQ:Number(refQ.value),refP:Number(refP.value),pressure:Number(targetP.value),note:note.value.trim()}:source==='입력'?{note:note.value.trim()}:null;if((source==='추론'||source==='입력')&&!evidence.note.trim())return;state.slots[i]={name:n.value.trim(),kind,apt:kind==='apartment'?selected:'',buildingId:kind!=='apartment'?selected:'',address:chosen?.address||s.address||'',q,source,evidence};if(kind==='apartment'&&selected)state.recent=[selected,...state.recent.filter(id=>id!==selected)].slice(0,15);save();dialog.close();render()};
- dialog.showModal();load();
+ dialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(!chosen)return;const r=chosen;state.slots[i]={name:r.name,kind,apt:kind==='apartment'?r.id:'',buildingId:kind==='apartment'?'':r.id,address:r.address,q:null,source:'',...(kind!=='apartment'?{environmentInput:Supply.propertyInput(r,kind,propertyRegion(r))}:{})};if(kind==='apartment')state.recent=[r.id,...state.recent.filter(id=>id!==r.id)].slice(0,15);save();dialog.close();render()};
+ dialog.showModal();load(s.apt||s.buildingId||'');
 }
+let compareRevision=0;
 function compare(){
- let slots=state.slots;for(const s of slots){if(s.source==='가상'||!s.source||s.source==='입력'&&!s.evidence){s.q=null;s.source='';}}save();let cap=state.cap,valid=slots.every(s=>s.q),sim=slots.some(s=>s.q&&s.source==='추론'),times=slots.map(s=>s.q?duration(cap,s.q):0),total=Math.max(...times),diff=fmt(total-Math.min(...times)),triple=slots.length===3
- let miss=slots.findIndex(s=>!s.q),missApt=miss>=0&&(slots[miss].apt||slots[miss].buildingId)
- page(title('물줄기 비교','<div class="row"><b>물통 크기</b><div class="seg">'+[2,5,10].map(n=>btn('cap'+n,n+'L',n===cap?'selected':'')).join('')+'</div></div>',!valid?bdg('unknown','추가 확인 필요'):sim?bdg('simulation','조건부 추론 포함'):slots.some(s=>s.source==='실측')?bdg('measured','실측 자료 비교'):bdg('measured','사용자 측정값 비교'))+`<div class="grid duo ${triple?'tri':''}">${slots.map((s,i)=>'<div class="view">'+viewport(i,'<button class="label" id="edit'+i+'">'+names[i]+(s.name?'<small>'+esc(s.name)+'</small>':'')+'<b>'+(s.q?fmt(s.q)+' L/min':'값 설정')+'</b><small>'+(s.q?(s.source==='입력'?'사용자 실측':s.source==='추론'?'조건부 추론':s.source)+' · 수정':'측정자료 없음')+'</small></button><span class="reading"></span>')+'<div class="base">'+cap+'L 충전 시간<b>'+(s.q?fmt(times[i])+'초':'미확인')+'</b></div></div>').join('')}</div>
+ const rev=++compareRevision,slots=state.slots;
+ page(title('물줄기 비교')+'<div class="panel compare-loading">선택한 건물의 급수환경 근거를 불러오는 중입니다…</div>');
+ if(!store.ready)return;
+ Promise.all(slots.map(async s=>{
+  let input;try{input=await environmentInput(s)}catch(e){input={id:s.apt||s.buildingId,kind:s.kind,region:''}}
+  const info=autoSlot(s),assessment=Supply.assess(input),flow=info.id?Supply.automaticFlow(info.id,store.measurements):{q:null,source:'건물 미선택',note:'건물을 선택하면 공개자료를 자동 확인합니다.'};
+  return {...info,assessment,flow};
+ })).then(data=>{if(route==='compare'&&rev===compareRevision)buildCompare(data)});
+}
+function buildCompare(data){
+ const cap=state.cap,valid=data.length>=2&&data.every(s=>s.flow.q>0),times=data.map(s=>s.flow.q?duration(cap,s.flow.q):null),total=valid?Math.max(...times):0,diff=valid?fmt(total-Math.min(...times)):null,triple=data.length===3;
+ const titleTag=bdg(valid?'measured':'unknown',valid?'확인된 유량 자동 비교':'공공자료 자동 연동');
+ page(title('물줄기 비교','<div class="row"><b>물통 크기</b><div class="seg">'+[2,5,10].map(n=>btn('cap'+n,n+'L',n===cap?'selected':'')).join('')+'</div></div>',titleTag)+
+ `<div class="compare-notice"><div><b>급수환경 평가와 물줄기 비교</b><p>건물을 선택하면 공공자료를 자동으로 불러옵니다. 급수환경 추정 등급은 실제 수압·유량과 다르며, 확인 가능한 실측·추론 자료가 있을 때만 물줄기를 재생합니다.</p></div></div>
+ <div class="grid duo auto-comparison ${triple?'tri':''}">${data.map((s,i)=>'<div class="auto-side"><div class="view">'+viewport(i,'<button class="label" id="edit'+i+'">'+names[i]+'<small>'+esc(s.name||'건물 선택')+'</small><b>'+(s.flow.q?fmt(s.flow.q)+' L/min':'유량 미측정')+'</b><small>'+esc(s.flow.source)+' · 건물 변경</small></button><span class="reading"></span>')+'<div class="base">'+cap+'L 충전 시간<b>'+(times[i]!=null?fmt(times[i])+'초':'산출 불가')+'</b></div></div><div class="auto-evidence"><div class="auto-title"><h3>'+esc(s.name||names[i])+'</h3><small>'+esc(s.address)+'</small></div>'+(s.id?Supply.compact(s.assessment):'<div class="panel"><p>지도 또는 검색에서 비교할 건물을 선택해 주세요.</p></div>')+'<div class="auto-flow-note"><b>'+esc(s.flow.source)+'</b><p>'+esc(s.flow.note)+'</p>'+(s.flow.url&&/^https?:\/\//.test(s.flow.url)?'<a href="'+esc(s.flow.url)+'" target="_blank" rel="noopener">측정 원문</a>':'')+'</div></div></div>').join('')}</div>
  <div class="bar">${btn('reset',ico('rotate-ccw'),'')}${btn('play','','primary')}<input aria-label="재생 시간" id="seek" type="range" min="0" max="${total}" step=".01" value="0"><b id="time"></b><select id="speed" aria-label="재생 속도"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>${btn('full',ico('maximize'),'')}</div>
- <div class="center"><h2>${!valid?(missApt?'해당 단지의 실제 세대 유량 측정자료가 확보되지 않았습니다.':'실측값 또는 근거 있는 추론값을 입력하세요.'):(triple?'가장 빠른 집과 느린 집은 ':'같은 물통을 채우는 데 ')+'<span class="blue">'+diff+'초</span> 차이가 나요.'}</h2>${!valid&&missApt?'<p class="sub">실측 자료가 없으면 샤워기 시험 유량·기준 동수압·대상 동수압을 확인해 추론하세요. 자료가 부족하면 수치 비교를 보류합니다.</p><div class="row center">'+btn('missEdit','측정 또는 추론 입력')+link('measure','직접 측정하기','blue')+'</div>':''}<div class="row center">${slots.map((s,i)=>btn('set'+i,names[i]+' 설정')).join('')}${btn('swap',ico('refresh-cw')+'좌우 교체')}${btn('third',triple?'세 번째 단지 빼기':'+ 단지 추가')}${link('measure','직접 측정','blue')}</div><p class="sub">유량을 시각화한 비교입니다. 수압·수질 판정이나 세대별 실측 대체가 아닙니다.</p></div><section class="panel flow-evidence"><h2>유량 산출 근거</h2><div class="grid">${slots.map((s,i)=>'<div><h3>'+esc(s.name||names[i])+'</h3>'+flowEvidence(s)+'</div>').join('')}</div><p><b>공개자료의 한계:</b> 기존 K-apt 22,671단지에는 세대 유량 실측 0건, 급수방식 자료 미확보. 건물명·연식·지역만으로 유량을 특정하거나 서열화하지 않습니다.</p><p><b>법정 참고 기준:</b> 수도법 시행규칙 별표 1의 샤워용 절수설비는 공급수압 98 kPa에서 7.5 L/min 이하(해당 시설 기준)입니다. 이 값은 개별 건물 유량의 평균·예측치가 아니므로 자동 적용하지 않습니다. <a href="${flowLaw}" target="_blank" rel="noopener">원문</a></p><p><b>조건부 추론:</b> Q대상 = Q기준 × √(P대상/P기준). 같은 비압력보상형 기기에 한한 오리피스 근사. 압력보상형, 혼합밸브·배관손실, 온도·동시 사용은 별도 확인 필요. <a href="${flowPhysics}" target="_blank" rel="noopener">USBR 수리학 근거</a> · <a href="${flowCompensation}" target="_blank" rel="noopener">EPA 압력보상 설명</a></p><p><b>직접 측정:</b> Q = 60 × 용기 용량(L) / 충전시간(초). 같은 조건에서 3회 측정 후 중앙값을 권장합니다.</p></section><details class="panel"><summary>시설과 수질 비교</summary><div class="scroll"><table><tr><th>확인 항목</th>${slots.map((s,i)=>'<th>'+esc(s.name||names[i])+'</th>').join('')}</tr>${['급수방식','배관 교체','수질검사 지점·결과','최근 공사'].map(t=>'<tr><td>'+t+'</td>'+slots.map(s=>{const a=s.apt?aptOf(s.apt):null;return '<td>'+(a?(t==='수질검사 지점·결과'&&sidoAvg(a.sido)?esc(a.sido)+' 정수장 평균(지역 참고)':'공식 자료 미확인'):'공식 자료 미연결')+'</td>'}).join('')+'</tr>').join('')}</table></div>${link('analysis','확인할 질문 보기','blue')}</details>`)
- let t=0,playing=false,seek=$('#seek'),play=$('#play'),views=slots.map((s,i)=>display($('#scene'+i),'compare')),stamp=performance.now(),frame,readings=all('.reading')
- const clock=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(Math.floor(x%60)).padStart(2,'0')
- function toggle(on){playing=on;play.innerHTML=ico(on?'pause':'play')+(on?'일시정지':!valid?'자료 입력':t>=total?'다시 재생':t?'계속 재생':'동시에 물 틀기');icons()}
- toggle(false);$('#speed').value=state.rate;$('#speed').onchange=e=>{state.rate=+e.target.value;save()}
- play.onclick=()=>{if(!valid)return edit(slots.findIndex(s=>!s.q));if(t>=total)t=0;toggle(!playing)}
- $('#reset').title='처음으로';$('#reset').onclick=()=>{t=0;toggle(false);views.forEach(v=>v.reset())}
- $('#full').title='전체화면';$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
- seek.disabled=!valid;seek.oninput=()=>{t=+seek.value;toggle(false)}
- function loop(now){if(playing){t=Math.min(total,t+(now-stamp)*state.rate/1000);if(t>=total)toggle(false)}
- stamp=now;seek.value=t;$('#time').textContent=clock(t)+' / '+clock(total)
- views.forEach((v,i)=>{let q=slots[i].q,f=q?fill(t,cap,q):0;v.draw(t,t>0&&t<times[i]?q:0,f,cap);readings[i].textContent=q?fmt(cap*f)+' L':'미측정'});frame=requestAnimationFrame(loop)}
- loop(stamp);cleanup=()=>{cancelAnimationFrame(frame);views.forEach(v=>v.stop())}
- slots.forEach((s,i)=>$('#edit'+i).onclick=$('#set'+i).onclick=()=>edit(i))
- if(missApt&&$('#missEdit'))$('#missEdit').onclick=()=>edit(miss)
- for(let n of [2,5,10])$('#cap'+n).onclick=()=>{state.cap=n;save();render()}
- $('#swap').onclick=()=>{[slots[0],slots[1]]=[slots[1],slots[0]];save();render()}
- $('#third').onclick=()=>{triple?slots.pop():slots.push({});save();render();if(!triple)edit(2)}
+ <div class="center"><h2>${valid?'같은 물통을 채우는 데 <span class="blue">'+diff+'초</span> 차이가 나요.':'유량 자료가 부족해 실제 물줄기 비교를 보류했어요.'}</h2><p class="sub">${valid?'확인된 자료 조건에서만 재생합니다. 단지 전체 세대의 측정값은 아닙니다.':'위의 급수환경 지표는 확인할 수 있지만 유량이나 수압으로 환산할 수 없습니다. 숫자를 입력할 필요는 없습니다.'}</p><div class="row center">${data.map((s,i)=>btn('set'+i,names[i]+' 설정')).join('')}${btn('swap',ico('refresh-cw')+'좌우 교체')}${btn('third',triple?'세 번째 건물 빼기':'+ 건물 추가')}</div></div>
+ <details class="panel flow-evidence"><summary>자료 출처와 자동 산출 기준</summary><p>가정용수 수요(㎥/일) = 공개 세대수 × 2024년 시도 평균 가구원수 × 2024년 지역 1인당 일 가정용수 사용량 ÷ 1,000. 등록 세대 전부 거주 가정이며 상업용수·공용수 미포함입니다.</p><p><a href="https://www.data.go.kr/data/15118034/fileData.do" target="_blank" rel="noopener">K-water 가정용수 사용량</a> · <a href="https://www.kostat.go.kr/boardDownload.es?bid=10820&list_no=443371&seq=9#page=50" target="_blank" rel="noopener">인구총조사</a> · <a href="https://www.k-apt.go.kr/" target="_blank" rel="noopener">K-apt 공개정보 및 공개 관리 기록</a> · <a href="https://www.data.go.kr/data/15118069/fileData.do" target="_blank" rel="noopener">지역 단수·동파 통계</a></p><p>자체 급수환경 등급은 건물별 공급능력, 배관, 펌프·저수조, 급수 연속성의 확인된 판정 결과를 모두 확보한 경우에만 A–E로 표시합니다. 자료 수와 시설 관리 기록 건수는 성능 점수가 아닙니다.</p><p>공개 샤워기 실측값 또는 동일 비압력보상형 기구의 기준 유량·기준 동수압·대상 샤워기 직전 동수압이 모두 확보된 경우만 유량을 표시합니다. 조건부 추론: Q대상 = Q기준 × √(P대상/P기준). 실제 수압이나 유량을 등급에 임의 대응시키지 않습니다.</p></details>`);
+ let t=0,playing=false,seek=$('#seek'),play=$('#play'),views=data.map((s,i)=>display($('#scene'+i),'compare')),stamp=performance.now(),frame,readings=all('.reading');
+ const clock=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(Math.floor(x%60)).padStart(2,'0');
+ function toggle(on){playing=on;play.innerHTML=ico(on?'pause':'play')+(on?'일시정지':!valid?'재생 자료 미확보':t>=total&&t?'다시 재생':t?'계속 재생':'동시에 물 틀기');icons()}
+ play.disabled=!valid;seek.disabled=!valid;$('#speed').disabled=!valid;toggle(false);$('#speed').value=state.rate;$('#speed').onchange=e=>{state.rate=+e.target.value;save()};
+ play.onclick=()=>{if(!valid)return;if(t>=total)t=0;toggle(!playing)};
+ $('#reset').title='처음으로';$('#reset').onclick=()=>{t=0;toggle(false);views.forEach(v=>v.reset())};
+ $('#full').title='전체화면';$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+ seek.oninput=()=>{t=+seek.value;toggle(false)};
+ function loop(now){if(playing){t=Math.min(total,t+(now-stamp)*state.rate/1000);if(t>=total)toggle(false)}stamp=now;seek.value=t;$('#time').textContent=valid?clock(t)+' / '+clock(total):'--:--';views.forEach((v,i)=>{let q=data[i].flow.q,f=valid&&q?fill(t,cap,q):0;v.draw(t,valid&&t>0&&t<times[i]?q:0,f,cap);readings[i].textContent=valid&&q?fmt(cap*f)+' L':'유량 미측정'});frame=requestAnimationFrame(loop)}
+ loop(stamp);cleanup=()=>{cancelAnimationFrame(frame);views.forEach(v=>v.stop())};
+ data.forEach((s,i)=>$('#edit'+i).onclick=$('#set'+i).onclick=()=>edit(i));
+ for(let n of [2,5,10])$('#cap'+n).onclick=()=>{state.cap=n;save();render()};
+ $('#swap').onclick=()=>{[state.slots[0],state.slots[1]]=[state.slots[1],state.slots[0]];save();render()};
+ $('#third').onclick=()=>{triple?state.slots.pop():state.slots.push({});save();render();if(!triple)edit(2)};
+ icons();
 }
 function animate(mode,get){let v=display($('#scene0'),mode),frame,t=0,last=performance.now()
  function loop(now){let q=get();if(q)t+=(now-last)/1000;last=now;v.draw(t,q,mode==='room'?(t*q/120)%1:0);frame=requestAnimationFrame(loop)}loop(last);cleanup=()=>{cancelAnimationFrame(frame);v.stop()};$('#camera').onclick=v.reset}
@@ -429,12 +450,17 @@ function qualityView(d){
   all('.q-hit,.q-dot').forEach(el=>{const i=+el.dataset.i;el.addEventListener('mouseenter',()=>show(i));el.addEventListener('focus',()=>show(i));el.addEventListener('click',()=>show(i))})
  }
 }
+function priorityPage(){
+ const p=window.SUZIP_PRIORITY;
+ if(!p){page(title('유형별 우선 확인 후보')+'<p>자료를 불러오지 못했습니다.</p>');return}
+ page(title('유형별 우선 확인 후보',link('','홈','soft'))+'<div class="compare-notice"><b>급수환경 확인 자료가 많은 건물 10곳씩</b><p>현재 직접 성능 판정이 가능한 건물은 0곳입니다. 아래 목록은 자료 확인 지표 개수로 정렬한 우선 조사 후보이며, 수압이나 실제 급수 성능 순위가 아닙니다. 자료 충실도 A~E는 5~1개 지표를 뜻합니다. 지표 개수가 같으면 원본 자료 순서입니다.</p></div><div class="priority-grid">'+Object.entries(propertyTypes).map(([kind,label])=>{const c=p.counts[kind],rows=p.top[kind];return '<section class="panel priority-panel"><div class="row top"><h2>'+esc(label)+'</h2><span class="badge">산정 가능 '+c.graded+'곳 / '+c.total.toLocaleString()+'곳</span></div><div class="priority-rows">'+rows.map(r=>{const href=kind==='apartment'?'dashboard.html?only=explore&apt='+encodeURIComponent(r.id)+'&detail=environment#explore':'property-map.html?'+new URLSearchParams({type:kind,building:r.id,detail:'environment'});return '<a class="priority-row" href="'+esc(href)+'"><div><b>'+esc(r.name)+'</b><small>'+esc(r.address)+'</small></div><span>자료 '+(Supply.coverageGrade(r.count)||'미확보')+' · '+r.count+'/5</span></a>'}).join('')+'</div></section>'}).join('')+'</div>');
+}
 function render(){
  cleanup();cleanup=()=>{};dialog.close();route=location.hash.slice(2);if(route.startsWith('apartment/')){state.place=decodeURIComponent(route.slice(10));route='apartment'}
  $('header').innerHTML=link('','<span class="brand-image"><img src="brand-logo.webp" alt="水ZIP"></span>','logo')+'<nav>'+Object.entries(propertyTypes).map(([k,v])=>'<a href="'+(k==='apartment'?'dashboard.html?only=explore#explore':'property-map.html?type='+k)+'">'+v+'</a>').join('')+'</nav><div class="row"><a href="#/favorites" aria-label="관심 단지">'+ico('heart')+'</a><a href="#/recent" aria-label="최근 검색">'+ico('clock-3')+'</a></div>'
  document.querySelector('.property-feature-nav')?.remove();document.body.classList.toggle('map-comparison-frame',new URLSearchParams(location.search).has('mapCompare'));
  $('footer').innerHTML='Water Living Check · 가상 체험 및 내 측정 기록'+link('sources','자료 출처와 계산 기준')+''
- ;(route.startsWith('browse/')?()=>browseProperties(route.split('/')[1],decodeURIComponent(route.split('/')[2]||'')):route.startsWith('property/')?()=>propertyDetail(route.split('/')[1],decodeURIComponent(route.split('/')[2]||'')):({search,map:search,recent:search,favorites:search,apartment,measure,compare,experience,'experience/simultaneous':experience,analysis:info,quality:qualityPage,facility:info,sources:info}[route]||home))()
+ ;(route.startsWith('browse/')?()=>browseProperties(route.split('/')[1],decodeURIComponent(route.split('/')[2]||'')):route.startsWith('property/')?()=>propertyDetail(route.split('/')[1],decodeURIComponent(route.split('/')[2]||'')):({search,map:search,recent:search,favorites:search,apartment,measure,compare,priority:priorityPage,experience,'experience/simultaneous':experience,analysis:info,quality:qualityPage,facility:info,sources:info}[route]||home))()
  icons();scrollTo(0,0)}
 window.onhashchange=render;render()
-initData().then(info=>{if(info.apartments||info.rules||info.wq)render();return syncLogs()}).then(ch=>{if(ch)render()}).catch(()=>{})
+initData().then(info=>{if(route==='compare'||info.apartments||info.rules||info.wq)render();return syncLogs()}).then(ch=>{if(ch)render()}).catch(()=>{})
