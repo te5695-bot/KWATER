@@ -1029,7 +1029,11 @@ function renderList(){
   $$("#list .card").forEach(function(card){
     card.addEventListener("click", function(e){
       if(e.target.closest("[data-fav]") || e.target.closest("[data-cmp]")) return;
-      select(card.getAttribute("data-code"));
+      var code = card.getAttribute("data-code");
+      select(code);
+      // 목록 카드 클릭 시: 지도를 그 단지 위치로 확대·이동
+      var apt = findApt(code);
+      if(apt) zoomToResults([apt]);
     });
   });
   $$("#list [data-fav]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); toggleFav(b.getAttribute("data-fav")); }; });
@@ -1242,9 +1246,10 @@ function zoomToResults(items){
   }
   if(!n) return false;
   var w = maxX - minX, h = maxY - minY;
-  // 한 곳뿐(또는 아주 좁은 범위)이면 개별 점이 보이는 배율(확대 시 점 표시 기준 16배 이상)로
-  var s = (w < 1 && h < 1) ? 20 : Math.min(VW / Math.max(w, 1) * 0.76, VH / Math.max(h, 1) * 0.76);
-  s = Math.max(1, Math.min(20, s));
+  // 한 곳뿐(또는 아주 좁은 범위)이면 개별 점이 보이는 배율(점 표시 기준 16배 이상)로.
+  // 이미 그보다 더 확대해 둔 상태라면 확대 배율은 유지한다.
+  var s = (w < 1 && h < 1) ? Math.max(20, view.s) : Math.min(VW / Math.max(w, 1) * 0.76, VH / Math.max(h, 1) * 0.76, 20);
+  s = Math.max(1, Math.min(60, s));
   view.s = s;
   view.tx = VW/2 - ((minX + maxX) / 2) * s;
   view.ty = VH/2 - ((minY + maxY) / 2) * s;
