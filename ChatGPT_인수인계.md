@@ -17,9 +17,9 @@
 
 - 실행: `cd water-living-check-national` → `npm start` → http://localhost:8080 (또는 `app/index.html` 직접 열기, `file://` 동작)
 - **백엔드 API(신규)**: `npm run start:api` → http://localhost:8080/api/v1/health (Fastify 5, 정적 `app/` + `/api/v1/*` 함께 서빙, 읽기 + 내 측정 기록 저장 P2)
-- 검증: `npm test` → **42 / 42 통과**, `npm run test:api` → **26 / 26 통과**, `node site-src/tests.mjs` → **10 checks passed**
+- 검증: `npm test` → **42 / 42 통과**, `npm run test:api` → **26 / 26 통과**, `node site-src/tests.mjs` → **18 checks passed** (계산 10 + 상태 마이그레이션 8)
 - 화면은 `app/index.html` (라우트: `#/`, `#/search`, `#/map`, `#/apartment/<단지코드>`, `#/compare`, `#/experience`, `#/quality`, `#/facility`, `#/analysis`, `#/measure`, `#/sources`, `#/favorites`, `#/recent`)
-- 고치면 되는 소스: **`site-src/app.js`, `site-src/style.css`, `site-src/data-badges.css`, `site-src/data.js`** → 빌드 → `app/`로 복사 (§4)
+- 고치면 되는 소스: **`site-src/app.js`, `site-src/style.css`, `site-src/data-badges.css`, `site-src/data.js`, `site-src/state.mjs`** → 빌드(`npm run build:site`) → `app/` (§4)
 
 ---
 
@@ -77,9 +77,10 @@ water-living-check-national/
 │  ├─ app.js                  화면·라우터·데이터 연결 로직
 │  ├─ style.css               전체 스타일 (한 줄 압축형, 끝에 마스코트 규칙 추가됨)
 │  ├─ data-badges.css         상태 배지 6색 등
-│  ├─ data.js                 JSON 로더 (store, initData, loadApartment, loadMaintenance, sidoAvg)
+│  ├─ data.js                 JSON 로더 (store, initData, loadApartment, loadMaintenance, sidoAvg) + API 스위치(api)
+│  ├─ state.mjs               ★ localStorage['wlc3'] 상태 스키마 v2·기본값·마이그레이션(loadState·migrateState·isSynced)
 │  ├─ art-compare.svg         art-compare.png 의 원본 SVG
-│  ├─ tests.mjs               수리 계산 10건
+│  ├─ tests.mjs               계산 10 + 상태 마이그레이션 8 = 18 checks
 │  └─ node_modules/           npm ci 완료(미추적)
 ├─ scripts/
 │  ├─ refresh_data.js         npm run data
@@ -116,7 +117,7 @@ cd site-src
 npm run build                      # → dist/app.js, dist/app.css (fonts 포함)
 Copy-Item dist\app.js,dist\app.css ..\app\ -Force
 Copy-Item dist\fonts\* ..\app\fonts\ -Force
-node tests.mjs                     # 10 checks passed
+node tests.mjs                     # 18 checks passed
 cd ..
 
 # 2) 서버·검증
@@ -163,7 +164,9 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 
 | 커밋 | 내용 |
 |---|---|
-| (이번 커밋) | (C) P2 익명 기기 토큰 + 측정 기록 서버 저장(쓰기 DB·마이그레이션·API 4종·프론트 API 스위치) + 테스트 26건 |
+| (이번 커밋) | (C) 공통 기반 A2: `wlc3` 상태 스키마 버전(v2)·기본값 병합·마이그레이션(`site-src/state.mjs`) + 백업(`wlc3.bak`) + 상태 테스트 8건(총 18) |
+| `4dcf63e` | SuZIP-VSCode ZIP 반영: 건물 유형별(아파트·빌라·원룸·오피스텔·상가) 검색·property-map·브랜드 로고/폰트·추론 근거 비교 + 팀원 P2 API 변경 유지 |
+| `8684b61` | (C) P2 익명 기기 토큰 + 측정 기록 서버 저장(쓰기 DB·마이그레이션·API 4종·프론트 API 스위치) + 테스트 26건 |
 | `251ce13` | (C) `GET /api/v1/*` 읽기 API 골격(P0~P1) + 테스트 18건 + 문서 갱신 |
 | `3cf93ea` | (C) 백엔드 의존성 설치(fastify 5·zod 4·@fastify/cookie·@fastify/rate-limit) + 설계 가이드 §0 추가 |
 | `4fae668` | (C) 백엔드 설계 가이드 추가(`docs/백엔드_설계_가이드.md`) |
@@ -208,7 +211,7 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 꼭 지킬 것:
 - 기존 디자인·레이아웃·이미지·3D·인터랙션 유지, 데이터 자리만 연결. 좌측 사이드바/관리자 대시보드 금지.
 - 근거 없는 점수·가상 실측 금지(실측 없는 단지에 6/10 L/min 자동 입력 금지), 결측은 null 유지, 상태 배지 6종(색+텍스트).
-- 수정은 site-src/ 에서 → `cd site-src; npm run build` → dist/app.js·app.css·fonts/ 를 app/ 로 복사 → `npm test`(42/42)·`node site-src/tests.mjs`(10) 확인. 백엔드(`server/src/`)는 `npm run test:api`(18건)도 확인.
+- 수정은 site-src/ 에서 → 루트에서 `npm run build:site` (app/app.js·app.css 직접 빌드) → `npm test`(42/42)·`node site-src/tests.mjs`(18) 확인. 백엔드(`server/src/`)는 `npm run test:api`(26건)도 확인.
 - 다른 에이전트가 `chore: save S-Code changes` 커밋을 자동 푸시한다. 작업 전후 `git pull --rebase --autostash origin main` 후 `git grep -nE "^(<<<<<<<|=======|>>>>>>>)" -- water-living-check-national` 로 충돌 마커가 없는지 확인하고, 있으면 소스부터 다시 빌드해 해결한다.
 - 커밋 메시지는 `[DONE][C] 설명` 형식, 푸시 후 `gh run list -L 2` 로 repo-check·deploy-pages success 확인. 답변은 한국어.
 ```

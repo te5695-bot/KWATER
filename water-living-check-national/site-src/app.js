@@ -4,6 +4,7 @@ import {createIcons,Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pau
 import {display} from './visual.js'
 import {duration,fill,median,network} from './math.mjs'
 import {store,initData,loadApartment,loadMaintenance,sidoAvg,loadQualityPlants,api} from './data.js'
+import {loadState,isSynced,STATE_KEY} from './state.mjs'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],main=$('main'),dialog=$('dialog')
 const ico=n=>'<i data-lucide="'+n+'"></i>',icons=()=>createIcons({icons:{Heart,Clock3,MapPin,Map,Search,ArrowRight,RotateCcw,Play,Pause,Maximize,Droplets,Timer,Building2,ChevronLeft,Settings2,Scan,RefreshCw}})
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -11,8 +12,12 @@ const fmt=n=>+n.toFixed(2),link=(path,text,cls='')=>'<a class="'+cls+'" href="#/
 /* '지도에서 찾기'는 기존 대시보드(dashboard.html)의 단지 탐색 페이지만 따로 열어 준다 (?only=explore) */
 const dashLink=(text,cls='blue')=>'<a class="'+cls+'" href="dashboard.html?only=explore#explore">'+text+'</a>'
 const bdg=(type,text)=>'<span class="badge b-'+type+'">'+text+'</span>'
-let state=JSON.parse(localStorage.getItem('wlc3')||'null')||{cap:2,rate:1,slots:[{},{}],recent:[],fav:[],logs:[],place:'',flow:8}
-const save=()=>localStorage.setItem('wlc3',JSON.stringify(state)),go=p=>location.hash='/'+p
+/* 상태(localStorage['wlc3'])는 state.js 가 스키마 버전(v)·기본값 병합·구버전 마이그레이션을 처리한다 */
+const stateStorage=(()=>{try{return localStorage}catch(e){return null}})()
+let state=loadState(stateStorage),save=()=>{try{stateStorage.setItem(STATE_KEY,JSON.stringify(state))}catch(e){}}
+/* 로컬 전용 기록(서버 미동기화) = id 없는 항목. 서버 동기화본은 id·server:true 가 붙는다(state.js isSynced) */
+const isLocalLog=l=>!isSynced(l)
+const go=p=>location.hash='/'+p
 const names=['현재 집','이사 예정지','후보 단지'],menu={experience:'3D 물줄기 체험',quality:'수질 확인',compare:'우리 집과 비교'}
 let route,cleanup=()=>{},q0=''
 const title=(name,side='',tag='')=>'<div class="row top"><div class="row"><h1>'+name+'</h1>'+(tag||'')+'</div>'+side+'</div>'
@@ -218,7 +223,7 @@ async function syncLogs(){
    if(l.id||!(l.lit>0)||!(l.q>0)||!l.tap||!l.temp||!l.open||!l.use) continue;
    try{Object.assign(l,fromServer(await api.createMeasurement(logPayload(l))));changed=true}catch(e){}
   }
-  const rows=await api.listMeasurements(),localOnly=state.logs.filter(l=>!l.id);
+  const rows=await api.listMeasurements(),localOnly=state.logs.filter(isLocalLog);
   if(rows.length||changed){state.logs=[...rows.map(fromServer),...localOnly];save();changed=true}
  }catch(e){}
  return changed;

@@ -3,7 +3,8 @@
 프로젝트 루트의 README.md를 먼저 참고하세요. 실행용 정적 파일은 ../app/에 포함되어 있습니다.
 
 - app.js / style.css: 메인 화면, 통합 검색, 물줄기 비교, 수질 확인의 원본
-- math.mjs / tests.mjs: 계산 및 테스트
+- state.mjs: `localStorage['wlc3']` 상태 스키마 버전(v2)·기본값·구버전 마이그레이션·`wlc3.bak` 백업
+- math.mjs / tests.mjs: 계산 및 테스트(계산 10 + 상태 8 = 18 checks)
 - visual.js / fallback.js: 3D 및 WebGL 미지원 시 시각화
 - models.py / *.blend: 원본 모델 (재생성 시 기존 3D 파일 덮어쓰기 주의)
 

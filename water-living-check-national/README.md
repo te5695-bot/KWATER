@@ -57,7 +57,7 @@ npm start                 # = node app/server.js, 기본 포트 8080
 - **직접 측정 `#/measure`**: 위치·온도·개방·사용 조건 + 용기 용량, 타이머 또는 시간 입력 → `Q = 60V/t`, 3회 중앙값, 기록 저장(localStorage), 현재 집/이사 예정지 적용
 - **분석·출처 `#/analysis`·`#/sources`**, **관심 단지 `#/favorites`·최근 검색 `#/recent`**
 - 3D는 `dist`의 GLB 모델 + Three.js r170(번들), WebGL 미지원 시 실시간 Canvas 대체(`fallback.js`)
-- 검증: `node site-src/tests.mjs` → 10 checks passed / 헤드리스 Chrome 비교 시뮬레이션 6초 0.6L·1L, 20초 2L·2L 확인
+- 검증: `node site-src/tests.mjs` → 18 checks passed / 헤드리스 Chrome 비교 시뮬레이션 6초 0.6L·1L, 20초 2L·2L 확인
 
 ### 데이터 연결 (S-Code 보유 공개데이터만 연결 · 디자인 그대로)
 - **아파트 기본정보 22,671단지**(K-apt 공개, 2026-12-30) — 홈 검색 자동완성(단지명·지역·도로명주소)·`#/search`·`#/apartment/<코드>` 공개정보 표
