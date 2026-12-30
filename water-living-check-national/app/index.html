@@ -1094,10 +1094,10 @@ function _drawMarkers(){
       var cxI = Math.floor(it.x / cell), cyI = Math.floor(it.y / cell);
       var key = cxI + "_" + cyI;
       var c = cells.get(key);
-      if(!c){ c = {n:0, gx:cxI, gy:cyI, one:null, sx:0, sy:0, codes:[], sd:{}, gg:{}}; cells.set(key, c); }
+      if(!c){ c = {n:0, gx:cxI, gy:cyI, one:null, sx:0, sy:0, codes:[], rg:{}}; cells.set(key, c); }
       c.n++; c.sx += it.x; c.sy += it.y; c.one = it.a; c.codes.push(it.a[I.CODE]);
-      var sdNm = it.a[I.SIDO] || "(미분류)"; c.sd[sdNm] = (c.sd[sdNm] || 0) + 1;
-      var ggNm = it.a[I.SGG] || "(미분류)"; c.gg[ggNm] = (c.gg[ggNm] || 0) + 1;
+      var rgNm = (it.a[I.SIDO] || "(미분류)") + "|" + (it.a[I.SGG] || "(미분류)");
+      c.rg[rgNm] = (c.rg[rgNm] || 0) + 1;
     }
     var keys = Array.from(cells.keys());
     for(var k=0;k<keys.length;k++){
@@ -1115,8 +1115,9 @@ function _drawMarkers(){
         rad = Math.max(rad, Math.min(maxR, 8 * svgPerPx / s));
         var fs = Math.min(rad * 0.9, 12 * svgPerPx / s);
         clusterCodes[keys[k]] = cc.codes;
-        var sidos = topKeys(cc.sd, 3), sggs = topKeys(cc.gg, 6);
-        clusterInfo[keys[k]] = {n: cc.n, sidos: sidos, sggs: sggs};
+        // 툴팁에는 이 묶음에서 가장 많은 '시도 + 시/군' 한 곳만 표시한다
+        var rgTop = topKeys(cc.rg, 1)[0].split("|");
+        clusterInfo[keys[k]] = {n: cc.n, sido: rgTop[0], sgg: rgTop[1]};
         h += '<g class="cl mk-cluster' + (state.clusterKey === keys[k] ? ' on' : '') + '" data-key="' + keys[k] + '" data-cx="' + cx + '" data-cy="' + cy + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '"/>'
           + '<text x="' + cx + '" y="' + (cy + fs * 0.36) + '" font-size="' + fs + '">' + (cc.n > 999 ? (Math.round(cc.n/100)/10) + "k" : cc.n) + '</text></g>';
       }
@@ -1166,14 +1167,13 @@ mapEl.addEventListener("click", function(e){
 // 마우스 오버 툴팁
 var tip = $("#mtip");
 mapEl.addEventListener("mousemove", function(e){
-  // 숫자 원(묶음): 해당 지역 이름(시도·시군구)을 툴팁으로 표시
+  // 숫자 원(묶음): 해당 지역 이름을 '시도 + 시/군'까지만 툴팁으로 표시
   var cl = e.target.closest(".mk-cluster");
   if(cl){
     var info = clusterInfo[cl.getAttribute("data-key")];
     if(!info){ tip.style.display = "none"; return; }
-    var sdTxt = info.sidos.slice(0, 2).join(" · ") + (info.sidos.length > 2 ? " 외 " + (info.sidos.length - 2) + "개 시도" : "");
-    var ggTxt = info.sggs.slice(0, 3).join(" · ") + (info.sggs.length > 3 ? " 외 " + (info.sggs.length - 3) + "개 시군구" : "");
-    tip.innerHTML = "<b>" + esc(sdTxt) + "</b>" + esc(ggTxt) + "<br>" + fmt(info.n) + "개 단지 · 클릭하면 이 구역 단지만 목록에 표시";
+    var place = (info.sgg && info.sgg !== info.sido) ? info.sido + " " + info.sgg : info.sido;
+    tip.innerHTML = "<b>" + esc(place) + "</b>";
     tip.style.display = "block";
     tip.style.left = Math.min(window.innerWidth - 320, e.clientX + 14) + "px";
     tip.style.top = Math.max(8, e.clientY - 70) + "px";
