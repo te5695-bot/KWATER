@@ -34,16 +34,21 @@
 - 스냅샷 갱신: `npm run sync:pressure` (`.env`의 키 사용, 어제 10~11시 창 · 인증키는 파일에 남지 않음)
 - 서버 API(`/api/kwater-pressure`)가 살아 있으면 항상 실시간 조회 결과를 우선 사용합니다.
 
-## 3. 배포 (Cloudflare Workers Static Assets) — 최종본 그대로, 코드 수정 없음
+## 3. 배포 (Cloudflare Workers Static Assets) — OAuth 로그인 없이 API 토큰만 사용
 
 `dist/server/index.js`가 원래 Cloudflare Workers용 모듈(`env.ASSETS` 바인딩)이라 설정 파일 하나로 그대로 배포됩니다.
 `wrangler.jsonc`가 `dist/client`를 정적 자산으로, `dist/server/index.js`를 Worker로 묶으며 인증키는 Secret으로만 올립니다.
+`wrangler login`(OAuth)은 쓰지 않고, 최소 권한 API 토큰으로만 인증합니다.
 
-1. 최초 1회 로그인: `npx wrangler@4.177.0 login` (브라우저 인증)
-2. 배포: `npm run deploy`
+1. Cloudflare 대시보드 → 프로필 → **API Tokens** → Create Token → Custom token
+   - Account → **Workers Scripts: Edit**, Account → **Account Settings: Read**
+2. `SuZIP-S-Code/.env`에 추가 (`.env`는 `.gitignore` 처리됨, 커밋 금지)
+   - `CLOUDFLARE_API_TOKEN=발급받은토큰`
+   - (계정이 여러 개면) `CLOUDFLARE_ACCOUNT_ID=계정ID`
+3. 배포: `npm run deploy`
    - `.env`의 `DATA_GO_KR_API_KEY`·`KWATER_API_KEY`·`KAPT_API_KEY`·`BUILDING_API_KEY`·`VWORLD_API_KEY`가 값이 있을 때만 Secret으로 동기화됩니다(값은 출력되지 않음).
    - 이어서 `dist/` 최종본을 그대로 업로드하고 `https://suzip-water-living-check.<계정>.workers.dev` 주소를 출력합니다.
-3. 배포 없이 검증: `npm run deploy:dry` (설정·번들 확인), `npx wrangler@4.177.0 dev` (로컬 워커 미리보기, 포트 8787)
+4. 배포 없이 검증: `npm run deploy:dry` (설정·번들 확인), `npx wrangler@4.177.0 dev` (로컬 워커 미리보기, 포트 8787 — `.env`를 자동으로 읽음)
 
 - 배포 후 실시간 조회 확인: `https://<배포주소>/api/kwater-pressure` → `"status":"verified_samples"` (키 미설정 시 `"not_configured"`).
 - VWorld 지도: 새 도메인(`*.workers.dev`)을 VWorld 개발키의 허용 도메인에 등록해야 지도가 표시됩니다.
