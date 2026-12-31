@@ -10,6 +10,8 @@
     "prestart": "node scripts/setup-local.cjs",
     "setup": "node scripts/setup-local.cjs",
     "sync:pressure": "node scripts/sync-pressure.cjs",
+    "deploy": "node scripts/deploy-cloudflare.mjs",
+    "deploy:dry": "npx --yes wrangler@4.177.0 deploy --dry-run",
     "test": "node scripts/test-supply.cjs && node scripts/test-property-evidence.cjs && node scripts/test-pressure-summary.cjs && node scripts/test-playback.cjs"
   }
 }

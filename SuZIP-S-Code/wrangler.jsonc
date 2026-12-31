@@ -1,0 +1,20 @@
+{
+  // 최종본 그대로 배포: dist/server/index.js(Worker) + dist/client(정적 자산 228개·119MB).
+  // - main: 로컬 server.mjs가 감싸는 것과 같은 서버 모듈. /api/kwater-pressure, /api/property-evidence, /vworld-config.js 처리.
+  // - assets: 정적 자산은 Worker의 env.ASSETS.fetch 로 그대로 전달한다.
+  // - run_worker_first: 모든 요청을 Worker가 먼저 받아 '/' -> '/index.html' 같은 기존 라우팅을 유지한다.
+  // - html_handling none: '/index.html' -> '/' 리다이렉트 루프를 막는다(Worker가 '/'를 '/index.html'로 매핑).
+  // - 인증키는 wrangler.jsonc 가 아니라 Secret으로만 올린다(.env 는 커밋 금지).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "suzip-water-living-check",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  },
+  "observability": { "enabled": true }
+}

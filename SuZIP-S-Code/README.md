@@ -34,7 +34,24 @@
 - 스냅샷 갱신: `npm run sync:pressure` (`.env`의 키 사용, 어제 10~11시 창 · 인증키는 파일에 남지 않음)
 - 서버 API(`/api/kwater-pressure`)가 살아 있으면 항상 실시간 조회 결과를 우선 사용합니다.
 
-## 3. GitHub에 푸시 (직접 수행)
+## 3. 배포 (Cloudflare Workers Static Assets) — 최종본 그대로, 코드 수정 없음
+
+`dist/server/index.js`가 원래 Cloudflare Workers용 모듈(`env.ASSETS` 바인딩)이라 설정 파일 하나로 그대로 배포됩니다.
+`wrangler.jsonc`가 `dist/client`를 정적 자산으로, `dist/server/index.js`를 Worker로 묶으며 인증키는 Secret으로만 올립니다.
+
+1. 최초 1회 로그인: `npx wrangler@4.177.0 login` (브라우저 인증)
+2. 배포: `npm run deploy`
+   - `.env`의 `DATA_GO_KR_API_KEY`·`KWATER_API_KEY`·`KAPT_API_KEY`·`BUILDING_API_KEY`·`VWORLD_API_KEY`가 값이 있을 때만 Secret으로 동기화됩니다(값은 출력되지 않음).
+   - 이어서 `dist/` 최종본을 그대로 업로드하고 `https://suzip-water-living-check.<계정>.workers.dev` 주소를 출력합니다.
+3. 배포 없이 검증: `npm run deploy:dry` (설정·번들 확인), `npx wrangler@4.177.0 dev` (로컬 워커 미리보기, 포트 8787)
+
+- 배포 후 실시간 조회 확인: `https://<배포주소>/api/kwater-pressure` → `"status":"verified_samples"` (키 미설정 시 `"not_configured"`).
+- VWorld 지도: 새 도메인(`*.workers.dev`)을 VWorld 개발키의 허용 도메인에 등록해야 지도가 표시됩니다.
+- `wrangler.jsonc`의 `assets.html_handling`은 `none`이어야 합니다. 기본값이면 Worker가 `/`를 `/index.html`로 넘길 때 리다이렉트가 반복됩니다.
+- 인증키(Secret)는 `wrangler.jsonc`·`.env`·저장소 어디에도 커밋하지 않습니다.
+- GitHub Pages(정적 호스팅)에는 서버 API 경로가 없으므로 실시간 값 대신 저장된 스냅샷만 표시됩니다.
+
+## 4. GitHub에 푸시 (직접 수행)
 
 새로 생성한 사용자 소유 또는 팀에서 승인한 저장소에만 아래 명령을 실행합니다. 기존 팀 프로젝트를 덮어쓰지 않습니다.
 
