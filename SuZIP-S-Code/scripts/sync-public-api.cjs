@@ -1,6 +1,6 @@
 /* Local-only public API enrichment. No credentials or raw response dumps leave this process. */
 const fs=require('node:fs'),path=require('node:path');
-const ROOT=path.resolve(__dirname,'..'),D=path.join(ROOT,'dist/client/data'),OUT=path.join(D,'api-enrichment.js');
+const ROOT=path.resolve(__dirname,'..'),D=path.join(ROOT,'dist/data'),OUT=path.join(D,'api-enrichment.js');
 const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 function dotenv(){
  const f=path.join(ROOT,'.env');if(!fs.existsSync(f))return;
@@ -85,7 +85,7 @@ async function main(){
  if(keys.building){
   let remain=max(process.env.API_BUILDING_LIMIT,510,9000);
   outer:for(const kind of ['room','officetel','commercial'])for(const file of cat[kind].files){
-   for(const row of read(path.join(ROOT,'dist/client',file))){
+   for(const row of read(path.join(ROOT,'dist',file))){
     if(remain<=0)break outer;if(data.byId[row.id]?.approval||row.approval)continue;
     const p=lotParams(row,tree);if(!p)continue;remain--;
     if(!await task('building',async()=>{const r=await api('building',{...p,_type:'json',numOfRows:100,pageNo:1},keys.building);const v=matchBuilding(r.rows,p,row,r.total);if(v)data.byId[row.id]={...data.byId[row.id],...v};return v}))break outer;

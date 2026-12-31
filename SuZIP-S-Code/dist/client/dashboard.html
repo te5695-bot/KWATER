@@ -656,7 +656,7 @@ h1{font-size:clamp(26px,2.5vw,38px);font-weight:850;letter-spacing:-.062em}.sub{
 @media(max-width:900px){.top{flex-wrap:wrap;height:auto;padding:8px 3.1%;gap:5px}.main-property-nav{order:3;flex-basis:100%;overflow:auto;gap:20px;padding:8px 0}.topright{margin-left:auto}.map-compare-tray{flex-wrap:wrap}.map-compare-tray .btn{width:100%}.brand-image{height:52px;width:128px}.brand-image img{height:52px;width:249px;transform:translateX(-15px)}}
 </style>
 <link rel="stylesheet" href="map-theme.css">
-<link rel="stylesheet" href="supply-grade.css"><link rel="stylesheet" href="vworld-map.css"></head>
+<link rel="stylesheet" href="supply-grade.css"><link rel="stylesheet" href="vworld-map.css"><link rel="stylesheet" href="apartment-search.css"></head>
 <body>
 
 <header class="top">
@@ -682,10 +682,10 @@ h1{font-size:clamp(26px,2.5vw,38px);font-weight:850;letter-spacing:-.062em}.sub{
   <h1>우리 집 물 정보, 이사 가기 전에 한곳에 모았어요.</h1>
   <p class="sub">전국 공동주택의 공개 기록을 단지별로 모아, 물 정보를 누구나 쉽게 확인할 수 있게 정리했습니다. <b id="subCount"></b></p>
   <div class="searchrow">
-    <div class="searchbox">
+    <div class="apt-dashboard-search"><div id="aptSearchMode"></div><div class="searchbox">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="아파트명·지역명으로 검색 (예: 래미안, 해운대, 분당)" autocomplete="off">
-    </div>
+    </div><div id="aptDashboardResults" class="apt-dashboard-results"></div></div>
     <button class="btn" id="btnFav">♥ 관심단지 <span id="favN">0</span></button>
     <button class="btn" id="btnCmp">비교함 <span id="cmpN">0</span></button>
   </div>
@@ -711,7 +711,7 @@ h1{font-size:clamp(26px,2.5vw,38px);font-weight:850;letter-spacing:-.062em}.sub{
 
   <div class="grid" id="grid">
     <aside class="pane listpane">
-      <div class="listhead"><b>단지 목록</b><span id="listCount">-</span></div><div class="supply-priority-note">등급 산정 가능 우선 · 자료 확보 순 <a href="index.html#/priority">유형별 10곳</a></div>
+      <div class="listhead"><b>단지 목록</b><span id="listCount">-</span></div><div class="supply-priority-note"><span id="prioritySortLabel">등급 산정 가능 우선 · 자료 확보 순</span> <a href="index.html#/priority">유형별 10곳</a></div>
       <div class="gridsel hidden" id="gridSel"><span id="gridSelTxt"></span><button id="gridSelClear" title="지도에서 고른 구역 필터 해제">해제 ✕</button></div>
       <div class="list" id="list"></div>
       <div class="pager" id="pager"></div>
@@ -894,7 +894,7 @@ h1{font-size:clamp(26px,2.5vw,38px);font-weight:850;letter-spacing:-.062em}.sub{
 <script src="/vworld-config.js"></script><script src="vworld-map.js"></script><script src="data/map_kr.js"></script>
 <script src="data/inlet_pressure.js"></script>
 <script src="data/supply-priority.js"></script><script src="data/supply_assessments.js"></script><script src="data/api-enrichment.js"></script><script src="supply-environment.js"></script>
-<script src="data/apartments.js"></script>
+<script src="apartment-search.js"></script><script src="data/apartments.js"></script>
 <script src="data/history.js"></script>
 <script src="data/water_quality.js"></script>
 <script src="data/meta.js"></script>
@@ -941,7 +941,7 @@ var store = {
   set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 };
 var state = {
-  q:"", sido:"", sgg:"", age:"", sale:"", favOnly:false, page:1, sel:null, layer:"count",
+  q:"", searchMode:new URLSearchParams(location.search).get("mode")||"all", sido:"", sgg:"", age:"", sale:"", favOnly:false, page:1, sel:null, layer:"count",
   cluster: null, clusterKey: null,
   cmp: store.get("wlc3_cmp", []), favs: store.get("wlc3_fav", [])
 };
@@ -975,6 +975,9 @@ function matchAge(a){
   return ag >= +p[0] && ag <= +p[1];
 }
 function clearClusterFilter(){ state.cluster = null; state.clusterKey = null; }
+var AptSearch=window.SUZIPAptSearch;
+function aptSearchRow(a){return {id:a[I.CODE],name:a[I.NAME],sido:a[I.SIDO],sigg:a[I.SGG],emd:a[I.EMD],road:a[I.ROAD],jibun:a[I.JIBUN]};}
+if(!AptSearch.labels[state.searchMode])state.searchMode="all";
 function filtered(ignoreCluster){
   var q = state.q.trim().toLowerCase();
   var cl = (!ignoreCluster && state.cluster) ? state.cluster : null;
@@ -986,8 +989,7 @@ function filtered(ignoreCluster){
     if(state.sale && a[I.SALE] !== state.sale) return false;
     if(!matchAge(a)) return false;
     if(q){
-      var hay = (a[I.NAME] + " " + a[I.SIDO] + " " + a[I.SGG] + " " + a[I.EMD] + " " + a[I.JIBUN] + " " + a[I.ROAD]).toLowerCase();
-      if(hay.indexOf(q) < 0) return false;
+      if(AptSearch.score(aptSearchRow(a),q,state.searchMode)<0) return false;
     }
     return true;
   });
@@ -1041,9 +1043,21 @@ $("#fAge").onchange = function(){ clearClusterFilter(); state.age = this.value; 
 $("#fSale").onchange = function(){ clearClusterFilter(); state.sale = this.value; state.page = 1; renderList(); refreshMap(); };
 $("#btnReset").onclick = function(){ clearClusterFilter(); state.q=""; state.sido=""; state.sgg=""; state.age=""; state.sale=""; state.favOnly=false; state.page=1;
   setUnitHighlight(null);
-  $("#q").value=""; $("#fSido").value=""; $("#fSgg").innerHTML='<option value="">전체</option>'; $("#fAge").value=""; $("#fSale").value=""; $("#btnFav").classList.remove("on"); renderList(); refreshMap(); };
-var qTimer;
-$("#q").oninput = function(){ var v=this.value; clearTimeout(qTimer); qTimer=setTimeout(function(){
+  $("#q").value=""; suggestOpen=false; $("#aptDashboardResults").replaceChildren(); $("#fSido").value=""; $("#fSgg").innerHTML='<option value="">전체</option>'; $("#fAge").value=""; $("#fSale").value=""; $("#btnFav").classList.remove("on"); renderList(); refreshMap(); };
+var qTimer, suggestOpen=false;
+function showAptSuggestions(){
+  var box=$("#aptDashboardResults"),q=$("#q").value.trim();
+  if(!suggestOpen||!q){box.replaceChildren();return;}
+  var rows=AptSearch.rank(filtered(true),q,state.searchMode,aptSearchRow).map(aptSearchRow);
+  AptSearch.fill(box,rows,function(id){suggestOpen=false;box.replaceChildren();openSelectedApt(id);},q,state.searchMode);
+}
+var modeStrip=AptSearch.modes(state.searchMode,function(mode){state.searchMode=mode;$("#q").placeholder=AptSearch.placeholders[mode];$("#q").focus();$("#q").dispatchEvent(new Event("input"));});
+$("#aptSearchMode").append(modeStrip);
+$("#q").placeholder=AptSearch.placeholders[state.searchMode];
+$("#q").addEventListener("focus",function(){suggestOpen=true;if(this.value.trim()){state.q=this.value;showAptSuggestions();}});
+$("#q").addEventListener("keydown",function(e){if(e.key==="Escape"){suggestOpen=false;showAptSuggestions();}else if(e.key==="ArrowDown"){var b=$("#aptDashboardResults button");if(b){e.preventDefault();b.focus();}}else if(e.key==="Enter"){var b=$("#aptDashboardResults button");if(b){e.preventDefault();b.click();}}});
+document.addEventListener("click",function(e){if(!e.target.closest(".apt-dashboard-search")){suggestOpen=false;showAptSuggestions();}});
+$("#q").oninput = function(){ var v=this.value; suggestOpen=true;state.q=v;showAptSuggestions();clearTimeout(qTimer); qTimer=setTimeout(function(){
   clearClusterFilter(); state.q=v; state.page=1; renderList();
   // 검색어가 있으면 결과가 속한 행정단위(시군구→시도) 전체가 보이도록 지도를 이동·확대 + 그 단위 강조
   // (결과가 없으면 현재 시점 유지, 검색어를 지우면 강조 해제)
@@ -1062,13 +1076,14 @@ function vwApt(a){var label=window.SUZIPSupply.priorityLabel(a[I.CODE],aptPriori
 window.SUZIPSupply.loadPriority("apartment").then(function(r){aptPriority=r;renderList();});
 function chip(txt, cls){ return '<span class="chip ' + cls + '">' + esc(txt) + '</span>'; }
 function renderList(){
-  var items = window.SUZIPSupply.prioritize(filtered(),aptPriority,"apartment",function(a){return a[I.CODE]});
+  var items = state.q.trim()?AptSearch.rank(filtered(),state.q,state.searchMode,aptSearchRow):window.SUZIPSupply.prioritize(filtered(),aptPriority,"apartment",function(a){return a[I.CODE]});
   var total = items.length, pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if(vwController)vwController.rows(items.map(vwApt));
   if(state.page > pages) state.page = pages;
   var start = (state.page - 1) * PAGE_SIZE;
   var pageItems = items.slice(start, start + PAGE_SIZE);
-  $("#listCount").textContent = fmt(total) + "개 단지 · 추정 등급 우선";
+  $("#listCount").textContent = fmt(total) + "개 단지 · "+(state.q.trim()?"관련도순":"추정 등급 우선");
+  $("#prioritySortLabel").textContent=state.q.trim()?"검색 관련도순":"등급 산정 가능 우선 · 자료 확보 순";
   var gs = $("#gridSel");
   if(state.cluster){
     gs.classList.remove("hidden");

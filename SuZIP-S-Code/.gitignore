@@ -1,18 +1,19 @@
+node_modules/
 site-src/node_modules/
-
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.DS_Store
+*.log
 
-# ?Œì¼??5MB ?œí•œ ?Œë¬¸???€?¥ì†Œ???£ì? ?ŠëŠ” ??ê³µê°œ?°ì´??scripts/setup-local.cjs ê°€ ?€?¥ì†Œ??app/data ?ì„œ ë³µì‚¬)
+# íŒŒì¼ë‹¹ 5MB ì œí•œ ë•Œë¬¸ì— ì €ì¥ì†Œì— ì˜¬ë¦¬ì§€ ì•ŠëŠ” í° ê³µê°œë°ì´í„° (scripts/setup-local.cjs ê°€ ê°™ì€ ì €ì¥ì†Œì˜ water-living-check-national/app/data ì—ì„œ ë³µì‚¬)
 dist/client/data/apartments.js
 dist/client/data/apartments.json
 dist/client/data/history.js
 dist/client/data/maintenance.json
 dist/client/data/properties/priority-villa.json
 dist/client/data/properties/villa-*.json
-
-# wrangler ·ÎÄÃ »óÅÂ/·ÎÄÃ ½ÃÅ©¸´(Ä¿¹Ô ±İÁö)
-.wrangler/
-.dev.vars
-.dev.vars.*

@@ -34,4 +34,4 @@ const server=createServer(async(req,res)=>{
     if(out.body&&req.method!=='HEAD')Readable.fromWeb(out.body).pipe(res);else res.end();
   }catch{if(!res.headersSent)res.writeHead(500,{'Content-Type':'text/plain; charset=utf-8'});res.end('Server error')}
 });
-server.listen(port,host,()=>console.log('SuZIP running at http://'+host+':'+port));
+server.listen(port,host,()=>console.log('SuZIP running at http://'+host+':'+server.address().port));

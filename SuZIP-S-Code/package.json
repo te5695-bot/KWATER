@@ -1,9 +1,11 @@
 {
   "name": "suzip-water-living-check",
-  "version": "1.8.0",
+  "version": "1.11.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20.12.0" },
+  "engines": {
+    "node": ">=20.12.0"
+  },
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
@@ -12,6 +14,6 @@
     "sync:pressure": "node scripts/sync-pressure.cjs",
     "deploy": "node scripts/deploy-cloudflare.mjs",
     "deploy:dry": "npx --yes wrangler@4.177.0 deploy --dry-run",
-    "test": "node scripts/test-supply.cjs && node scripts/test-property-evidence.cjs && node scripts/test-pressure-summary.cjs && node scripts/test-playback.cjs"
+    "test": "node scripts/test-api.cjs && node scripts/test-supply.cjs && node scripts/test-property-evidence.cjs && node scripts/test-pressure-summary.cjs && node scripts/test-energy.cjs && node scripts/test-apt-search.cjs && node scripts/test-playback.cjs && node scripts/test-local-server.mjs"
   }
 }

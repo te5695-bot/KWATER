@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const WRANGLER = ['--yes', 'wrangler@4.177.0'];
 // 서버 모듈(dist/server/index.js)이 읽는 이름과 동일해야 한다.
-const SECRET_KEYS = ['DATA_GO_KR_API_KEY', 'KWATER_API_KEY', 'KAPT_API_KEY', 'BUILDING_API_KEY', 'VWORLD_API_KEY'];
+const SECRET_KEYS = ['DATA_GO_KR_API_KEY', 'KWATER_API_KEY', 'KAPT_API_KEY', 'BUILDING_API_KEY', 'KAPT_ENERGY_API_KEY', 'VWORLD_API_KEY'];
 
 function parseEnv(text) {
   const out = {};

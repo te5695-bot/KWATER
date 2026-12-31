@@ -159,16 +159,17 @@ function edit(i){
  <p class="sub">급수환경 추정 A~E 등급순으로 표시하며 같은 등급은 공개자료 충실도순입니다. 급수환경 등급과 공개자료는 건물을 선택하면 자동으로 연결됩니다. 유량에 필요한 실측 또는 추론 자료가 없는 경우 수치는 만들지 않습니다.</p><button id="applyBuilding" class="primary" disabled>건물 선택 적용</button></form>`;
  const n=$('#nm'),choices=$('#aptChoices'),count=$('#aptCount'),picked=$('#aptPicked'),selector=$('#pKind'),apply=$('#applyBuilding');
  selector.value=kind;
+ let aptMode='all';const aptModes=window.SUZIPAptSearch.modes('all',mode=>{aptMode=mode;n.placeholder=window.SUZIPAptSearch.placeholders[mode];n.dispatchEvent(new Event('input'));n.focus()});n.closest('label').before(aptModes);aptModes.hidden=kind!=='apartment';window.SUZIPAptSearch.load().then(()=>showChoices()).catch(()=>{});
  function showPicked(){picked.textContent=chosen?'선택한 건물: '+chosen.name+' · '+chosen.address:'목록에서 건물을 선택하세요.';apply.disabled=!chosen;}
  function showChoices(){
-  if(!document.contains(choices))return;const q=propertyNorm(n.value),rows=q?ordered.filter(r=>propertyMatch(r,q)):ordered;
-  count.textContent=(q?'검색 결과 ':'전체 검색 가능 ')+rows.length.toLocaleString()+'건 · 추정 등급 우선'+(kind==='room'?' · 원룸 후보 / 방 수 미확인':'');
+  if(!document.contains(choices))return;const q=propertyNorm(n.value),rows=q&&kind==='apartment'?window.SUZIPAptSearch.rank(ordered,n.value,aptMode,r=>window.SUZIPAptSearch.lookup(r.id)||r):q?ordered.filter(r=>propertyMatch(r,q)):ordered;
+  count.textContent=(q?'검색 결과 ':'전체 검색 가능 ')+rows.length.toLocaleString()+'건 · '+(q&&kind==='apartment'?'관련도순':'추정 등급 우선')+(kind==='room'?' · 원룸 후보 / 방 수 미확인':'');
   choices.replaceChildren();if(!rows.length){choices.textContent='일치하는 확보 자료가 없습니다.';return;}
-  for(const r of rows.slice(0,limit)){const b=document.createElement('button');b.type='button';b.className='apt-picker-option';b.setAttribute('aria-pressed',String(r.id===chosen?.id));const t=document.createElement('b'),d=document.createElement('small');t.textContent=r.name;d.textContent=[r.address,r.use,Supply.priorityLabel(r.id,priorityRank)].filter(Boolean).join(' · ');b.append(t,d);b.onclick=()=>{chosen=r;n.value=r.name;showPicked();showChoices()};choices.append(b);}
+  for(const r of rows.slice(0,limit)){const b=document.createElement('button');b.type='button';b.className='apt-picker-option';b.setAttribute('aria-pressed',String(r.id===chosen?.id));const t=document.createElement('b'),d=document.createElement('small');t.textContent=r.name;d.textContent=[r.address,r.use,Supply.priorityLabel(r.id,priorityRank)].filter(Boolean).join(' · ');b.append(t,d);b.onclick=()=>{chosen=r;if(aptMode!=='dong')n.value=r.name;showPicked();showChoices()};choices.append(b);}
   if(rows.length>limit){const more=document.createElement('button');more.type='button';more.className='apt-picker-more';more.textContent='더 보기 ('+limit.toLocaleString()+' / '+rows.length.toLocaleString()+')';more.onclick=()=>{const y=choices.scrollTop;limit+=40;showChoices();choices.scrollTop=y};choices.append(more);}
  }
  async function load(preselect=''){const current=++token;choices.textContent='건물 목록을 불러오는 중…';count.textContent='';try{const [list,ranking]=await Promise.all([propertyRows(kind),Supply.loadPriority(kind)]);if(current!==token||!document.contains(choices))return;priorityRank=ranking;ordered=Supply.prioritize(list,ranking,kind);chosen=ordered.find(r=>r.id===preselect)||null;showPicked();showChoices()}catch(e){if(current===token)choices.textContent='자료를 불러오지 못했습니다.'}}
- selector.onchange=()=>{kind=selector.value;n.value='';chosen=null;limit=40;ordered=[];showPicked();load()};
+ selector.onchange=()=>{kind=selector.value;aptModes.hidden=kind!=='apartment';n.value='';chosen=null;limit=40;ordered=[];showPicked();load()};
  n.oninput=()=>{chosen=null;limit=40;showPicked();showChoices();choices.scrollTop=0};
  n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();choices.querySelector('.apt-picker-option')?.focus()}};
  $('#close').onclick=()=>dialog.close();

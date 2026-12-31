@@ -1,0 +1,5 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+let row={kaptCode:'A12345678',hwaterCool:'2500',hwaterHot:'10'},calls=0;
+const ctx={Date,Number,URL,Map,Set,JSON,AbortSignal,fetch:async url=>{calls++;assert.equal(url.searchParams.get('reqDate'),'202610');return {ok:true,text:async()=>JSON.stringify({response:{header:{resultCode:'00'},body:{item:row}}})}}};vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('dist/server/index.js','utf8').split('export default')[0]+'\nthis.usage=aptWaterUsage;',ctx);
+(async()=>{let p=await ctx.usage({KAPT_ENERGY_API_KEY:'test'},new URL('https://example.test/?id=A12345678&month=202610'));assert.equal(p.status,'verified');assert.equal(p.waterM3,2500);assert.equal(p.hotWaterTon,10);p=await ctx.usage({KAPT_ENERGY_API_KEY:'test'},new URL('https://example.test/?id=A12345679&month=202610'));assert.equal(p.status,'no_data');assert.equal(calls,2);p=await ctx.usage({},new URL('https://example.test/?id=A12345678&month=202610'));assert.equal(p.status,'not_configured');console.log('Energy API exact matching, quantities and auth guards passed')})().catch(e=>{console.error(e);process.exitCode=1});

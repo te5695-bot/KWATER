@@ -9,7 +9,7 @@ assert.deepEqual([0,4,5,9,10,14,15,24,25].map(a=>S.proxyGrade(a,[]).letter),['A'
 const recent=new Date().toISOString().slice(0,10);
 assert.equal(S.proxyGrade(20,[['C',recent,'급수배관 전체 교체 공사']]).letter,'C');
 for(const rec of [['B',recent,'급수관 전체 교체'],['C',recent,'급수관 전체 교체 설계용역'],['C','2001-01-01','급수관 전체 교체'],['C',recent,'급수관 부분 교체']])assert.equal(S.proxyGrade(20,[rec]).letter,'D');
-assert.equal(S.priorityLabel('test',new Map([['test',33]])),'급수환경 추정 A · 자료 3/5');
+assert.equal(S.priorityLabel('test',new Map([['test',33]])),'급수환경 추정 A 등급');
 assert.equal(S.coverageGrade(5),'A');assert.equal(S.coverageGrade(1),'E');assert.equal(S.coverageGrade(0),null);
 const verify={scope:'building',buildingId:'test',pass:true,criteria:'test-only criteria',sourceUrl:'https://example.test',date:'2026-01-01'};
 const verifiedChecks=Object.fromEntries(['peakSupply','pipes','equipment','continuity'].map(k=>[k,{...verify}]));
@@ -27,11 +27,27 @@ assert.equal(S.profileOf({kind:'commercial',use:'업무시설'}),'office');
 assert.equal(S.profileOf({kind:'commercial',use:'판매시설'}),'retail');
 for(const kind of ['villa','room','officetel','commercial']){
  const m=S.assess({id:'test',kind,region:'인천광역시',households:'4',area:'150',use:'판매시설'});
- assert.equal(m.proxy.letter,null);assert.equal(m.grade,null);assert.equal(m.inlet,null);
- assert.equal(m.profile.checks.length,4);const html=S.render({id:'test',kind,region:'인천광역시'});assert.ok(html.includes('K-water 공급시설 수압'));assert.ok(!html.includes('미산정'));assert.ok(!html.includes('se-grade-dial'));assert.equal(S.gradeGauge(m),'');
+ assert.ok(m.proxy.letter);assert.equal(m.proxy.regionOnly,true);assert.equal(m.grade,null);assert.equal(m.inlet,null);
+ assert.equal(m.profile.checks.length,4);const html=S.render({id:'test',kind,region:'인천광역시'});assert.ok(html.includes('K-water 공급시설 수압'));assert.ok(!html.includes('미산정'));assert.ok(html.includes('se-grade-dial'));assert.ok(S.gradeGauge(m).includes('지역 기반 임시 추정'));
 }
 assert.notEqual(S.profiles.villa.checks[0][1],S.profiles.room.checks[0][1]);
 assert.notEqual(S.profiles.retail.checks[0][1],S.profiles.office.checks[0][1]);
 assert.equal(S.assess({id:'test',kind:'room',region:'인천광역시',households:4}).estimate,null);
 assert.equal(S.assess({id:'test',kind:'officetel',region:'대구광역시',households:100}).estimate,null);
 console.log('Type-specific rules and missing pressure checks passed.');
+
+assert.equal(S.proxyGrade(20,[], '울산광역시').letter,'C');
+assert.ok(S.proxyGrade(20,[], '울산광역시').score>S.proxyGrade(20,[], '충청북도').score);
+assert.equal(S.proxyGrade(null,[], '서울특별시').regionOnly,true);
+assert.ok(S.proxyGrade(12,[], '경상북도',{capacity:264300,daily:167969}).utilization>63);
+assert.ok(!S.gradeGauge(x).includes('자료 충실도'));
+// Real usage panel is available for a matched apartment in both detail and comparison cards.
+const energyInput = {id:'A21074103',apartment:true,region:'강원특별자치도',approval:'2014-08-27',households:820};
+const energyAssessment=S.assess(energyInput);
+assert.equal(energyAssessment.id,'A21074103');
+assert.ok(S.render(energyInput).includes('data-energy-id="A21074103"'));
+assert.ok(S.compact(energyAssessment).includes('data-energy-history'));
+assert.ok(S.compact(energyAssessment).includes('data-energy-hh="820"'));
+assert.ok(S.render({id:'TEST',kind:'villa',region:'충청북도'}).includes('단지 API 미지원'));
+assert.ok(!S.compact(S.assess({id:'TEST',kind:'room',region:'충청북도'})).includes('data-energy-id'));
+console.log('Energy detail/compare panels and category guards passed.');

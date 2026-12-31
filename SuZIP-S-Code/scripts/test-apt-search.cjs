@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ctx={module:{exports:{}}};vm.runInNewContext(fs.readFileSync('dist/client/apartment-search.js','utf8'),ctx);const S=ctx.module.exports;
+const rows=JSON.parse(fs.readFileSync('dist/client/data/apt-search-index.json')).map(([id,name,sido,sigg,emd,road,jibun])=>({id,name,sido,sigg,emd,road,jibun}));
+assert.equal(rows.length,22671);
+const exact=S.rank(rows,'강릉 더샵','name');assert.equal(exact[0].name,'강릉 더샵');
+const dong=S.rank(rows,'복대동','dong');assert.ok(dong.length>0&&dong.every(x=>x.emd==='복대동'));
+assert.ok(S.rank(rows,'청주 복대동','dong').every(x=>x.sigg.includes('청주')&&x.emd==='복대동'));
+assert.equal(S.rank([{name:'복대동 단지',emd:'다른동'}],'복대동','dong').length,0);
+assert.equal(S.rank([{name:'다른 단지',emd:'복대동'}],'복대동','name').length,0);
+assert.equal(S.rank([{name:'래미안2차'},{name:'래미안'},{name:'서울래미안'}],'래미안','name')[0].name,'래미안');
+assert.equal(S.rank(rows,'zzzzzzzzzz','name').length,0);
+console.log('Apartment search: 22,671 records, strict name/dong modes, relevance and exact matches verified.');
