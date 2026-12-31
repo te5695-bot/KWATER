@@ -195,18 +195,26 @@ if(typeof document!=='undefined'&&typeof MutationObserver!=='undefined'){
  let responsePromise;
  const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el};
  const statusText={verified_samples:'실측 자료 확인',no_valid_samples:'응답 확인 · 검증 수치 없음',upstream_error:'기관 응답 오류',not_configured:'인증 미설정'};
+ // 서버 API가 없거나(정적 호스팅) 인증키가 설정되지 않은 환경에서는 빌드 시 저장한 공개 압력 스냅샷을 보여준다.
+ const snapshot=()=>{const e=window.SUZIP_API_ENRICHMENT||{},rows=(e.pressure||[]).filter(x=>x&&Number.isFinite(x.value));return rows.length?{status:'static_snapshot',pressure:rows.slice(0,30),checkedAt:e.meta?.pressureSnapshotAt||e.meta?.updatedAt||null}:null};
+ const loadPressure=()=>fetch('/api/kwater-pressure',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('request');return r.json()}).then(p=>{
+  if(p&&p.pressure?.length)return p;
+  const s=snapshot();
+  return s?{...s,facilityStatus:p?.facilityStatus,facilityCount:p?.facilityCount,upstreamStatus:p?.status||null}:p;
+ }).catch(()=>snapshot()||{status:'unavailable',pressure:[]});
  function draw(el,p){
-  el.replaceChildren();const header=node('div','se-heading');header.append(node('h5','','K-water 공급시설 수압'),node('span','se-badge'+(p.status==='verified_samples'?' verified':''),p.status==='verified_samples'?'시설 실측':'공개자료'));el.append(header);
-  el.append(node('p','se-note','공급시설 센서 실측값이며, 선택 건물의 세대 수압과 별개입니다.'));
+  const live=p.status==='verified_samples',snap=p.status==='static_snapshot';
+  el.replaceChildren();const header=node('div','se-heading');header.append(node('h5','','K-water 공급시설 수압'),node('span','se-badge'+(live?' verified':''),live?'시설 실측':snap?'공개 스냅샷':'공개자료'));el.append(header);
+  el.append(node('p','se-note',snap?'저장된 공개 압력 표본(스냅샷)이며 실시간 조회가 아닙니다. 공급시설 센서 실측값은 선택 건물의 세대 수압과 별개입니다.':'공급시설 센서 실측값이며, 선택 건물의 세대 수압과 별개입니다.'));
   if(p.pressure?.length){
    const list=node('div','se-compact-list');for(const x of p.pressure.slice(0,12)){const row=node('div');row.append(node('span','',x.facility+(x.point?' · '+x.point:'')),node('b','',String(x.value)+' '+x.unit),node('small','',x.time));list.append(row)}el.append(list);
   }else {el.replaceChildren();const link=node('a','se-source','공급시설 데이터 범위 및 조회 상태');link.href='/limitations.html#pressure';el.append(link);return;}
-  if(p.checkedAt)el.append(node('p','se-note','확인 시각 '+new Date(p.checkedAt).toLocaleString('ko-KR')));const source=node('a','se-source','K-water 수압 자료 출처 및 한계');source.href='/limitations.html#pressure';el.append(source);
+  if(p.checkedAt)el.append(node('p','se-note',(snap?'스냅샷 시각 ':'확인 시각 ')+new Date(p.checkedAt).toLocaleString('ko-KR')));const source=node('a','se-source','K-water 수압 자료 출처 및 한계');source.href='/limitations.html#pressure';el.append(source);
  }
  function scan(){
   for(const el of document.querySelectorAll('[data-kwater-panel]:not([data-kwater-loaded])')){
    el.dataset.kwaterLoaded='1';
-   responsePromise||=fetch('/api/kwater-pressure',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('request');return r.json()}).catch(()=>({status:'unavailable',pressure:[]}));
+   responsePromise||=loadPressure();
    responsePromise.then(p=>{if(el.isConnected)draw(el,p)});
   }
  }

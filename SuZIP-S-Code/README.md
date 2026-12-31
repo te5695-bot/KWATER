@@ -7,7 +7,7 @@
 1. ZIP 압축을 해제합니다.
 2. **SuZIP-S-Code 폴더 자체**를 S-Code 또는 VS Code에서 엽니다.
 3. Node.js 20.12 이상이 필요합니다. 런타임에는 추가 npm 패키지 설치가 필요 없습니다.
-4. 터미널에서 `npm start`를 실행합니다.
+4. 터미널에서 `npm start`를 실행합니다. (`prestart`가 같은 저장소의 `water-living-check-national/app/data/`에서 파일당 5MB 제한으로 빠진 큰 공개데이터 12개를 자동 복사합니다. 직접 실행: `npm run setup`)
 5. 브라우저에서 http://localhost:8000 을 엽니다.
 
 - 주거 비교형: http://localhost:8000/
@@ -20,11 +20,19 @@
 기존 배포 환경의 실사용 인증키는 이 파일에 들어있지 않습니다. 인증키 없이도 기존 정적 공개자료 검색/등급 추정, 가상 3D 체험 등을 사용 가능합니다. 실시간 조회에는 서버 환경변수가 필요합니다.
 
 - `.env.example`을 `.env`로 복사하고 승인된 서비스의 키를 작성합니다.
-- DATA_GO_KR_API_KEY: 공공데이터포털 디코딩키.
+- DATA_GO_KR_API_KEY: 공공데이터포털 인증키(Encoding/Decoding 중 어느 것을 넣어도 서버가 한 번 디코딩해 사용). 한국수자원공사 시설 압력 API(15058037, `B500001/rwis/waterPressure_1`)로 `/api/kwater-pressure` 실시간 조회에 쓰입니다.
 - KAPT_API_KEY, BUILDING_API_KEY, KWATER_API_KEY: 서비스별 별도 키가 있을 때만 설정.
 - VWORLD_API_KEY: 브이월드 개발키. 로컬이나 새 배포 도메인은 해당 키의 허용 도메인과 일치해야 합니다.
 - .env와 실제 인증키는 절대로 GitHub에 올리지 않습니다. .gitignore에 제외되어 있습니다.
+- 다른 호스팅(Node 서버·Cloudflare Worker 등)에서는 `.env` 대신 플랫폼 환경변수 `DATA_GO_KR_API_KEY`(또는 `KWATER_API_KEY`)를 설정하면 같은 서버 모듈이 그대로 동작합니다.
 - 다른 GitHub 호스팅 주소를 쓸 경우 VWorld에 해당 도메인을 등록해야 할 수 있습니다.
+
+### 서버 없이(정적 호스팅)에서도 압력 표본 보기
+
+`dist/client/data/api-enrichment.js`에는 최근 K-water 시설 압력 표본 스냅샷이 들어 있습니다. 서버 API가 없는 정적 호스팅이나 인증키가 없는 환경에서는 화면이 이 스냅샷을 "공개 스냅샷 · 실시간 조회 아님"으로 표시합니다.
+
+- 스냅샷 갱신: `npm run sync:pressure` (`.env`의 키 사용, 어제 10~11시 창 · 인증키는 파일에 남지 않음)
+- 서버 API(`/api/kwater-pressure`)가 살아 있으면 항상 실시간 조회 결과를 우선 사용합니다.
 
 ## 3. GitHub에 푸시 (직접 수행)
 

@@ -7,6 +7,9 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
+    "prestart": "node scripts/setup-local.cjs",
+    "setup": "node scripts/setup-local.cjs",
+    "sync:pressure": "node scripts/sync-pressure.cjs",
     "test": "node scripts/test-supply.cjs && node scripts/test-property-evidence.cjs && node scripts/test-pressure-summary.cjs && node scripts/test-playback.cjs"
   }
 }

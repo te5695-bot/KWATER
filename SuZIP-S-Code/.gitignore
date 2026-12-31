@@ -3,3 +3,11 @@ site-src/node_modules/
 .env
 .env.*
 !.env.example
+
+# 파일당 5MB 제한 때문에 저장소에 넣지 않는 큰 공개데이터(scripts/setup-local.cjs 가 저장소의 app/data 에서 복사)
+dist/client/data/apartments.js
+dist/client/data/apartments.json
+dist/client/data/history.js
+dist/client/data/maintenance.json
+dist/client/data/properties/priority-villa.json
+dist/client/data/properties/villa-*.json

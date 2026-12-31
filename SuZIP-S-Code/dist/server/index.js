@@ -3,6 +3,8 @@ const PRESSURE='https://apis.data.go.kr/B500001/rwis/waterPressure_1';
 const SOURCE='https://www.data.go.kr/data/15058037/openapi.do';
 const goodCodes=new Set(['00','0','000','0000']);
 const clean=v=>String(v??'').trim();
+// Encoding(URL 인코딩) 키를 그대로 붙여넣은 경우에도 한 번만 디코딩해 serviceKey 이중 인코딩을 막는다.
+const cleanKey=v=>{const k=clean(v);if(!k)return '';try{return /%[0-9A-Fa-f]{2}/.test(k)?decodeURIComponent(k):k}catch{return k}};
 const pick=(row,keys)=>keys.map(k=>row[k]).find(v=>v!==null&&v!==undefined&&clean(v)!=='');
 const safeCode=v=>/^\d{1,4}$/.test(clean(v))?clean(v):'unknown';
 const asRows=v=>v&&typeof v==='object'?(Array.isArray(v)?v:[v]):[];
@@ -58,15 +60,21 @@ function summarizePressure(rows){
  }).filter(Boolean).slice(0,12);
 }
 let cache=null,pending=null;
-async function requestAPI(path,params,key){
- let url=new URL(PRESSURE+path);
+async function requestAPI(path,params,key,{timeout=25000,retries=1}={}){
+ const url=new URL(PRESSURE+path);
  url.searchParams.set('serviceKey',key);
  for(const [k,v] of Object.entries(params))url.searchParams.set(k,String(v));
- try{
-  const res=await fetch(url,{signal:AbortSignal.timeout(15000),redirect:'error',headers:{accept:'application/json, application/xml'}});
-  if(!res.ok)return {ok:false,code:'http_'+res.status,rows:[]};
-  return decode(await res.text());
- }catch{return {ok:false,code:'network_or_timeout',rows:[]}}
+ for(let attempt=0;;attempt++){
+  try{
+   const res=await fetch(url,{signal:AbortSignal.timeout(timeout),redirect:'error',headers:{accept:'application/json, application/xml'}});
+   if(!res.ok)return {ok:false,code:'http_'+res.status,rows:[]};
+   return decode(await res.text());
+  }catch{
+   // 기관 응답이 간헐적으로 느려지는 경우가 있어 네트워크/시간초과만 한 번 재시도한다.
+   if(attempt<retries){await new Promise(r=>setTimeout(r,700));continue;}
+   return {ok:false,code:'network_or_timeout',rows:[]};
+  }
+ }
 }
 function dateKorean(){return new Date(Date.now()-86400000).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}).replace(/-/g,'')}
 async function collect(key){
@@ -78,14 +86,28 @@ async function collect(key){
   const retry=await requestAPI('/list_1',base,key);
   if(retry.ok){result=retry;fallback=null;}
  }
+ // 10~11시 창에 자료가 없으면 같은 날 전체 시간대(00~23시)로 한 번 더 확인한다.
+ if(result.ok&&!result.rows.length){
+  const wide=await requestAPI('/list_1',{...base,stTm:'00',edTm:'23',numOfRows:100},key,{timeout:25000,retries:0});
+  if(wide.ok&&wide.rows.length)result=wide;
+ }
+ // 같은 시간 창의 다음 페이지까지 모아 동일 센서의 시간별 변동폭 요약을 계산할 수 있게 한다.
+ if(result.ok&&result.rows.length>=100&&result.total&&result.total>result.rows.length){
+  const more=await requestAPI('/list_1',{...base,pageNo:2,numOfRows:100},key,{timeout:25000,retries:0});
+  if(more.ok&&more.rows.length)result={...result,rows:result.rows.concat(more.rows)};
+ }
  const validRows=result.rows.map(r=>normalize(r,fallback)).filter(Boolean),pressure=validRows.slice(0,30);
  return {status:pressure.length?'verified_samples':result.ok?'no_valid_samples':'upstream_error',facilityStatus:list.ok?'verified':list.code,pressureStatus:result.ok?'verified':result.code,facilityCount:list.rows.length,facilityFields:fieldNames(list.rows),sampleQueryScoped:!!fallback,rawCount:result.rows.length,pressure,validCount:validRows.length,summaries:summarizePressure(validRows),fields:fieldNames(result.rows),date,checkedAt:new Date().toISOString(),source:SOURCE,scope:'facility'};
 }
 async function servePressure(env){
- const key=clean(env.KWATER_API_KEY||env.DATA_GO_KR_API_KEY);
+ const key=cleanKey(env.KWATER_API_KEY||env.DATA_GO_KR_API_KEY);
  if(!key)return {status:'not_configured',pressure:[],source:SOURCE};
  if(cache&&Date.now()-cache.at<(cache.value.status==='upstream_error'?30000:600000))return cache.value;
- if(!pending)pending=collect(key).then(value=>{cache={at:Date.now(),value};return value}).finally(()=>pending=null);
+ if(!pending)pending=collect(key).then(value=>{
+  // 직전 성공 표본이 있으면 일시적 기관 오류 때 오류 대신 그 표본을 계속 제공한다.
+  if(value.status==='upstream_error'&&cache?.value?.status==='verified_samples')value={...cache.value,stale:true,fetchedAt:cache.value.checkedAt};
+  cache={at:Date.now(),value};return value;
+ }).finally(()=>pending=null);
  return pending;
 }
 // Verified per-building public data. Credentials stay in the Worker.
@@ -125,7 +147,7 @@ async function propertyEvidence(env,u){
    params[k]=clean(u.searchParams.get(k));if(!pattern.test(params[k]))return {status:'invalid_request'};
   }
  }
- const key=clean((kind==='apt'?env.KAPT_API_KEY:env.BUILDING_API_KEY)||env.DATA_GO_KR_API_KEY);
+ const key=cleanKey((kind==='apt'?env.KAPT_API_KEY:env.BUILDING_API_KEY)||env.DATA_GO_KR_API_KEY);
  if(!key)return {status:'not_configured'};
  const ck=JSON.stringify([kind,params,name]),cached=evCache.get(ck);
  if(cached&&Date.now()-cached.at<(cached.value.status==='verified'?3600000:60000))return cached.value;
