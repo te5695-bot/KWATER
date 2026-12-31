@@ -1,0 +1,12 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('dist/server/index.js','utf8').split('export default')[0];
+const context={};vm.createContext(context);
+vm.runInContext(source+'\nthis.normalize=normalize;this.summarizePressure=summarizePressure;',context);
+const row=(tag,time,value,code='fixture-code')=>context.normalize({fcltyNm:'TEST',fcltyMngNo:code,dataItemTagsn:tag,dataItemDesc:'TEST SENSOR',occrrncDt:time,dataVal:value,itemUnit:'kg/㎠',dataItemDiv:'M'});
+const x=[row('A','2026-01-01 10:00',2),row('A','2026-01-01 11:00',3),row('B','2026-01-01 11:00',99),row('A','2026-01-01 11:00',3),row('A','2026-01-01 11:00',8,'other')];
+let result=context.summarizePressure(x);
+assert.equal(result.length,1);assert.equal(result[0].min,2);assert.equal(result[0].max,3);assert.equal(result[0].range,1);assert.equal(result[0].samples,2);
+assert.equal(context.summarizePressure([...x,row('A','2026-01-01 11:00',6)]).length,0);
+assert.equal(row('A','2026-01-01',-1),null);
+assert.equal(context.normalize({fcltyNm:'TEST',fcltyMngNo:'TEST',dataVal:2,occrrncDt:'2026-01-01',itemUnit:'m3'}),null);
+console.log('Pressure summary tests passed: same sensor, same unit, timestamps, deduplication, conflict exclusion, no cross-facility mixing.');

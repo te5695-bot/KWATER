@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),S=require('./sync-public-api.cjs'),fs=require('node:fs'),vm=require('node:vm');
+assert.deepEqual(S.decode('{"response":{"header":{"resultCode":"00"},"body":{"items":{"item":[{"test":1}]},"totalCount":1}}}').rows,[{test:1}]);
+assert.throws(()=>S.decode('{"response":{"header":{"resultCode":"30"}}}'),/30/);
+assert.throws(()=>S.decode('<returnReasonCode>20</returnReasonCode>'),/20/);
+assert.equal(S.date('20230503'),'2023-05-03');assert.equal(S.date('20230230'),null);
+const a=S.detailedApt({kaptCode:'A1',codeWsupply:'가압급수'},'A1');assert.equal(a.waterSupply,'가압급수');assert.equal(S.detailedApt({kaptCode:'A2',codeWsupply:'가압급수'},'A1'),null);
+const p={sigunguCd:'28245',bjdongCd:'10100',platGbCd:'0',bun:'0728',ji:'0034'},r={...p,useAprDay:'20230503',grndFlrCnt:'4',bldNm:'가상 테스트'};
+assert.equal(S.matchBuilding([r],p,{name:'가상 테스트'},1).approval,'2023-05-03');assert.equal(S.matchBuilding([r,r],p,{name:'가상 테스트'},2),null);
+assert.equal(S.matchBuilding([r],p,{name:'가상 테스트'},2),null);
+assert.equal(S.pressureRow({fcltyNm:'테스트',fcltyMngNo:'1',dataVal:5,unit:'kg/cm2',dataDt:'2026-01-01'}).scope,'facility');assert.equal(S.pressureRow({fcltyNm:'테스트',fcltyMngNo:'1',dataVal:5}),null);
+const ctx={window:{SUZIP_API_ENRICHMENT:{byId:{mock:{approval:'2023-05-03',floors:4,source:'https://example.com'}},pressure:[]}},Date,Number,Math};vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('dist/client/supply-environment.js','utf8'),ctx);
+const m=ctx.window.SUZIPSupply.assess({id:'mock',kind:'room'});assert.equal(m.proxy.letter,'A');assert.equal(m.grade,null);assert.equal(ctx.window.SUZIPSupply.automaticFlow('mock',[]).q,null);
+assert.equal(ctx.window.SUZIPSupply.assess({id:'no-match',kind:'room'}).proxy.letter,null);
+console.log('API normalizer, exact-match guards, missing-data checks and grading integration passed (mock fixtures only).');

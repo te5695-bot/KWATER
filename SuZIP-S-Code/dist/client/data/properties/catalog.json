@@ -1,0 +1,57 @@
+{
+  "villa": {
+    "count": 261449,
+    "files": [
+      "data/properties/villa-0.json",
+      "data/properties/villa-1.json",
+      "data/properties/villa-2.json",
+      "data/properties/villa-3.json",
+      "data/properties/villa-4.json",
+      "data/properties/villa-5.json",
+      "data/properties/villa-6.json",
+      "data/properties/villa-7.json"
+    ],
+    "source": {
+      "name": "한국부동산원 공동주택 단지 식별정보 기본정보",
+      "url": "https://www.data.go.kr/data/15106861/fileData.do",
+      "date": "2026-08-31",
+      "scope": "전국 제공 파일 내 연립·다세대 기록. 공시대상·매칭 범위에 한함. 방 수와 임대 여부 미확인."
+    }
+  },
+  "room": {
+    "count": 259,
+    "files": [
+      "data/properties/room-0.json"
+    ],
+    "source": {
+      "name": "인천광역시 계양구 다가구주택 현황",
+      "url": "https://www.data.go.kr/data/15148739/fileData.do",
+      "date": "2025-09-04",
+      "scope": "인천 계양구 일부 다가구 건물(원룸 후보). 실제 방 수 및 원룸 여부는 미확인."
+    }
+  },
+  "officetel": {
+    "count": 228,
+    "files": [
+      "data/properties/officetel-0.json"
+    ],
+    "source": {
+      "name": "대구광역시 오피스텔 현황",
+      "url": "https://www.data.go.kr/data/15100225/fileData.do",
+      "date": "2025-09-30",
+      "scope": "대구 허가·승인 현황. 주소·호실 수 확인, 입주 및 실제 사용 여부 미확인."
+    }
+  },
+  "commercial": {
+    "count": 23,
+    "files": [
+      "data/properties/commercial-0.json"
+    ],
+    "source": {
+      "name": "춘천시 기계설비 성능점검 대상 건축물 현황",
+      "url": "https://www.data.go.kr/data/15145180/fileData.do",
+      "date": "2026-08-05",
+      "scope": "춘천시 점검대상 업무·판매·근린생활시설·공공청사만 포함. 점검 결과 또는 실제 샤워기 유량은 아님."
+    }
+  }
+}

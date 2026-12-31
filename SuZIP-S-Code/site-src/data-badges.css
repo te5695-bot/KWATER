@@ -1,0 +1,11 @@
+/* 자료 상태 배지 6종 — 색 + 텍스트 함께 표시 (기존 .badge 모양 유지) */
+.badge.b-measured{background:#e3f5ef;color:#149574}
+.badge.b-official{background:#e3f1fe;color:#087ff5}
+.badge.b-regional{background:#e0f5f3;color:#0f9d96}
+.badge.b-inferred{background:#efe9fd;color:#6d3fd1}
+.badge.b-simulation{background:#e9eef4;color:#51617a}
+.badge.b-unknown{background:#fdf1dc;color:#b8730a}
+.panel details{margin:10px 0}
+.panel details ul{margin:8px 0 8px 18px;padding:0;line-height:1.75}
+.panel details li{margin:3px 0}
+.panel .scroll{overflow-x:auto}

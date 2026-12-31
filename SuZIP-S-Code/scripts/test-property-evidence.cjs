@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const ctx={Date,Number,URL,Map,Set,JSON};vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('dist/server/index.js','utf8').split('export default')[0]+'\nthis.match=evidenceMatch;this.decode=decode;',ctx);
+const p={sigunguCd:'28245',bjdongCd:'10100',platGbCd:'0',bun:'0728',ji:'0034'},r={...p,bldNm:'TEST',useAprDay:'20230503',grndFlrCnt:'4',heit:'13.2'};
+assert.equal(ctx.match('building',[r],p,1,'TEST').approval,'2023-05-03');
+assert.equal(ctx.match('building',[r],p,2,'TEST'),null);
+assert.equal(ctx.match('building',[r,r],p,2,'TEST'),null);
+assert.equal(ctx.match('building',[r],{...p,ji:'0035'},1,'TEST'),null);
+assert.equal(ctx.match('building',[r],p,null,'TEST'),null);
+assert.equal(ctx.match('apt',[{kaptCode:'A12345678',codeWsupply:'가압급수'}],{kaptCode:'A12345678'},null,'').waterSupply,'가압급수');
+assert.equal(ctx.match('apt',[{kaptCode:'A12345678',codeWsupply:'가압급수'}],{kaptCode:'A12345679'},null,''),null);
+assert.equal(ctx.decode(JSON.stringify({response:{header:{resultCode:'00'},body:{kaptCode:'A12345678',codeWsupply:'가압급수'}}})).rows.length,1);
+console.log('Public evidence tests passed: exact code / parcel match, ambiguity and incomplete page rejection.');

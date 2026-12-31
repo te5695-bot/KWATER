@@ -1,0 +1,9 @@
+.vw-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 12px;background:#fff;border-bottom:1px solid #e2eaf2;font-family:inherit}
+.vw-toolbar button{border:1px solid #d7e5f6;background:white;border-radius:10px;font:inherit;font-size:13px;font-weight:700;color:#264868;padding:7px 11px;cursor:pointer}
+.vw-toolbar button[aria-pressed=true]{background:#e8f3ff;color:#0867dc;border-color:#a9cffd}
+.vw-toolbar .vw-status{font-size:12px;color:#48657d;flex:1;min-width:120px}
+.vw-toolbar .vw-settings{margin-left:auto}
+.vw-live{position:absolute;inset:0;z-index:1;width:100%;height:100%;border:0;background:#f3f7fb}
+.vw-live[hidden],.vw-toolbar[hidden]{display:none!important}
+.vw-key-dialog{border:0;border-radius:20px;max-width:min(440px,90vw);padding:24px;color:#15304e;box-shadow:0 16px 55px #193d6633;font-family:inherit}
+.vw-key-dialog::backdrop{background:#102c4a66}.vw-key-dialog h3{margin:0 0 10px;font-size:20px}.vw-key-dialog p{font-size:14px;line-height:1.65;margin:10px 0;color:#52677e}.vw-key-dialog input{width:100%;box-sizing:border-box;border:1px solid #c9daeb;border-radius:10px;padding:12px;margin:12px 0;font:inherit}.vw-key-dialog .vw-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.vw-key-dialog button{font:inherit;padding:9px 14px;border-radius:10px;border:1px solid #d7e5f6;background:white;color:#264868;cursor:pointer}.vw-key-dialog button[type=submit]{background:#0867dc;color:white;border-color:#0867dc}.vw-key-dialog a{color:#0867dc}
