@@ -1,7 +1,6 @@
 /* test/api.b.test.js — "지금 해도 되는 B"(페이지 수정과 무관한 서버·데이터 계층) 계약 테스트
  *  실행: npm run test:api
- *  B7  /api/v1/me/favorites · /api/v1/me/recent-searches (기기별·격리·검증·no-store)
- *  B8  측정 표본(samples) 저장 + 내 기록 단지 필터(?apartmentCode=)
+ *  (B7 관심 단지·최근 검색, B8 측정 표본/내 기록 서버 저장은 개인정보 미수집 원칙에 따라 제거됨)
  *  B10 공개 실측 검증 로직·CLI(dry-run)
  *  B11 관리자 API(/api/v1/admin/data-versions · /publish, ADMIN_TOKEN·ADMIN_IPS)
  *  B12 CORS_ORIGIN 제한
@@ -15,13 +14,11 @@ const { execFileSync } = require("node:child_process");
 const { verifyPublicMeasurements } = require("../scripts/lib/publicMeasurements.js");
 const {
   ROOT,
-  VALID_BODY,
   tempDir,
   tempAppDb,
   removeDir,
   buildTestApp,
-  makeReq,
-  newDevice: issueDevice
+  makeReq
 } = require("./helpers.js");
 
 const ADMIN_TOKEN = "test-admin-token-123";
@@ -41,158 +38,7 @@ after(async () => {
   removeDir(TMP_DIR);
 });
 
-const newDevice = () => issueDevice(req);
 const code2 = "A10021754"; // 데이터에 있는 다른 단지 코드
-
-/* ---------- B7: 관심 단지 ---------- */
-test("B7 관심 단지 — PUT/PUT/GET/DELETE, 기기 격리, 검증, no-store", async () => {
-  const devA = await newDevice();
-  const devB = await newDevice();
-  const code = "A13003404";
-
-  // 토큰 없음 → 401
-  const noTok = await req("GET", "/api/v1/me/favorites");
-  assert.equal(noTok.res.statusCode, 401);
-  assert.equal(noTok.json.error.code, "UNAUTHORIZED");
-
-  // 신규 추가 → 201 created true, no-store
-  const add = await req("PUT", "/api/v1/me/favorites/" + code, { cookie: devA.cookie });
-  assert.equal(add.res.statusCode, 201);
-  assert.equal(add.json.data.created, true);
-  assert.equal(add.json.data.favorite.apartmentCode, code);
-  assert.ok(!Number.isNaN(Date.parse(add.json.data.favorite.createdAt)));
-  assert.equal(add.res.headers["cache-control"], "no-store");
-  assert.equal(add.res.headers.etag, undefined);
-
-  // 다시 추가 → 200 created false (중복 없음)
-  const again = await req("PUT", "/api/v1/me/favorites/" + code, { cookie: devA.cookie });
-  assert.equal(again.res.statusCode, 200);
-  assert.equal(again.json.data.created, false);
-
-  const listA = await req("GET", "/api/v1/me/favorites", { cookie: devA.cookie });
-  assert.equal(listA.res.statusCode, 200);
-  assert.equal(listA.json.data.count, 1);
-
-  // 다른 기기 B 는 A 의 관심 단지를 보지 못하고, 삭제도 404
-  const listB = await req("GET", "/api/v1/me/favorites", { cookie: devB.cookie });
-  assert.equal(listB.json.data.count, 0);
-  const foreignDel = await req("DELETE", "/api/v1/me/favorites/" + code, { cookie: devB.cookie });
-  assert.equal(foreignDel.res.statusCode, 404);
-  assert.equal(foreignDel.json.error.code, "NOT_FOUND");
-
-  // 잘못된 코드 400 / 데이터에 없는 단지 404
-  const bad = await req("PUT", "/api/v1/me/favorites/bad%20code", { cookie: devA.cookie });
-  assert.equal(bad.res.statusCode, 400);
-  assert.equal(bad.json.error.code, "VALIDATION_ERROR");
-  const missing = await req("PUT", "/api/v1/me/favorites/A99999999", { cookie: devA.cookie });
-  assert.equal(missing.res.statusCode, 404);
-  assert.equal(missing.json.error.code, "NOT_FOUND");
-
-  // 본인 삭제 → 200, 다시 삭제 → 404
-  const del = await req("DELETE", "/api/v1/me/favorites/" + code, { cookie: devA.cookie });
-  assert.equal(del.res.statusCode, 200);
-  assert.equal(del.json.data.deleted, true);
-  const delAgain = await req("DELETE", "/api/v1/me/favorites/" + code, { cookie: devA.cookie });
-  assert.equal(delAgain.res.statusCode, 404);
-
-  // limit 검증
-  for (const qs of ["limit=0", "limit=201", "limit=abc"]) {
-    const r = await req("GET", "/api/v1/me/favorites?" + qs, { cookie: devA.cookie });
-    assert.equal(r.res.statusCode, 400, qs);
-  }
-});
-
-/* ---------- B7: 최근 검색 ---------- */
-test("B7 최근 검색 — 최신순·재검색 시 맨 앞으로·하나/전체 삭제·격리", async () => {
-  const devA = await newDevice();
-  const devB = await newDevice();
-
-  for (const c of [code2, "A13003404"]) {
-    const r = await req("PUT", "/api/v1/me/recent-searches/" + c, { cookie: devA.cookie });
-    assert.equal(r.res.statusCode, 200);
-    assert.equal(r.json.data.item.apartmentCode, c);
-  }
-  let list = await req("GET", "/api/v1/me/recent-searches", { cookie: devA.cookie });
-  assert.deepEqual(list.json.data.items.map((x) => x.apartmentCode), ["A13003404", code2]);
-  assert.equal(list.res.headers["cache-control"], "no-store");
-
-  // 다시 검색하면 맨 앞으로(중복 없음)
-  await req("PUT", "/api/v1/me/recent-searches/" + code2, { cookie: devA.cookie });
-  list = await req("GET", "/api/v1/me/recent-searches", { cookie: devA.cookie });
-  assert.deepEqual(list.json.data.items.map((x) => x.apartmentCode), [code2, "A13003404"]);
-  assert.equal(list.json.data.count, 2);
-
-  // limit
-  const lim = await req("GET", "/api/v1/me/recent-searches?limit=1", { cookie: devA.cookie });
-  assert.equal(lim.json.data.count, 1);
-  assert.equal(lim.json.data.items[0].apartmentCode, code2);
-
-  // 다른 기기는 비어 있음
-  const b = await req("GET", "/api/v1/me/recent-searches", { cookie: devB.cookie });
-  assert.equal(b.json.data.count, 0);
-
-  // 없는 단지 404 / 잘못된 코드 400
-  const missing = await req("PUT", "/api/v1/me/recent-searches/A99999999", { cookie: devA.cookie });
-  assert.equal(missing.res.statusCode, 404);
-  const bad = await req("PUT", "/api/v1/me/recent-searches/bad%20code", { cookie: devA.cookie });
-  assert.equal(bad.res.statusCode, 400);
-
-  // 하나 삭제 → 200, 다시 → 404
-  const one = await req("DELETE", "/api/v1/me/recent-searches/" + code2, { cookie: devA.cookie });
-  assert.equal(one.res.statusCode, 200);
-  const oneAgain = await req("DELETE", "/api/v1/me/recent-searches/" + code2, { cookie: devA.cookie });
-  assert.equal(oneAgain.res.statusCode, 404);
-
-  // 전체 삭제 → cleared 1
-  const all = await req("DELETE", "/api/v1/me/recent-searches", { cookie: devA.cookie });
-  assert.equal(all.res.statusCode, 200);
-  assert.equal(all.json.data.cleared, 1);
-  const after = await req("GET", "/api/v1/me/recent-searches", { cookie: devA.cookie });
-  assert.equal(after.json.data.count, 0);
-});
-
-/* ---------- B8: 측정 표본 + 단지 필터 ---------- */
-test("B8 측정 표본(samples) 저장·검증, 내 기록 ?apartmentCode= 필터", async () => {
-  const dev = await newDevice();
-
-  // 표본 없이 저장 → samples []
-  const plain = await req("POST", "/api/v1/measurements", { body: Object.assign({}, VALID_BODY, { apartmentCode: null }), cookie: dev.cookie });
-  assert.equal(plain.res.statusCode, 201);
-  assert.deepEqual(plain.json.data.measurement.samples, []);
-
-  // 표본 3개 저장 → 그대로 반환(대표 유량은 서버 계산값)
-  const withSamples = await req("POST", "/api/v1/measurements", {
-    body: Object.assign({}, VALID_BODY, { apartmentCode: "A13003404", samples: [8, 8.1, 7.9] }),
-    cookie: dev.cookie
-  });
-  assert.equal(withSamples.res.statusCode, 201);
-  assert.deepEqual(withSamples.json.data.measurement.samples, [8, 8.1, 7.9]);
-  assert.equal(withSamples.json.data.measurement.flowLpm, 8.05);
-
-  // 잘못된 표본 → 400
-  for (const samples of [[1, 2, 3, 4], [150], [0], ["x"]]) {
-    const bad = await req("POST", "/api/v1/measurements", { body: Object.assign({}, VALID_BODY, { samples }), cookie: dev.cookie });
-    assert.equal(bad.res.statusCode, 400, JSON.stringify(samples));
-    assert.equal(bad.json.error.code, "VALIDATION_ERROR");
-  }
-
-  // ?apartmentCode= 필터 — 해당 단지 기록만
-  const only = await req("GET", "/api/v1/me/measurements?apartmentCode=A13003404", { cookie: dev.cookie });
-  assert.equal(only.res.statusCode, 200);
-  assert.equal(only.json.data.count, 1);
-  assert.equal(only.json.data.items[0].apartmentCode, "A13003404");
-
-  const none = await req("GET", "/api/v1/me/measurements?apartmentCode=" + code2, { cookie: dev.cookie });
-  assert.equal(none.json.data.count, 0);
-
-  // 모든 기록은 그대로 2건
-  const all = await req("GET", "/api/v1/me/measurements?limit=100", { cookie: dev.cookie });
-  assert.equal(all.json.data.count, 2);
-
-  // 잘못된 필터 값 → 400
-  const badFilter = await req("GET", "/api/v1/me/measurements?apartmentCode=bad%20code", { cookie: dev.cookie });
-  assert.equal(badFilter.res.statusCode, 400);
-});
 
 /* ---------- B10: 공개 실측 검증 ---------- */
 test("B10 공개 실측 검증 — 근거·범위·개인정보 거부, CLI dry-run", () => {

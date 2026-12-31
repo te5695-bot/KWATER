@@ -14,7 +14,6 @@
 const path = require("node:path");
 const fs = require("node:fs");
 const Fastify = require("fastify");
-const cookie = require("@fastify/cookie");
 const rateLimit = require("@fastify/rate-limit");
 
 const { loadConfig } = require("./config");
@@ -30,9 +29,6 @@ const qualityRoutes = require("./routes/quality");
 const rulesRoutes = require("./routes/rules");
 const coverageRoutes = require("./routes/coverage");
 const sourcesRoutes = require("./routes/sources");
-const authRoutes = require("./routes/auth");
-const measurementRoutes = require("./routes/measurements");
-const meCollectionsRoutes = require("./routes/meCollections");
 const adminRoutes = require("./routes/admin");
 
 const MIME = {
@@ -123,7 +119,6 @@ async function buildApp(overrides) {
   });
   app.decorate("wlc", { cfg, storage: ctx.storage, db: Boolean(db), appDb: Boolean(appDb), appliedMigrations: openedAppDb.applied });
 
-  await app.register(cookie);
   await app.register(rateLimit, {
     global: false, // 라우트별 config.rateLimit 로만 적용(health 는 제외)
     errorResponseBuilder: (request, context) => {
@@ -173,9 +168,6 @@ async function buildApp(overrides) {
   await app.register(rulesRoutes, routeOpts);
   await app.register(coverageRoutes, routeOpts);
   await app.register(sourcesRoutes, routeOpts);
-  await app.register(authRoutes, routeOpts);
-  await app.register(measurementRoutes, routeOpts);
-  await app.register(meCollectionsRoutes, routeOpts);
   await app.register(adminRoutes, routeOpts);
 
   registerStaticFallback(app, cfg.appDir, cfg);
@@ -205,11 +197,9 @@ async function start() {
   console.log("  단지 종합 " + base + "/api/v1/apartments/A13003404");
   console.log("  수질(시도) " + base + "/api/v1/quality/regions/" + encodeURIComponent("경기도"));
   console.log("  규칙/확보율/출처 " + base + "/api/v1/rules · /coverage · /sources");
-  console.log("  내 측정   " + base + "/api/v1/me/measurements (POST /api/v1/auth/device → POST /api/v1/measurements)");
-  console.log("  내 컬렉션 " + base + "/api/v1/me/favorites · /api/v1/me/recent-searches (기기 토큰 필요)");
   console.log("  관리자    " + base + "/api/v1/admin/publish (ADMIN_TOKEN " + (cfg.adminToken ? "설정됨" : "미설정 → 비활성"));
   console.log("  DB        " + (app.wlc.db ? cfg.dbPath : "없음 → JSON 폴백(services/*.js)"));
-  console.log("  쓰기 DB   " + (app.wlc.appDb ? cfg.appDbPath : "사용 안 함(측정 저장 비활성)"));
+  console.log("  쓰기 DB   " + (app.wlc.appDb ? cfg.appDbPath + " (관리자 발행 이력만)" : "사용 안 함(발행 이력 비활성)"));
   return app;
 }
 

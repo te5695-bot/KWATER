@@ -1,5 +1,6 @@
-/* server/src/appDb.js — 쓰기 DB(db/app.sqlite, WAL) 열기 + 마이그레이션 적용
- *  - 읽기 DB(db/water_living_check.sqlite, readOnly)와 분리된 사용자 데이터 저장소
+/* server/src/appDb.js — 운영 DB(db/app.sqlite, WAL) 열기 + 마이그레이션 적용
+ *  - 읽기 DB(db/water_living_check.sqlite, readOnly)와 분리된 운영 메타데이터 저장소(관리자 발행 이력 data_versions 만 보관)
+ *  - 사용자 데이터(기기 토큰·측정 기록·관심 단지·최근 검색)는 저장하지 않는다(개인정보 미수집)
  *  - db/migrations/*.sql 을 이름순으로 적용하고 schema_migrations 에 기록
  *  - appDbPath 가 null/빈 값이면 사용하지 않음(라우트는 503 DATA_UNAVAILABLE)
  */

@@ -137,7 +137,7 @@ for (const [code, l] of listMap) {
     corridorType: d.corridorType || "",
     totalArea: d.totalArea || "",
     exclusiveArea: d.exclusiveArea || "",
-    phone: d.phone || "", fax: d.fax || "",
+    phone: null, fax: null, // 공개데이터 연락처(전화·FAX)는 저장하지 않는다
     kaptJoinDate: d.kaptJoinDate || "",
     builder: d.builder || "", developer: d.developer || "",
     addrJibun, addrRoad,
@@ -166,8 +166,8 @@ if (wq) {
 }
 
 /* ---------- 7. 대시보드 데이터 ---------- */
-// [code, name, sido, sgg, emd, lat, lon, useDate, hh, dong, heat, corridor, mgmt, sale, category, phone, addrRoad, addrJibun, builder, recCount, sigCode(법정동코드 앞 5자리)]
-const pack = apartments.map((a) => [a.kaptCode, a.kaptName, a.sido, a.sgg, a.emd, a.lat === null ? null : +a.lat.toFixed(5), a.lon === null ? null : +a.lon.toFixed(5), a.useDate, a.households, a.dongCount, a.heatType, a.corridorType, a.mgmtType, a.saleType, a.category, a.phone, a.addrRoad, a.addrJibun, a.builder, a.records, a.sigCode]);
+// [code, name, sido, sgg, emd, lat, lon, useDate, hh, dong, heat, corridor, mgmt, sale, category, phone(항상 null: 연락처 미저장), addrRoad, addrJibun, builder, recCount, sigCode(법정동코드 앞 5자리)]
+const pack = apartments.map((a) => [a.kaptCode, a.kaptName, a.sido, a.sgg, a.emd, a.lat === null ? null : +a.lat.toFixed(5), a.lon === null ? null : +a.lon.toFixed(5), a.useDate, a.households, a.dongCount, a.heatType, a.corridorType, a.mgmtType, a.saleType, a.category, null, a.addrRoad, a.addrJibun, a.builder, a.records, a.sigCode]);
 fs.writeFileSync(path.join(APP, "apartments.js"), "window.WLC_APT=" + JSON.stringify(pack) + ";\n", "utf8");
 
 // 유지관리 기록: 단지별 목록(최신 40건) + 전체 수

@@ -57,7 +57,7 @@ const apartments = WAPT.map(a => ({
   id: a[I.CODE], name: a[I.NAME], sido: a[I.SIDO], sigg: a[I.SGG], emd: a[I.EMD],
   lat: a[I.LAT], lon: a[I.LON], approval: a[I.USE], hh: a[I.HH], dong: a[I.DONG],
   heat: a[I.HEAT], corr: a[I.CORR], mgmt: a[I.MGMT], sale: a[I.SALE], cat: a[I.CAT],
-  phone: a[I.PHONE], road: a[I.ROAD], jibun: a[I.JIBUN], builder: a[I.BUILDER], rec: a[I.REC], sig: a[I.SIG]
+  phone: null, road: a[I.ROAD], jibun: a[I.JIBUN], builder: a[I.BUILDER], rec: a[I.REC], sig: a[I.SIG]
 }));
 
 const wqBySido = (WMETA.coverage.waterQuality && WMETA.coverage.waterQuality.bySido) || {};
@@ -154,7 +154,7 @@ const ALIAS = {
   corr: ["복도유형", "corridor_type", "corr"],
   mgmt: ["관리방식", "mgmt_type", "management_type"],
   water_supply_type: ["급수방식", "water_supply_type", "supply_type"],
-  phone: ["관리사무소", "관리사무소연락처", "management_office", "phone", "전화번호"],
+  // 관리사무소 전화·연락처 컬럼은 받지 않는다(개인정보 최소화)
   // 수질
   inspection_date: ["검사일", "검사일자", "inspection_date"],
   inspection_point: ["검사지점", "지점명", "inspection_point"],
@@ -239,7 +239,7 @@ for (const fn of incomingFiles) {
         name: o.name || (ex && ex.name), sido: o.sido || (ex && ex.sido), sigg: o.sigg || (ex && ex.sigg), emd: o.emd || (ex && ex.emd),
         road: o.road || (ex && ex.road), jibun: o.jibun || (ex && ex.jibun), lat: num(o.lat), lon: num(o.lon), approval: normDate(o.approval) || (ex && ex.approval),
         hh: num(o.hh) !== null ? num(o.hh) : (ex && ex.hh), dong: num(o.dong) !== null ? num(o.dong) : (ex && ex.dong), heat: o.heat || (ex && ex.heat),
-        corr: o.corr || (ex && ex.corr), mgmt: o.mgmt || (ex && ex.mgmt), phone: o.phone || (ex && ex.phone), source: o.source || "사용자 추가자료", updated: UPDATED
+        corr: o.corr || (ex && ex.corr), mgmt: o.mgmt || (ex && ex.mgmt), phone: null, source: o.source || "사용자 추가자료", updated: UPDATED
       });
       if (ex) Object.assign(ex, rec); else apartments.push(rec);
       if (o.water_supply_type) water_supply.by[id] = Object.assign(water_supply.by[id] || { source: o.source || "사용자 추가자료", updated: UPDATED }, { water_supply_type: o.water_supply_type });

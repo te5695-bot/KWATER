@@ -16,8 +16,9 @@
 "이사 가기 전, 우리 집 물부터 확인하세요" — 아파트 공개데이터(단지·수질·시설 기록)를 보여주고, 물줄기(유량)를 3D/물통 충전 시간으로 비교하는 **소비자 웹서비스**입니다.
 
 - 실행: `cd water-living-check-national` → `npm start` → http://localhost:8080 (또는 `app/index.html` 직접 열기, `file://` 동작)
-- **백엔드 API(신규)**: `npm run start:api` → http://localhost:8080/api/v1/health (Fastify 5, 정적 `app/` + `/api/v1/*` 함께 서빙, 읽기 + 내 측정 기록 저장 P2)
-- 검증: `npm test` → **42 / 42 통과**, `npm run test:api` → **37 / 37 통과**, `node site-src/tests.mjs` → **21 checks passed** (계산 10 + 상태 마이그레이션 8 + B7 병합 2 + B8 표본 1)
+- **백엔드 API(신규)**: `npm run start:api` → http://localhost:8080/api/v1/health (Fastify 5, 정적 `app/` + `/api/v1/*` 함께 서빙, **공개 읽기 API + 관리자 발행 이력(B11)만 제공** — 사용자 데이터·개인정보를 수집·저장하지 않음, 로그인·기기 토큰 없음)
+- 검증: `npm test` → **42 / 42 통과**, `npm run test:api` → **통과**(공개 읽기·관리자 API 계약), `node site-src/tests.mjs` → **통과** (계산 + 상태 마이그레이션)
+- 사용자 데이터: 관심 단지·최근 검색·직접 측정 기록은 **브라우저 `localStorage`에만 저장**되며 서버로 전송하지 않습니다. 서버 저장(기기 토큰·측정 기록·관심 단지·최근 검색, 구 P2·B7·B8)은 2026-12-31 제거했습니다.
 - 화면은 `app/index.html` (라우트: `#/`, `#/search`, `#/map`, `#/apartment/<단지코드>`, `#/compare`, `#/experience`, `#/quality`, `#/facility`, `#/analysis`, `#/measure`, `#/sources`, `#/favorites`, `#/recent`)
 - 고치면 되는 소스: **`site-src/app.js`, `site-src/style.css`, `site-src/data-badges.css`, `site-src/data.js`, `site-src/state.mjs`** → 빌드(`npm run build:site`) → `app/` (§4)
 
@@ -50,12 +51,11 @@
 - 데이터 파일: `app/data/{apartments,apartments_index,water_quality,water_supply,maintenance,measurements,inference_rules,coverage}.json` (생성물, 커밋됨; apartments 11MB·maintenance 12MB는 지연 로드)
 - **새 자료 넣기**: `data/incoming/` 에 CSV(UTF-8/CP949) 또는 JSON 배열 → `npm run data` → 컬럼 자동 인식·검증·반영, 리포트 `data/review/{validation_report,unmatched}.json`
 - 서버 API: `/api/site/apartments`, `/api/site/apartment/:code`, `/api/site/quality?sido=`, `/api/site/rules`, `/api/site/coverage` (`services/*.js`), 기존 `/api/health`, `/api/search`, `/api/apartment/:code` 등도 유지
-- **읽기 API v1(`npm run start:api`, `server/src/`)**: `GET /api/v1/health` · `/apartments?q=&sido=&sigg=&limit=&offset=`(DB 있으면 SQLite FTS5, 없으면 JSON 폴백) · `/apartments/:code`(기본정보·지역수질·급수시설·관리기록 요약·공개 실측 요약) · `/apartments/:code/measurements?scope=public` · `/quality/regions/:sido` · `/rules` · `/coverage` · `/sources`
+- **읽기 API v1(`npm run start:api`, `server/src/`)**: `GET /api/v1/health` · `/apartments?q=&sido=&sigg=&limit=&offset=`(DB 있으면 SQLite FTS5, 없으면 JSON 폴백) · `/apartments/index`(22,671단지 경량 색인) · `/apartments/:code`(기본정보·지역수질·급수시설·관리기록 요약·공개 실측 요약) · `/apartments/:code/maintenance`(관리기록 요약·분류별 건수) · `/apartments/:code/measurements?scope=public` · `/quality/regions/:sido` · `/quality/plants`(정수장 월별 상세) · `/rules` · `/coverage` · `/sources`
   - 응답 봉투 `{ data, meta:{ dataVersion, storage:"db"|"json" } }` · 오류 `{ error:{ code, message, details? } }` · 공개 조회 `ETag`+`Cache-Control: public, max-age=300`(일치 시 304) · health `no-store`
   - 결측은 `null` + `status:"UNKNOWN"` 유지(서울 수질 `regional:null`/UNKNOWN, 급수방식 `water_supply_type:null`/UNKNOWN, 공개 실측 `[]`/UNKNOWN). 레이트리밋 분당 60(`RATE_LIMIT_MAX`, health 제외)
-  - **P2 사용자 측정 기록(구현됨)**: `POST /api/v1/auth/device`(익명 기기 토큰, httpOnly 쿠키 `wlc_device`, DB엔 sha256 해시) · `POST /api/v1/measurements`(서버가 `60×용량(L)÷시간(초)` 재계산, 범위·불일치 400, 없는 단지 404) · `GET /api/v1/me/measurements?limit=&cursor=` · `DELETE /api/v1/me/measurements/:id` (내 기기 것만, 토큰 없으면 401, `no-store`)
-  - 쓰기 DB: `db/app.sqlite`(WAL, git 미추적) — `db/migrations/001_init.sql`(`devices`·`measurements`·`data_versions`), `npm run migrate`(서버 시작 시 자동 적용). 사용자 측정은 공개 실측(`/apartments/:code/measurements`)에 섞지 않음
-  - **프론트 연결 스위치(구현됨)**: `site-src/data.js`의 `api`가 `/api/v1/health`로 API 유무 감지 → 있으면(`start:api`) `#/measure` 저장·목록·삭제를 서버와 동기화, 없으면(GitHub Pages·`file://`·기존 `npm start`) 자동으로 `localStorage` 폴백. 단지·수질·규칙 등 읽기 데이터는 기존 정적 `data/*.json` 그대로
+  - **사용자 데이터 기능 제거(2026-12-31)**: 서버는 공개 읽기 API와 관리자 발행 이력(B11: `GET /api/v1/admin/data-versions`·`POST /api/v1/admin/publish`, `ADMIN_TOKEN`)만 제공합니다. 익명 기기 토큰(`POST /api/v1/auth/device`, 쿠키 `wlc_device`)·`/api/v1/measurements`·`/api/v1/me/measurements`·`/api/v1/me/favorites`·`/api/v1/me/recent-searches`·측정 표본(`samples`)·`devices`/`measurements`/`favorites`/`recent_searches` 테이블은 제거되었습니다. 로그인·OAuth 없음, 개인정보를 수집·저장하지 않습니다.
+  - 쓰기 DB: `db/app.sqlite`(WAL, git 미추적) — `db/migrations/001_data_versions.sql`(`data_versions`만), `npm run migrate`(서버 시작 시 자동 적용). 관심 단지·최근 검색·측정 기록은 브라우저 `localStorage`에만 저장(서버 전송 없음). 읽기 데이터는 B9부터 API 우선(단지 색인·상세·관리기록·정수장 상세·규칙·커버리지) + 정적 JSON 폴백
 
 ---
 
@@ -77,11 +77,11 @@ water-living-check-national/
 │  ├─ app.js                  화면·라우터·데이터 연결 로직
 │  ├─ style.css               전체 스타일 (한 줄 압축형, 끝에 마스코트 규칙 추가됨)
 │  ├─ data-badges.css         상태 배지 6색 등
-│  ├─ data.js                 정적 JSON 로더(store, initData, loadApartment, loadMaintenance, sidoAvg) + 공통 API 계층(api.request·ensureDevice·loadOnce, 공통 기반 A1/A3)
-│  ├─ state.mjs               ★ localStorage['wlc3'] 상태 스키마 v2·기본값·마이그레이션(loadState·migrateState·isSynced) — 공통 기반 A2
+│  ├─ data.js                 정적 JSON 로더(store, initData, loadApartment, loadMaintenance, sidoAvg) + 공개 읽기 API 계층(api.request·loadOnce, 공통 기반 A1)
+│  ├─ state.mjs               ★ localStorage['wlc3'] 상태 스키마 v2·기본값·마이그레이션(loadState·migrateState) — 공통 기반 A2. 관심 단지·최근 검색·측정 기록은 브라우저에만 저장
 │  ├─ ui.js                   ★ UI 공통 헬퍼(esc·fmt·bdg·BADGE 6종·MSG·kv·link·btn) — 공통 기반 A5
 │  ├─ art-compare.svg         art-compare.png 의 원본 SVG
-│  ├─ tests.mjs               계산 10 + 상태 마이그레이션 8 + B7 병합 2 + B8 표본 1 = 21 checks
+│  ├─ tests.mjs               계산 + 상태 마이그레이션 테스트
 │  └─ node_modules/           npm ci 완료(미추적)
 ├─ scripts/
 │  ├─ refresh_data.js         npm run data
@@ -90,22 +90,20 @@ water-living-check-national/
 ├─ services/*.js              아파트·수질·급수·관리·비교·추론 서비스 (API가 사용)
 ├─ server/src/                ★ 백엔드 API v1 (Fastify 5 + zod)
 │  ├─ main.js                 buildApp() export + listen(8080) · 정적 app/ 폴백 · 오류/보안 헤더
-│  ├─ config.js · db.js · appDb.js · context.js   env 설정 · 읽기 DB(readOnly) · 쓰기 DB(app.sqlite, WAL, 마이그레이션 자동 적용) · 공유 ctx
-│  ├─ lib/{http,validate,errors,rules,deviceAuth,meRoute}.js  봉투·ETag 304 · zod 검증 · 오류 형식 · 익명 기기 토큰 쿠키 · /me/* 공통 템플릿(meRoute: 인증·레이트리밋·no-store)
+│  ├─ config.js · db.js · appDb.js · context.js   env 설정 · 읽기 DB(readOnly) · 쓰기 DB(app.sqlite, WAL, 마이그레이션 자동 적용 — data_versions만) · 공유 ctx
+│  ├─ lib/{http,validate,errors,rules}.js  봉투·ETag 304 · zod 검증 · 오류 형식
 │  ├─ repo/apartmentsRepo.js  FTS5+LIKE 검색·byCode·관리기록 요약(DB/JSON 동일 정규화)
-│  ├─ repo/measurementsRepo.js  devices·measurements(samples·단지 필터) 저장/조회/삭제(내 기기만)
-│  ├─ repo/meCollectionsRepo.js  favorites·recent_searches(기기별, 최근 검색 30개 보관)
 │  ├─ repo/adminRepo.js       data_versions 발행 이력(B11)
-│  └─ routes/{health,apartments,quality,rules,coverage,sources,auth,measurements,meCollections,admin}.js
-├─ db/migrations/001_init.sql·002_me_collections.sql·003_measurement_samples.sql  쓰기 DB 스키마(devices·measurements+samples·favorites·recent_searches·data_versions) · scripts/migrate.js(npm run migrate)
-├─ test/helpers.js             API 테스트 공통 헬퍼(공통 기반 A4): buildTestApp·makeReq·newDevice·cookieFrom·VALID_BODY·tempDir
-├─ test/api.v1.test.js · api.p2.test.js · api.b.test.js · api.b9.test.js  npm run test:api (node --test, 18+8+6+5=37건)
+│  └─ routes/{health,apartments,quality,rules,coverage,sources,admin}.js  (사용자 데이터 라우트 auth·measurements·meCollections는 2026-12-31 제거)
+├─ db/migrations/001_data_versions.sql  쓰기 DB 스키마(data_versions만 — 사용자 데이터 테이블 없음) · scripts/migrate.js(npm run migrate)
+├─ test/helpers.js             API 테스트 공통 헬퍼(공통 기반 A4): buildTestApp·makeReq·tempDir
+├─ test/api.v1.test.js · api.b.test.js · api.b9.test.js  npm run test:api (node --test)
 ├─ scripts/verify_public_measurements.js · backup_app_db.js  npm run verify:measurements(B10) · npm run backup(B12)
 ├─ docs/백엔드_설계_가이드.md  백엔드 설계 SSOT (§0에 구현 현황·공통 기반 A1~A6·B 서버 계층·엔드포인트·환경변수)
 ├─ docs/기능추가_체크리스트.md  ★ 새 기능(라우트·마이그레이션·상태·UI·검증·문서) 추가 절차(공통 기반 A6)
 ├─ docs/운영_배포_가이드.md    운영·배포(HTTPS·env·백업·마이그레이션·공개 실측 검증·관리자 API) (B12)
 ├─ db/water_living_check.sqlite  읽기 전용 SQLite(60MB, git 미추적 → 없으면 JSON 폴백)
-├─ db/app.sqlite              쓰기 DB(사용자 측정 기록·기기 토큰, WAL, git 미추적 · 없으면 자동 생성 + 마이그레이션)
+├─ db/app.sqlite              쓰기 DB(관리자 발행 이력 data_versions만, WAL, git 미추적 · 없으면 자동 생성 + 마이그레이션)
 ├─ data/incoming/README.md    새 자료 투입 규칙·컬럼 예시
 ├─ docs/                      데이터_연결_명세서.md · 소비자_웹서비스_가이드.md · 데이터_사전.md · 데이터_출처_목록.md · 데이터_확보율_품질_보고서.md · API_연동_설명서.md · AI_추론_3D_시뮬레이션.md · screenshots/
 └─ README.md                  프로젝트 README
@@ -131,8 +129,8 @@ cd ..
 npm start                          # 기존 서버(app/server.js) http://localhost:8080
 npm test                           # 42 / 42
 npm run start:api                  # 백엔드 API v1(server/src/main.js) + 정적 app/ 함께 서빙
-npm run test:api                   # API 계약 테스트 37건 (node --test test/)
-npm run migrate                    # 쓰기 DB(db/app.sqlite) 마이그레이션 CLI(서버 시작 시 자동 적용되기도 함)
+npm run test:api                   # API 계약 테스트 (node --test test/ — 공개 읽기·관리자 API)
+npm run migrate                    # 쓰기 DB(db/app.sqlite, data_versions) 마이그레이션 CLI(서버 시작 시 자동 적용되기도 함)
 npm run data                       # data/incoming → app/data/*.json 갱신
 node -e "..."                      # 빠른 확인
 
@@ -157,7 +155,7 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 2. **근거 없는 점수·가상 실측 금지** — 실측이 없는 단지에 6/10 L/min 을 자동으로 넣지 않음. "가상 조건으로 체험하기"처럼 명시할 때만 사용.
 3. **결측은 `null` 유지** — 0이나 "정상"으로 바꾸지 않음.
 4. **자료 상태 배지 6종(색+텍스트)**: MEASURED `실제 측정` 초록 · OFFICIAL `공식 기록 확인` 파랑 · REGIONAL `지역 참고자료` 청록 · INFERRED `근거 기반 추론` 보라 · SIMULATION `가상 체험` 회색 · UNKNOWN `추가 확인 필요` 주황.
-5. 개인 식별정보(동·호수, 전화번호 등)·인증키는 배포 파일에 넣지 않음.
+5. **개인정보를 수집·저장하지 않음** — 동·호수·이름·연락처·관리사무소 전화번호 등은 배포 파일·서버 DB·화면에 넣지 않음. 사용자 데이터(관심 단지·최근 검색·측정 기록)는 브라우저 `localStorage`에만 저장하고 서버로 보내지 않음. 로그인·OAuth·기기 토큰 없음. 인증키는 배포 파일에 넣지 않음.
 6. **⚠️ 다른 에이전트(S-Code)가 같은 저장소에 `chore: save S-Code changes` 커밋을 자동 푸시함.** 작업 전·후 `git pull --rebase --autostash origin main` 하고, **충돌 마커가 커밋되지 않았는지 반드시 확인**:
    ```powershell
    git grep -nE "^(<<<<<<<|=======|>>>>>>>)" -- water-living-check-national
@@ -169,9 +167,12 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 
 ## 6. 최근 커밋 이력 (신규 → 과거)
 
+> 참고: 아래 과거 커밋 이력에 나오는 P2·B7·B8(기기 토큰·측정 기록 서버 저장·관심 단지·최근 검색 서버 동기화)은 **2026-12-31 사용자 데이터 기능 제거**로 모두 삭제되었습니다. 현재 서버는 공개 읽기 API + 관리자 발행 이력(B11)만 제공합니다.
+
 | 커밋 | 내용 |
 |---|---|
-| (이번 커밋) | (C) B9 읽기 API 전환: `/apartments/index`(22,671 색인 벌크)·`/apartments/:code/maintenance`(분류별 건수)·`/quality/plants` + 프론트 로더 API 우선·정적 폴백(`initData`·`loadApartment`·`loadApartmentMaintenance`·`loadQualityPlants`) + `test/api.b9.test.js` 5건(총 37건) |
+| (이번 커밋) | (C) 사용자 데이터 기능 제거(개인정보 미수집): 익명 기기 토큰·`/api/v1/measurements`·`/api/v1/me/*`·측정 표본·사용자 테이블 제거, 쓰기 DB는 `data_versions`만 · 관리사무소 전화번호(`phone`) 제거 · SuZIP v1.11 클라이언트 localStorage 사용자 상태 제거 · 관련 문서 갱신 |
+| (이전) | (C) B9 읽기 API 전환: `/apartments/index`(22,671 색인 벌크)·`/apartments/:code/maintenance`(분류별 건수)·`/quality/plants` + 프론트 로더 API 우선·정적 폴백(`initData`·`loadApartment`·`loadApartmentMaintenance`·`loadQualityPlants`) + `test/api.b9.test.js` 5건(총 37건) |
 | `45e0a6a` | (C) B8·B7 화면 연결: 측정 표본 `samples` 서버 왕복·기록 표시 · 관심 단지·최근 검색 서버 동기화(`data.js` 7개 메서드, `mergeFavorites`/`mergeRecent`, `syncCollections`) + `tests.mjs` 21 checks |
 | `6187eca` | SuZIP-SCode ZIP 반영: 급수환경·수질 A~E 등급, 유형별 우선 확인 후보 50곳(`#/priority`), `property-map detail=environment` + 팀 공통기반 유지 |
 | `16b7e2d` | (C) B 서버·데이터 계층: B7 관심단지·최근검색 API(002) · B8 측정 samples·단지 필터(003) · B10 공개 실측 검증 CLI · B11 관리자 publish API · B12 백업 CLI·CORS_ORIGIN·운영 가이드 + 테스트 32건 |
@@ -204,13 +205,13 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 - [ ] `<title>`·푸터 문구를 水ZIP으로 바꿀지 사용자 확인 대기
 - [ ] (B)가 개선한 수질 페이지 UI를 실제 브라우저로 한 번 더 훑어 회귀 확인 권장
 - [ ] 오프라인 ZIP(`water-living-check-national-offline.zip`)은 코드 변경 후 `scripts/make_offline_zip.ps1` 로 갱신 필요(현재 최신 빌드 반영 여부는 커밋 이력 확인)
-- [ ] 백엔드 P3~P4 미착수: 관리자 ingest/publish(지금은 CLI `npm run data`), OAuth(선택), 호스팅·TLS·백업
-- [x] 공통 기반 A1~A6 완료(2026-12-30): 프론트 API 래퍼(`api.request`·타임아웃·401 재발급 1회)·`wlc3` 상태 마이그레이션·`/me/*` 공통 템플릿(`meRoute`)·테스트 헬퍼(`test/helpers.js`)·UI 헬퍼(`site-src/ui.js`)·`docs/기능추가_체크리스트.md`. 다음 기능(관심 단지·최근 검색 서버 동기화 등)은 이 위에 추가
-- [x] B 서버·데이터 계층(페이지 수정과 무관한 것) 완료(2026-12-30): B7 `/api/v1/me/favorites`·`/me/recent-searches` · B8 측정 `samples`·`?apartmentCode=` 필터 · B10 `npm run verify:measurements` · B11 `/api/v1/admin/data-versions`·`/publish`(`ADMIN_TOKEN`) · B12 `npm run backup`·`CORS_ORIGIN`·`docs/운영_배포_가이드.md`
-- [x] B8·B7 화면 연결 완료(2026-12-30): 측정 표본 `samples` 서버 왕복·기록 표시(`measureSamples` 정규화) · 관심 단지·최근 검색 서버 동기화(`data.js` `/me/favorites`·`/me/recent-searches` 메서드, `mergeFavorites`/`mergeRecent`, `syncCollections`, 아파트 코드만·best-effort)
+- [ ] 백엔드 P3~P4 미착수: 관리자 ingest(지금은 CLI `npm run data`), 호스팅·TLS (B11 발행 이력·B12 백업·`CORS_ORIGIN`은 완료)
+- [x] **사용자 데이터 기능 제거(2026-12-31)**: P2 익명 기기 토큰·측정 기록 서버 저장, B7 관심 단지·최근 검색 서버 동기화, B8 측정 표본 서버 왕복, OAuth/로그인 계획 모두 삭제. 서버는 공개 읽기 API + 관리자 발행 이력(`data_versions`)만 제공하고 **개인정보를 수집·저장하지 않음**. 관심 단지·최근 검색·측정 기록은 브라우저 `localStorage`에만 저장. 관리사무소 전화번호(`phone`)·FAX 등 연락처도 데이터·API·화면에서 제거
+- [x] 공통 기반 A1~A6 중 유지: 프론트 공개 읽기 API 래퍼(`api.request`·타임아웃)·`wlc3` 상태 마이그레이션·테스트 헬퍼(`test/helpers.js`)·UI 헬퍼(`site-src/ui.js`)·`docs/기능추가_체크리스트.md` (A3 `/me/*` 템플릿은 제거)
+- [x] B 중 유지: B9 읽기 API 전환(`/apartments/index`·`/apartments/:code/maintenance`·`/quality/plants`, 프론트 API 우선 + 정적 JSON 폴백) · B10 `npm run verify:measurements` · B11 `/api/v1/admin/data-versions`·`/publish`(`ADMIN_TOKEN`) · B12 `npm run backup`·`CORS_ORIGIN`·`docs/운영_배포_가이드.md`
 - [x] B9 읽기 API 전환 완료(2026-12-30): 서버 `GET /apartments/index`(22,671 색인 벌크) · `GET /apartments/:code/maintenance`(관리기록 요약+`categories`) · `GET /quality/plants` — 프론트 `initData`(색인·규칙·커버리지)·`loadApartment`(11MB `apartments.json` 대체)·`loadApartmentMaintenance`(`maintenanceFor`, 12MB `maintenance.json` 대체)·`loadQualityPlants` API 우선, 실패/불가 시 정적 JSON 폴백. 건물 유형 자료(`data/properties/*.json`)는 읽기 DB 미보유로 아직 정적 JSON
-- [x] B 끝단 완료(B7·B8·B9·B10·B11·B12). ~~B13 신규 소비자 기능~~ — 기능 정의가 없어 제외(2026-12-30 결정). 새 소비자 기능이 필요하면 별도 항목으로 정의 후 `docs/기능추가_체크리스트.md` 절차로 진행
-- [ ] 화면의 단지·수질·규칙 읽기 데이터는 아직 정적 JSON(`data/*.json`) — v1 API로 전환하려면 22,671단지 색인 벌크·정수장 월별 상세 API를 먼저 만들어야 함
+- [x] B13 신규 소비자 기능은 기능 정의가 없어 제외(2026-12-30 결정). 새 소비자 기능이 필요하면 별도 항목으로 정의 후 `docs/기능추가_체크리스트.md` 절차로 진행(사용자 데이터는 서버 저장 금지)
+- [ ] 화면의 단지·수질·규칙 읽기 데이터는 일부 아직 정적 JSON(`data/*.json`) — 건물 유형 자료(`properties/*.json`)·`water_quality.json`·`measurements.json`
 
 ---
 
@@ -228,7 +229,8 @@ gh run list -L 2                   # repo-check·deploy-pages success 확인
 꼭 지킬 것:
 - 기존 디자인·레이아웃·이미지·3D·인터랙션 유지, 데이터 자리만 연결. 좌측 사이드바/관리자 대시보드 금지.
 - 근거 없는 점수·가상 실측 금지(실측 없는 단지에 6/10 L/min 자동 입력 금지), 결측은 null 유지, 상태 배지 6종(색+텍스트).
-- 수정은 site-src/ 에서 → 루트에서 `npm run build:site` (app/app.js·app.css 직접 빌드) → `npm test`(42/42)·`node site-src/tests.mjs`(21) 확인. 백엔드(`server/src/`)는 `npm run test:api`(37건)도 확인.
+- 개인정보를 수집·저장하지 않는다. 서버에 사용자 데이터(기기 토큰·측정 기록·관심 단지·최근 검색) 저장·로그인·OAuth 금지. 사용자 상태는 브라우저 `localStorage`에만 저장.
+- 수정은 site-src/ 에서 → 루트에서 `npm run build:site` (app/app.js·app.css 직접 빌드) → `npm test`(42/42)·`node site-src/tests.mjs` 확인. 백엔드(`server/src/`)는 `npm run test:api`도 확인.
 - 다른 에이전트가 `chore: save S-Code changes` 커밋을 자동 푸시한다. 작업 전후 `git pull --rebase --autostash origin main` 후 `git grep -nE "^(<<<<<<<|=======|>>>>>>>)" -- water-living-check-national` 로 충돌 마커가 없는지 확인하고, 있으면 소스부터 다시 빌드해 해결한다.
 - 커밋 메시지는 `[DONE][C] 설명` 형식, 푸시 후 `gh run list -L 2` 로 repo-check·deploy-pages success 확인. 답변은 한국어.
 ```

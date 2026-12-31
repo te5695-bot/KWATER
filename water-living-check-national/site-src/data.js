@@ -5,9 +5,8 @@
 // 규칙(새 기능도 이 규칙을 따른다):
 //  - 공개 읽기 데이터(단지 색인·상세·관리기록·규칙·커버리지·정수장 상세) = API 가 있으면 /api/v1(B9),
 //    없으면 정적 JSON(data/*.json) 폴백. 건물 유형 자료(data/properties/*.json)는 아직 정적 JSON 그대로.
-//  - 사용자 데이터(내 측정 기록·관심 단지·최근 검색 등) = /api/v1/me/* (기기 토큰 쿠키)로 저장하고,
-//    API 가 없거나 실패하면(GitHub Pages · file:// · 기존 npm start) 호출부가 localStorage 로 폴백한다.
-//    → api.available 로 분기, api.request() 가 쿠키·타임아웃·401 재발급을 공통 처리한다.
+//  - 사용자 데이터(내 측정 기록·관심 단지·최근 검색 등)는 서버로 보내지 않는다 → 이 브라우저(localStorage)에만 저장.
+//  - 서버 /api/v1 은 공개 읽기 전용이며 인증·기기 토큰·사용자 저장 API 가 없다(개인정보 미수집).
 export const store = {
   idx: [], idxByCode: new Map(),      // 경량 색인: [코드, 이름, 시도, 시군구, 도로명주소]
   full: null, fullByCode: null,       // 상세(단지 페이지에서만 지연 로드)
@@ -79,18 +78,13 @@ export async function initData() {
   return info;
 }
 
-/* ---------- API v1 (선택): 같은 서버에 /api/v1 이 있으면 사용자 데이터를 서버에 저장한다 ----------
+/* ---------- API v1 (선택): 공개 읽기 전용 ----------
  * - /api/v1/health 가 응답하는 서버(npm run start:api)에서만 available = true
- * - GitHub Pages · file:// · 기존 npm start(app/server.js) 에서는 자동으로 false → localStorage 폴백 유지
+ * - GitHub Pages · file:// · 기존 npm start(app/server.js) 에서는 자동으로 false → 정적 JSON 사용
  * - B9 읽기 API 전환: 단지 색인·상세·관리기록·정수장 상세·규칙·커버리지는 API 우선,
  *   실패/불가 시 정적 JSON(data/*.json) 폴백(initData·loadApartment·loadApartmentMaintenance·loadQualityPlants)
- *
- * 공통 규칙(A1·A3):
- *  - 모든 사용자 API 호출은 api.request() 를 거친다 → credentials:'same-origin'(httpOnly 쿠키 wlc_device),
- *    타임아웃(기본 10초, AbortController), 401 UNAUTHORIZED 시 기기 토큰 재발급 후 1회 재시도,
- *    오류는 status·code·details 가 붙은 Error 로 throw.
- *  - 기기 토큰 발급은 ensureDevice() 로 1회만(동시 호출도 같은 Promise 공유). 같은 기기면 서버가 200 으로 재사용.
- *  - 새 사용자 데이터(/me/favorites 등)도 request('GET', '/me/favorites') 처럼 같은 래퍼를 쓴다.
+ * - 인증·기기 토큰·쿠키·사용자 데이터 저장 API 는 없다(개인정보 미수집).
+ *   api.request() 는 타임아웃(기본 10초, AbortController)과 오류(status·code·details) 공통 처리만 담당한다.
  */
 const API_TIMEOUT_MS = 10000;
 
@@ -106,7 +100,6 @@ export const api = {
   base: '/api/v1',
   timeoutMs: API_TIMEOUT_MS,
   available: false,
-  _device: null,
 
   // 저수준 fetch: 응답 본문을 JSON 으로 파싱하고 { status, ok, json } 을 돌려준다. 실패는 throw.
   _raw(method, path, { body, timeout = this.timeoutMs } = {}) {
@@ -138,31 +131,10 @@ export const api = {
     return this.available;
   },
 
-  // 기기 토큰 발급/재사용. 성공하면 true. 실패하면 캐시를 비워 다음 호출에서 다시 시도한다.
-  ensureDevice() {
-    if (!this.available) return Promise.resolve(false);
-    if (!this._device) {
-      this._device = this._raw('POST', '/auth/device').then((r) => {
-        const ok = r.ok && !!(r.json && r.json.data);
-        if (!ok) this._device = null;
-        return ok;
-      }).catch(() => { this._device = null; return false; });
-    }
-    return this._device;
-  },
-
   // 공통 요청 래퍼: 성공 시 응답 봉투 { data, meta } 반환, 실패 시 status·code·details 가 붙은 Error throw.
-  // auth:false 는 기기 토큰이 필요 없는 호출(health·auth/device)용.
-  async request(method, path, { body, timeout = this.timeoutMs, auth = true } = {}) {
-    let dev = null;
-    if (auth) { dev = this.ensureDevice(); await dev; }
-    let r = await this._raw(method, path, { body, timeout });
-    if (r.status === 401 && auth) {
-      // 이 기기 토큰으로 처음 받은 401 이면 캐시를 비운다 → 동시에 401 을 받은 요청들도 재발급은 1회만
-      if (this._device === dev) this._device = null;
-      await this.ensureDevice();
-      r = await this._raw(method, path, { body, timeout }); // 1회만 재시도
-    }
+  // 인증이 필요 없는 공개 읽기 전용 호출만 지원한다(기기 토큰·쿠키 없음).
+  async request(method, path, { body, timeout = this.timeoutMs } = {}) {
+    const r = await this._raw(method, path, { body, timeout });
     if (!r.ok) {
       const e = (r.json && r.json.error) || {};
       throw apiError(e.message || (method + ' ' + path + ' → HTTP ' + r.status), r.status, e.code || 'HTTP_' + r.status, e.details);
@@ -170,102 +142,35 @@ export const api = {
     return r.json || { data: null, meta: null };
   },
 
-  async listMeasurements({ limit = 100 } = {}) {
-    if (!this.available) return [];
-    const env = await this.request('GET', '/me/measurements?limit=' + encodeURIComponent(limit));
-    return (env.data && env.data.items) || [];
-  },
-
-  async createMeasurement(body) {
-    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
-    const env = await this.request('POST', '/measurements', { body });
-    return env.data.measurement;
-  },
-
-  async deleteMeasurement(id) {
-    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
-    try { await this.request('DELETE', '/me/measurements/' + encodeURIComponent(id)); }
-    catch (e) { if (e.status === 404) return true; throw e; }
-    return true;
-  },
-
-  /* ---------- B7 사용자 컬렉션(관심 단지·최근 검색) ----------
-   * 화면은 로컬(state.fav·state.recent)을 먼저 쓰고 이 메서드로 서버와 병행 동기화한다(best-effort).
-   * 서버는 데이터에 있는 아파트 코드만 허용(없는 단지 404) → 호출부가 aptOf() 로 걸러 보낸다.
-   * 응답 항목: 관심 단지 { apartmentCode, createdAt } · 최근 검색 { apartmentCode, searchedAt } */
-  async listFavorites({ limit = 200 } = {}) {
-    if (!this.available) return [];
-    const env = await this.request('GET', '/me/favorites?limit=' + encodeURIComponent(limit));
-    return (env.data && env.data.items) || [];
-  },
-
-  async addFavorite(code) {
-    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
-    const env = await this.request('PUT', '/me/favorites/' + encodeURIComponent(code));
-    return env.data.favorite;
-  },
-
-  async removeFavorite(code) {
-    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
-    try { await this.request('DELETE', '/me/favorites/' + encodeURIComponent(code)); }
-    catch (e) { if (e.status === 404) return true; throw e; } // 이미 없으면 성공으로 본다
-    return true;
-  },
-
-  async listRecentSearches({ limit = 30 } = {}) {
-    if (!this.available) return [];
-    const env = await this.request('GET', '/me/recent-searches?limit=' + encodeURIComponent(limit));
-    return (env.data && env.data.items) || [];
-  },
-
-  async addRecentSearch(code) {
-    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
-    const env = await this.request('PUT', '/me/recent-searches/' + encodeURIComponent(code));
-    return env.data.item;
-  },
-
-  async removeRecentSearch(code) {
-    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
-    try { await this.request('DELETE', '/me/recent-searches/' + encodeURIComponent(code)); }
-    catch (e) { if (e.status === 404) return true; throw e; }
-    return true;
-  },
-
-  async clearRecentSearches() {
-    if (!this.available) throw apiError('API를 사용할 수 없습니다.', 0, 'API_UNAVAILABLE');
-    const env = await this.request('DELETE', '/me/recent-searches');
-    return (env.data && env.data.cleared) || 0;
-  },
-
-  /* ---------- B9 공개 읽기 API(인증 불필요: auth:false) ----------
+  /* ---------- B9 공개 읽기 API(인증 불필요) ----------
    * 무거운 정적 데이터를 /api/v1 로 대체한다. 호출부는 실패 시 정적 JSON 으로 폴백한다. */
   async listApartmentIndex() {
-    const env = await this.request('GET', '/apartments/index', { auth: false, timeout: 20000 });
+    const env = await this.request('GET', '/apartments/index', { timeout: 20000 });
     return (env.data && env.data.items) || [];
   },
 
   async getApartment(code) {
-    const env = await this.request('GET', '/apartments/' + encodeURIComponent(code), { auth: false });
+    const env = await this.request('GET', '/apartments/' + encodeURIComponent(code));
     return env.data;
   },
 
   async getApartmentMaintenance(code) {
-    const env = await this.request('GET', '/apartments/' + encodeURIComponent(code) + '/maintenance', { auth: false });
+    const env = await this.request('GET', '/apartments/' + encodeURIComponent(code) + '/maintenance');
     return env.data;
   },
 
   async getQualityPlants() {
-    const env = await this.request('GET', '/quality/plants', { auth: false });
+    const env = await this.request('GET', '/quality/plants');
     return env.data;
   },
 
   async getRules() {
-    const env = await this.request('GET', '/rules', { auth: false });
+    const env = await this.request('GET', '/rules');
     return (env.data && env.data.rules) || [];
   },
 
   async getCoverage() {
-    const env = await this.request('GET', '/coverage', { auth: false });
+    const env = await this.request('GET', '/coverage');
     return env.data;
   }
 };
@@ -274,7 +179,7 @@ export const api = {
 const fullFromApi = a => ({
   id: a.code, name: a.name, sido: a.sido, sigg: a.sigg, emd: a.emd, road: a.road, jibun: a.jibun,
   approval: a.useDate, hh: a.households, dong: a.dongCount, heat: a.heatType, corr: a.corridorType,
-  mgmt: a.mgmtType, sale: a.saleType, cat: a.category, phone: a.phone, builder: a.builder,
+  mgmt: a.mgmtType, sale: a.saleType, cat: a.category, builder: a.builder,
   rec: a.records, lat: a.lat, lon: a.lon
 });
 

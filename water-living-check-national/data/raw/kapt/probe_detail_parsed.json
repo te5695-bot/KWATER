@@ -10,8 +10,8 @@
  "useDate": "1991-11-20",
  "dongCount": 8,
  "householdCount": 1623,
- "phone": "024514000",
- "fax": "0234113267",
+ "phone": null,
+ "fax": null,
  "kaptJoinDate": "2009-05-11",
  "areaDist": "60㎡ 이하 : 1623 세대 60㎡ ~ 85㎡ 이하 : 0 세대 85㎡ ~ 135㎡ 이하 : 0 세대 135㎡ 초과 : 0 세대",
  "areaDistJson": [

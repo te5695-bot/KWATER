@@ -72,7 +72,7 @@ test("GET /api/v1/apartments — 봉투·정규화 필드·페이지네이션", 
   assert.ok(res.headers.etag);
 
   const item = json.data.items[0];
-  for (const key of ["code", "name", "sido", "sigg", "emd", "road", "jibun", "lat", "lon", "households", "dongCount", "useDate", "category", "saleType", "mgmtType", "heatType", "corridorType", "builder", "records", "phone", "status", "source"]) {
+  for (const key of ["code", "name", "sido", "sigg", "emd", "road", "jibun", "lat", "lon", "households", "dongCount", "useDate", "category", "saleType", "mgmtType", "heatType", "corridorType", "builder", "records", "status", "source"]) {
     assert.ok(key in item, "정규화 필드 누락: " + key);
   }
   assert.equal(item.status, "OFFICIAL");

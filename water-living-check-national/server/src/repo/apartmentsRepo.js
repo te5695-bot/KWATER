@@ -15,7 +15,7 @@ const WATER_TITLE_SQL = WATER_KEYWORDS.map((k) => "title LIKE '%" + k + "%'").jo
 // apartments + apartment_locations + 관리기록 수(records)
 const SELECT_ROW =
   "SELECT a.kapt_code, a.kapt_name, a.sido, a.sgg, a.emd, a.use_date, a.households, a.dong_count, " +
-  "a.category, a.sale_type, a.mgmt_type, a.heat_type, a.corridor_type, a.builder, a.phone, " +
+  "a.category, a.sale_type, a.mgmt_type, a.heat_type, a.corridor_type, a.builder, " +
   "l.addr_road, l.addr_jibun, l.lat, l.lon, " +
   "(SELECT COUNT(*) FROM maintenance_history m WHERE m.kapt_code = a.kapt_code) AS records " +
   "FROM apartments a LEFT JOIN apartment_locations l ON l.kapt_code = a.kapt_code";
@@ -45,7 +45,6 @@ function normalizeDbRow(r) {
     corridorType: nz(r.corridor_type),
     builder: nz(r.builder),
     records: r.records === undefined ? null : r.records,
-    phone: nz(r.phone),
     status: "OFFICIAL",
     source: "K-apt"
   };
@@ -73,7 +72,6 @@ function normalizeJsonItem(a) {
     corridorType: nz(a.corr),
     builder: nz(a.builder),
     records: a.rec === undefined ? null : a.rec,
-    phone: nz(a.phone),
     status: "OFFICIAL",
     source: "K-apt"
   };

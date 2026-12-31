@@ -9,6 +9,13 @@ function strip(h) {
     .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"')
     .replace(/\s+/g, " ").trim();
 }
+// 시공사/시행사 문자열에 섞여 들어온 전화번호(예: "모아건설062-520-1060")는 제거한다.
+function stripPhone(s) {
+  if (typeof s !== "string") return s;
+  const out = s.replace(/0\d{1,2}-\d{3,4}-\d{4}/g, "").replace(/0\d{9,10}/g, "");
+  if (out === s) return s;
+  return out.replace(/\s{2,}/g, " ").trim();
+}
 function parseKaptDetail(html, kaptCode) {
   // 1) 주소: arrGbn.push("B"); arrAddr.push("...")
   const addrs = { B: [], R: [] };
@@ -51,8 +58,7 @@ function parseKaptDetail(html, kaptCode) {
     }
     else if (k === "주거전용면적") out.exclusiveArea = v;
     else if (/^관리사무소연락처/.test(k)) {
-      const mm = v.match(/^([0-9\-()\s]+?)(?:\s*\(([0-9\-]+)\))?$/);
-      if (mm) { out.phone = (mm[1] || "").trim(); out.fax = (mm[2] || "").trim(); } else out.phoneRaw = v;
+      // 공개데이터의 관리사무소 전화·FAX 번호는 수집·저장하지 않는다(개인정보 최소화).
     }
     else if (k === "K-apt 가입일") out.kaptJoinDate = v;
     else if (/^면적별 세대현황/.test(k)) out.areaDist = v;
@@ -79,10 +85,10 @@ function parseKaptDetail(html, kaptCode) {
   // 시공사/시행사 분리
   if (out.builderRaw) {
     const parts = out.builderRaw.split("/").map((s) => s.trim());
-    out.builder = parts[0] || ""; out.developer = parts.slice(1).join(" / ");
+    out.builder = stripPhone(parts[0] || ""); out.developer = stripPhone(parts.slice(1).join(" / "));
     delete out.builderRaw;
   }
-  delete out.dongHouseholdRaw; delete out.phoneRaw;
+  delete out.dongHouseholdRaw; delete out.phoneRaw; delete out.phone; delete out.fax;
   return out;
 }
 module.exports = { parseKaptDetail, strip };
