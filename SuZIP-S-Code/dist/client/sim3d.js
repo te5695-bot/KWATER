@@ -696,7 +696,7 @@
       + '<div class="s3pick" style="margin-bottom:8px"><input id="cQ" placeholder="단지명·지역명 검색 후 추가" autocomplete="off"><button class="btn primary" id="cGo">추가</button><div class="s3res" id="cRes"></div></div>'
       + '<div class="s3quick">예시(시도 정수장 수질 자료가 있는 지역): <button data-code="A46377908">수내푸른마을(경기)</button><button data-code="A36784101">대원칸타빌2차(충북)</button><button data-code="A50013011">오치주공2단지(광주)</button><button data-code="A22093811">세경3차(강원)</button></div>'
       + '<div id="cChips"></div>'
-      + '<div class="s3acts"><button class="btn sm" id="cFrom2d">2D 비교함에서 가져오기</button><button class="btn sm" id="cClear">비우기</button></div>'
+      + '<div class="s3acts"><button class="btn sm" id="cClear">비우기</button></div>'
       + '</div>'
       + '<div class="s3card"><div class="s3ct">우리 집 층수 · 연식 반영 ' + badge("sim") + '</div>'
       + '<div class="s3note">비교할 단지를 고르고 <b>같은 층수</b>를 선택하면, 각 단지의 물줄기 세기(상대)와 수질 지표를 나란히 비교합니다.</div>'
@@ -1236,7 +1236,7 @@
         cc: function (name) { var i = HIST.cats.indexOf(name); return (d && i >= 0) ? (d.c[i] || 0) : 0; } };
     }).filter(Boolean);
   }
-  function cmpSave() { try { localStorage.setItem("wlc3_cmp3d", JSON.stringify(state.cmpCodes)); } catch (e) {} }
+  function cmpSave() {}
   function cmpAdd(code) {
     if (!findApt(code)) return;
     if (state.cmpCodes.indexOf(code) >= 0) return;
@@ -1539,14 +1539,6 @@
     el = $("#cGo"); if (el) el.onclick = doSearch;
     el = $("#cQ"); if (el) el.onkeydown = function (e) { if (e.key === "Enter") doSearch(); };
     $$("#sv-compare .s3quick button[data-code]").forEach(function (b) { b.onclick = function () { cmpAdd(b.getAttribute("data-code")); }; });
-    el = $("#cFrom2d"); if (el) el.onclick = function () {
-      var arr = [];
-      try { arr = JSON.parse(localStorage.getItem("wlc3_cmp") || "[]") || []; } catch (e) {}
-      if (!arr.length) { alert("2D 비교함이 비어 있습니다. 먼저 '단지 탐색'에서 비교함에 단지를 담아주세요."); return; }
-      var add = arr.filter(function (c) { return !!findApt(c) && state.cmpCodes.indexOf(c) < 0; }).slice(0, Math.max(0, 3 - state.cmpCodes.length));
-      if (!add.length) { alert("가져올 단지가 없거나 이미 3개를 채웠습니다."); return; }
-      state.cmpCodes = state.cmpCodes.concat(add).slice(0, 3); cmpSave(); refreshCompare();
-    };
     el = $("#cClear"); if (el) el.onclick = function () { state.cmpCodes = []; cmpSave(); refreshCompare(); };
     el = $("#cRot"); if (el) el.onclick = function () { state.model.autoRotate = !state.model.autoRotate; el.classList.toggle("on", state.model.autoRotate); };
     el = $("#cView"); if (el) el.onclick = function () {
@@ -1644,7 +1636,6 @@
     if (!hasWebGL()) { var h2 = document.getElementById("s3head"); if (h2) h2.innerHTML = '<div class="note">이 브라우저에서 WebGL을 사용할 수 없어 3D 화면을 표시할 수 없습니다. 최신 Chrome/Edge에서 하드웨어 가속을 켜고 열어보세요.</div>'; return; }
     buildDomAll();
     bindHeaderEvents(); bindBuildEvents(); bindInferEvents(); bindShowerEvents(); bindQualityEvents(); bindCompareEvents();
-    try { var saved = JSON.parse(localStorage.getItem("wlc3_cmp3d") || "[]"); if (saved && saved.length) state.cmpCodes = saved.filter(function (c) { return !!findApt(c); }).slice(0, 3); } catch (e) {}
     renderObs(); refreshAll(); refreshShowerUI(); refreshQualityUI();
     // 캔버스 뷰는 해당 탭을 처음 열 때 생성 (activateView)
     if (!window.__wlc3dLoop) { window.__wlc3dLoop = true; requestAnimationFrame(loop); }

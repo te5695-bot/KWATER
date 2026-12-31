@@ -1,1 +1,1 @@
-{"meta":{"updated":"2026-12-30","count":0,"note":"공개된 단지·세대 실측 유량 자료는 아직 없습니다. 사용자가 직접 측정한 값은 브라우저(localStorage)에만 저장됩니다. data/incoming 에 실측자료(flow_lpm)를 넣으면 여기 연결됩니다."},"items":[]}
+{"meta":{"updated":"2026-12-30","count":0,"note":"공개된 단지·세대 실측 유량 자료는 아직 없습니다. data/incoming 에 실측자료(flow_lpm)를 넣으면 여기 연결됩니다."},"items":[]}
