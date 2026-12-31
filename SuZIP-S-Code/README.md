@@ -53,6 +53,7 @@
 - 배포 후 실시간 조회 확인: `https://<배포주소>/api/kwater-pressure` → `"status":"verified_samples"` (키 미설정 시 `"not_configured"`).
 - VWorld 지도: 새 도메인(`*.workers.dev`)을 VWorld 개발키의 허용 도메인에 등록해야 지도가 표시됩니다.
 - `wrangler.jsonc`의 `assets.html_handling`은 `none`이어야 합니다. 기본값이면 Worker가 `/`를 `/index.html`로 넘길 때 리다이렉트가 반복됩니다.
+- `compatibility_date`는 `2026-12-22` 이상이어야 합니다. 서버 모듈의 `fetch(..., {redirect:'error'})`가 그 날짜부터 기본 허용되고, 그 전에는 모든 공공 API 호출이 즉시 TypeError로 실패(`network_or_timeout`)합니다.
 - 인증키(Secret)는 `wrangler.jsonc`·`.env`·저장소 어디에도 커밋하지 않습니다.
 - GitHub Pages(정적 호스팅)에는 서버 API 경로가 없으므로 실시간 값 대신 저장된 스냅샷만 표시됩니다.
 
