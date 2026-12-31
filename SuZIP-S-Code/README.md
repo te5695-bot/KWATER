@@ -1,63 +1,80 @@
-# 水ZIP · Water Living Check (S-Code / GitHub 인수인계)
+# 水ZIP · Water Living Check (SuZIP-S-Code 최종본)
 
-두 버전을 같은 프로젝트에서 실행하며, 최신 3D 물줄기 체험 재생 버튼을 화면 상단에 배치했습니다.
+수돗물 수압·수질·노후 위험을 확인하는 웹 서비스의 최종본입니다.
+`dist/client`(정적 화면)와 `dist/server/index.js`(공공 API 서버 모듈) 두 부분으로 되어 있고,
+Cloudflare Workers Static Assets로 배포되어 있습니다.
 
-## 1. S-Code / VS Code에서 실행
+- **현재 배포 주소**: https://suzip-water-living-check.suzip-water-check.workers.dev
+- 주거 비교형 `/` · 공공성 강화형 `/public-interest.html` · 평가 기준 및 한계 `/limitations.html`
+- 지도 `/property-map` · 대시보드 `/dashboard` · 3D 체험 `/demo_water_3d.html`
 
-1. ZIP 압축을 해제합니다.
-2. **SuZIP-S-Code 폴더 자체**를 S-Code 또는 VS Code에서 엽니다.
-3. Node.js 20.12 이상이 필요합니다. 런타임에는 추가 npm 패키지 설치가 필요 없습니다.
-4. 터미널에서 `npm start`를 실행합니다. (`prestart`가 같은 저장소의 `water-living-check-national/app/data/`에서 파일당 5MB 제한으로 빠진 큰 공개데이터 12개를 자동 복사합니다. 직접 실행: `npm run setup`)
-5. 브라우저에서 http://localhost:8000 을 엽니다.
+## 1. 로컬 실행
 
-- 주거 비교형: http://localhost:8000/
-- 공공성 강화형: http://localhost:8000/public-interest.html
-- 평가 기준 및 한계: http://localhost:8000/limitations.html
-- 테스트: `npm test`
+1. **SuZIP-S-Code 폴더 자체**를 S-Code 또는 VS Code에서 엽니다.
+2. Node.js 20.12 이상이 필요합니다. 런타임에는 추가 npm 패키지 설치가 필요 없습니다.
+3. 터미널에서 `npm start`를 실행합니다. (`prestart`가 같은 저장소의 `water-living-check-national/app/data/`에서 파일당 5MB 제한으로 빠진 큰 공개데이터 12개를 자동 복사합니다. 직접 실행: `npm run setup`)
+4. 테스트: `npm test`
 
-## 2. 공개 API 인증키 (선택)
+- `server.mjs`가 Node HTTP 서버로 `dist/server/index.js`(Worker 모듈)를 감싸 실행합니다. 기본 포트 8000, `PORT`/`HOST` 환경변수로 변경 가능합니다.
+- `.env`가 있으면 자동으로 읽습니다. 인증키가 없어도 정적 공개자료 검색·등급 추정·3D 체험은 동작하고, 실시간 API만 `not_configured`로 표시됩니다.
+- Cloudflare 런타임과 같은 조건으로 미리보기: `npx wrangler@4.177.0 dev` (포트 8787, `.env` 자동 로드)
 
-기존 배포 환경의 실사용 인증키는 이 파일에 들어있지 않습니다. 인증키 없이도 기존 정적 공개자료 검색/등급 추정, 가상 3D 체험 등을 사용 가능합니다. 실시간 조회에는 서버 환경변수가 필요합니다.
+## 2. 공개 API 인증키
 
-- `.env.example`을 `.env`로 복사하고 승인된 서비스의 키를 작성합니다.
-- DATA_GO_KR_API_KEY: 공공데이터포털 인증키(Encoding/Decoding 중 어느 것을 넣어도 서버가 한 번 디코딩해 사용). 한국수자원공사 시설 압력 API(15058037, `B500001/rwis/waterPressure_1`)로 `/api/kwater-pressure` 실시간 조회에 쓰입니다.
-- KAPT_API_KEY, BUILDING_API_KEY, KWATER_API_KEY: 서비스별 별도 키가 있을 때만 설정.
-- VWORLD_API_KEY: 브이월드 개발키. 로컬이나 새 배포 도메인은 해당 키의 허용 도메인과 일치해야 합니다.
-- .env와 실제 인증키는 절대로 GitHub에 올리지 않습니다. .gitignore에 제외되어 있습니다.
-- 다른 호스팅(Node 서버·Cloudflare Worker 등)에서는 `.env` 대신 플랫폼 환경변수 `DATA_GO_KR_API_KEY`(또는 `KWATER_API_KEY`)를 설정하면 같은 서버 모듈이 그대로 동작합니다.
-- 다른 GitHub 호스팅 주소를 쓸 경우 VWorld에 해당 도메인을 등록해야 할 수 있습니다.
+`.env.example`을 `.env`로 복사하고 승인된 서비스의 키를 작성합니다. `.env`와 실제 인증키는 절대 GitHub에 올리지 않습니다(`.gitignore` 처리됨).
+
+| 변수 | 용도 |
+|---|---|
+| `DATA_GO_KR_API_KEY` | 공공데이터포털 인증키(Encoding/Decoding 모두 가능, 서버가 한 번 디코딩). 한국수자원공사 시설 압력 API(15058037, `B500001/rwis/waterPressure_1`)로 `/api/kwater-pressure` 조회에 사용 |
+| `KWATER_API_KEY` | 시설 압력 전용 키가 따로 있을 때만 설정(없으면 `DATA_GO_KR_API_KEY` 사용) |
+| `KAPT_API_KEY`, `BUILDING_API_KEY` | K-apt 단지 정보·건축물대장 증빙 조회용 별도 키(없으면 `DATA_GO_KR_API_KEY` 사용) |
+| `VWORLD_API_KEY` | 브이월드 개발키(UUID 형식). 지도 SDK 키로 `/vworld-config.js`에서 브라우저에 전달. 허용 도메인에 `suzip-water-living-check.suzip-water-check.workers.dev` 등록 필요 |
+| `API_APT_LIMIT`, `API_BUILDING_LIMIT` | 공공데이터 보조 수집(`scripts/sync-public-api.cjs`) 1회 실행당 호출 건수 제한 |
+
+### 서버 API 경로 (`dist/server/index.js`)
+
+- `GET /api/kwater-pressure` — K-water 시설 수압 표본. 서버에서 10분 캐시, 기관 오류 시 30초 캐시 + 직전 성공값 유지. 키는 서버에서만 사용.
+- `GET /api/property-evidence?kind=apt|building&...` — 단지코드/법정동·지번 기반으로 공공데이터 증빙(급수방식, 사용승인일 등) 확인.
+- `GET /vworld-config.js` — VWorld 개발키를 `window.SUZIP_VWORLD_KEY`로 전달.
 
 ### 서버 없이(정적 호스팅)에서도 압력 표본 보기
 
-`dist/client/data/api-enrichment.js`에는 최근 K-water 시설 압력 표본 스냅샷이 들어 있습니다. 서버 API가 없는 정적 호스팅이나 인증키가 없는 환경에서는 화면이 이 스냅샷을 "공개 스냅샷 · 실시간 조회 아님"으로 표시합니다.
+`dist/client/data/api-enrichment.js`에 최근 K-water 시설 압력 표본 스냅샷이 들어 있습니다. 서버 API가 없거나 인증키가 없는 환경에서는 이 스냅샷을 "공개 스냅샷 · 실시간 조회 아님"으로 표시하고, 서버 API가 살아 있으면 항상 실시간 조회 결과를 우선 사용합니다.
 
-- 스냅샷 갱신: `npm run sync:pressure` (`.env`의 키 사용, 어제 10~11시 창 · 인증키는 파일에 남지 않음)
-- 서버 API(`/api/kwater-pressure`)가 살아 있으면 항상 실시간 조회 결과를 우선 사용합니다.
+- 스냅샷 갱신: `npm run sync:pressure` (`.env`의 키 사용, 어제 10~11시 창, 인증키는 파일에 남지 않음)
 
-## 3. 배포 (Cloudflare Workers Static Assets) — OAuth 로그인 없이 API 토큰만 사용
+## 3. 배포 (Cloudflare Workers Static Assets)
 
-`dist/server/index.js`가 원래 Cloudflare Workers용 모듈(`env.ASSETS` 바인딩)이라 설정 파일 하나로 그대로 배포됩니다.
-`wrangler.jsonc`가 `dist/client`를 정적 자산으로, `dist/server/index.js`를 Worker로 묶으며 인증키는 Secret으로만 올립니다.
-`wrangler login`(OAuth)은 쓰지 않고, 최소 권한 API 토큰으로만 인증합니다.
+`dist/server/index.js`는 원래 Cloudflare Workers용 모듈(`env.ASSETS` 바인딩)이라 코드 수정 없이 그대로 배포됩니다.
+`wrangler.jsonc`가 `dist/client`를 정적 자산(228개·약 119MB)으로, `dist/server/index.js`를 Worker로 묶으며 인증키는 Secret으로만 올립니다.
+
+- Worker 이름: `suzip-water-living-check` · workers.dev 서브도메인: `suzip-water-check`
+- `wrangler.jsonc` 핵심 설정
+  - `assets.binding: "ASSETS"`, `assets.run_worker_first: true` — 모든 요청을 Worker가 먼저 받아 `/` → `/index.html` 같은 기존 라우팅을 유지
+  - `assets.html_handling: "none"` — 기본값이면 `/index.html` → `/` 리다이렉트가 반복됨
+  - `compatibility_date: "2026-12-31"` — 서버 모듈의 `fetch(..., {redirect:'error'})`는 2026-12-22 이상에서 기본 허용. 날짜가 그보다 이전이면 모든 공공 API 호출이 즉시 TypeError로 실패해 `network_or_timeout`이 됨
+- 인증키는 `wrangler.jsonc`가 아니라 Cloudflare Secret(`DATA_GO_KR_API_KEY`, `KWATER_API_KEY`, `KAPT_API_KEY`, `BUILDING_API_KEY`, `VWORLD_API_KEY`)으로 저장됩니다.
+
+### 배포 방법 A — API 토큰 (권장, OAuth/Billing 스코프 없음)
 
 1. Cloudflare 대시보드 → 프로필 → **API Tokens** → Create Token → Custom token
    - Account → **Workers Scripts: Edit**, Account → **Account Settings: Read**
-2. `SuZIP-S-Code/.env`에 추가 (`.env`는 `.gitignore` 처리됨, 커밋 금지)
+2. `SuZIP-S-Code/.env`에 추가
    - `CLOUDFLARE_API_TOKEN=발급받은토큰`
    - (계정이 여러 개면) `CLOUDFLARE_ACCOUNT_ID=계정ID`
-3. 배포: `npm run deploy`
-   - `.env`의 `DATA_GO_KR_API_KEY`·`KWATER_API_KEY`·`KAPT_API_KEY`·`BUILDING_API_KEY`·`VWORLD_API_KEY`가 값이 있을 때만 Secret으로 동기화됩니다(값은 출력되지 않음).
-   - 이어서 `dist/` 최종본을 그대로 업로드하고 `https://suzip-water-living-check.<계정>.workers.dev` 주소를 출력합니다.
-4. 배포 없이 검증: `npm run deploy:dry` (설정·번들 확인), `npx wrangler@4.177.0 dev` (로컬 워커 미리보기, 포트 8787 — `.env`를 자동으로 읽음)
+3. `npm run deploy` — `.env`의 API 키를 Secret으로 동기화(값은 출력 안 함)한 뒤 `dist/` 최종본을 업로드합니다.
 
-- 배포 후 실시간 조회 확인: `https://<배포주소>/api/kwater-pressure` → `"status":"verified_samples"` (키 미설정 시 `"not_configured"`).
-- VWorld 지도: 새 도메인(`*.workers.dev`)을 VWorld 개발키의 허용 도메인에 등록해야 지도가 표시됩니다.
-- `wrangler.jsonc`의 `assets.html_handling`은 `none`이어야 합니다. 기본값이면 Worker가 `/`를 `/index.html`로 넘길 때 리다이렉트가 반복됩니다.
-- `compatibility_date`는 `2026-12-22` 이상이어야 합니다. 서버 모듈의 `fetch(..., {redirect:'error'})`가 그 날짜부터 기본 허용되고, 그 전에는 모든 공공 API 호출이 즉시 TypeError로 실패(`network_or_timeout`)합니다.
-- 인증키(Secret)는 `wrangler.jsonc`·`.env`·저장소 어디에도 커밋하지 않습니다.
-- GitHub Pages(정적 호스팅)에는 서버 API 경로가 없으므로 실시간 값 대신 저장된 스냅샷만 표시됩니다.
+### 배포 방법 B — OAuth 로그인 (`wrangler login`)
 
-## 4. GitHub에 푸시 (직접 수행)
+- `npx wrangler@4.177.0 login` 후 `npm run deploy` (토큰이 없으면 저장된 로그인 세션 사용). 최초 1회 이메일 인증이 필요하고, 와이드 스코프 토큰(`billing:write` 포함)이 발급됩니다.
+- 현재 배포는 이 방식으로 로그인된 세션을 사용합니다.
+
+### 검증
+
+- 설정·번들만 확인: `npm run deploy:dry`
+- 배포 후 실시간 조회 확인: `https://suzip-water-living-check.suzip-water-check.workers.dev/api/kwater-pressure` → `"status":"verified_samples"` (키 미설정 시 `"not_configured"`, 기관 지연 시 `"upstream_error"`)
+
+## 4. GitHub 푸시 / GitHub Pages 주의
 
 새로 생성한 사용자 소유 또는 팀에서 승인한 저장소에만 아래 명령을 실행합니다. 기존 팀 프로젝트를 덮어쓰지 않습니다.
 
@@ -71,17 +88,17 @@ git remote add origin YOUR_GITHUB_REPOSITORY_URL
 git push -u origin main
 ```
 
-기존 팀 저장소인 경우 먼저 clone하거나 해당 폴더에서 작업 브랜치를 만든 뒤 필요한 파일만 병합하고 검토합니다. 강제 푸시하지 않습니다.
+GitHub Pages는 정적 호스팅이라 `/api/*` 서버 경로가 동작하지 않습니다. 이 저장소 루트의 `.github/workflows/deploy.yml`은 구버전 `water-living-check-national/app`을 Pages로 배포하므로 최종본(`SuZIP-S-Code`) 실시간 API와는 무관합니다. 실시간 조회가 필요하면 Cloudflare 배포를 사용하세요.
 
-GitHub는 코드 저장소이고, GitHub Pages는 정적 호스팅입니다. Pages에 정적 파일만 올리면 서버 기반 API 경로가 작동하지 않습니다. 모든 API를 포함하려면 Node 서버를 지원하는 호스팅 또는 Worker 배포 환경에서 서버 비밀값을 설정해야 합니다. ZIP에는 기존 사이트의 프로젝트 ID와 Git 이력이 없습니다.
+## 5. 프로젝트 구성
 
-## 프로젝트 구성
-
-- dist/client/: 최신 서비스 화면, 공공데이터, 3D 모델, 지도, 폰트, 두 버전의 진입 페이지. 이 디렉터리가 브라우저에서 로드되는 실제 배포본입니다.
-- dist/server/index.js: 인증키를 서버에서 사용하는 공공 API Worker. server.mjs가 로컬 Node 실행 환경에서 연결합니다.
-- site-src/: 기존 앱의 편집용 JS/CSS 및 모델 원본. 현재 생산용 배포 번들에는 후속 데이터/화면 수정이 포함되어 있으므로 기존 빌드 스크립트로 무조건 덮어쓰지 마세요.
-- scripts/: 공공데이터 보조 처리 및 검증 코드.
-- .env.example: 값이 비어 있는 인증키 설정 예시.
+- `dist/client/` — 브라우저에 로드되는 실제 배포본. 최신 서비스 화면, 공공데이터(`data/`), 3D 모델(`models/`, `*.glb`), 지도(`property-map.*`, `vworld-*`), 폰트, 두 버전 진입 페이지, 3D 체험(`sim3d.js`, `demo_water_3d.html`, `exp/`, `site/`)
+- `dist/server/index.js` — 인증키를 서버에서 사용하는 공공 API Worker 모듈. Cloudflare에서 직접 실행되고 `server.mjs`가 로컬 Node 환경에서 연결
+- `server.mjs` — 로컬 실행 전용 Node HTTP 어댑터
+- `wrangler.jsonc` — Cloudflare 배포 설정
+- `site-src/` — 기존 앱의 편집용 JS/CSS 및 모델 원본. 생산용 배포 번들에는 후속 데이터/화면 수정이 포함되어 있으므로 기존 빌드 스크립트로 무조건 덮어쓰지 마세요
+- `scripts/` — `deploy-cloudflare.mjs`(배포), `setup-local.cjs`(큰 데이터 복사), `sync-pressure.cjs`(압력 스냅샷 갱신), `sync-public-api.cjs`(공공 API 보조 수집), `build-supply-priority.cjs`, `test-*.cjs`(검증 테스트)
+- `.env.example` — 값이 비어 있는 인증키·배포 토큰 설정 예시
 
 ## 데이터 해석 유의사항
 
